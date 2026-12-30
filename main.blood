@@ -85,7 +85,7 @@ pub enum Click {
 }
 
 @derive(Copy, Eq, Show)
-pub enum Perk { Start, Crew, Luck, Reach, Pockets, Rush, Nights, Regulars, Staff, Stars }
+pub enum Perk { Start, Crew, Luck, Reach, Pockets, Rush, Nights, Regulars, Staff, Stars, Fame }
 
 @derive(Copy, Eq, Show)
 pub enum Job {
@@ -112,14 +112,15 @@ pub struct Skill {
     /// Pace, aim, power and luck: what they were born with, and what training has added.
     pub born: [u8; 4] = [3, 3, 3, 3]
     pub trained: [u8; 4] = [0, 0, 0, 0]
-    /// How often they began again from level 1. Each time makes every stat one better.
-    pub prestige: u32 = 0
+    /// How often they began again from level 1, and how far that raised each stat and its limit.
+    pub raised: [u8; 4] = [0, 0, 0, 0]
+    pub prestige: u8 = 0
     /// The best club that they own, and the one in their hands.
     pub best: u64 = 0
     pub club: u64 = 0
     pub lessons: u64 = 0
     /// Clubs and lessons bought for them, which their tier limits, and what those cost.
-    pub used: u32 = 0
+    pub used: u8 = 0
     pub spent: u32 = 0
     /// Learnt by playing. It sets their level.
     pub xp: u32 = 0
@@ -198,7 +199,7 @@ pub struct Game {
     pub best_load: u64
     pub aces: u64
     /// Levels of the perks bought with trophies, in the order of `Perk`.
-    pub perks: [u64; 10]
+    pub perks: [u64; 11]
     /// Who works for each `Job`: 0 nobody, 1 at work, 2 sent on a break.
     pub staff: [u64; 2]
     /// How many robots there are, how good their software is, and which zone each one works.
@@ -244,7 +245,7 @@ pub fn Game.new(seed: u64) -> Game {
         held: 0, held_worth: 0, money: 0, collected: 0, tool: 0, shoes: 0, washer: 0, extra_golfers: 0, skills: [Skill {}; 15], guest: .None, scouted: 0, stars: [0; 5], album: [0, 0, 0, 0],
         wallet: .None, lost: 45.0, found: false, favor: Favor {}, quiet: 100.0, cups: 0, cup_left: 0.0, cup_golfer: 0, tour: Tour {}, new_levels: 0,
         help: 0, training: 0, area: 0, open: 0, trophies: 0, earned: 0,
-        goals: 0, maxed: 0, shinies: 0, prestiges: 0, gold_found: 0, best_load: 0, aces: 0, perks: [0; 10], staff: [0; 2], robots: 0, carts: 0, software: 0, zones: [2, 1, 0, 2, 1, 0], idle: 0.0, auto: false, think: 0.0, office: 0.0, rush: 0.0, calm: 150.0,
+        goals: 0, maxed: 0, shinies: 0, prestiges: 0, gold_found: 0, best_load: 0, aces: 0, perks: [0; 11], staff: [0; 2], robots: 0, carts: 0, software: 0, zones: [2, 1, 0, 2, 1, 0], idle: 0.0, auto: false, think: 0.0, office: 0.0, rush: 0.0, calm: 150.0,
         seed: if seed == 0 { 1 } else { seed }, time: 0.0,
     }
     g.meet_everyone()
@@ -319,7 +320,7 @@ pub fn Game.worth_of(g: Game, b: Ball) -> u64 {
 /// What a load sells for: the washer, the area and the trophies all raise it.
 pub fn Game.value(g: Game, worth: u64) -> u64 {
     worth * (1 + g.washer) * area_worth(g.area) * (100 + TROPHY_BONUS * g.trophies + GOAL_BONUS * g.goals_done() + g.album_size()) / 100
-        * (1 << g.tour.levels[0]) * (100 + CUP_BONUS * g.cups) / 100
+        * (1 << g.tour.levels[0]) * (100 + CUP_BONUS * g.cups) / 100 * (100 + FAME_BONUS * g.perk(.Fame)) / 100
 }
 pub fn helper_speed(training: u64) -> f32 { 135.0 * (1.0 + 0.14 * training.to_f32()) }
 pub fn helper_room(training: u64) -> u64 { 8 + 4 * training }
@@ -485,7 +486,7 @@ pub fn Game.restart(mut g: Game) -> bool {
 }
 
 /// Start a new run, keeping only what lasts.
-priv fn Game.begin(mut g: Game, trophies: u64, perks: [u64; 10]) {
+priv fn Game.begin(mut g: Game, trophies: u64, perks: [u64; 11]) {
     let goals = g.goals
     let maxed = g.maxed
     let shinies = g.shinies
@@ -614,7 +615,7 @@ pub fn Game.go_on_tour(mut g: Game) -> bool {
     if won == 0 { return false }
     g.tour.count += 1
     g.tour.points += won
-    g.begin(VETERAN * g.tour.levels[3], [0; 10])
+    g.begin(VETERAN * g.tour.levels[3], [0; 11])
     true
 }
 pub fn Game.buy_tour(mut g: Game, i: u64) -> bool {
@@ -636,7 +637,7 @@ priv fn Game.run_agent(mut g: Game) -> bool {
     if g.tour.levels[1] >= 3 {
         let pick: Option<Perk> = .None
         let least = g.unspent() + 1
-        let all: [Perk; 10] = [.Staff, .Crew, .Stars, .Start, .Luck, .Reach, .Pockets, .Rush, .Nights, .Regulars]
+        let all: [Perk; 11] = [.Fame, .Staff, .Crew, .Stars, .Start, .Luck, .Reach, .Pockets, .Rush, .Nights, .Regulars]
         for p in all {
             let n = g.perk(p)
             if n < perk_max(p) && perk_cost(p, n) < least { least = perk_cost(p, n); pick = .Some(p) }
@@ -648,18 +649,20 @@ priv fn Game.run_agent(mut g: Game) -> bool {
 
 // ── Perks ──────────────────────────────────────────────────────────────────────────────────────
 
-pub const PERKS: u64 = 10
+/// How many percent more a sale pays for each level of the fame perk.
+pub const FAME_BONUS: u64 = 10
+pub const PERKS: u64 = 11
 
 pub fn perk_slot(p: Perk) -> u64 {
-    match p { .Start => 0, .Crew => 1, .Luck => 2, .Reach => 3, .Pockets => 4, .Rush => 5, .Nights => 6, .Regulars => 7, .Staff => 8, .Stars => 9 }
+    match p { .Start => 0, .Crew => 1, .Luck => 2, .Reach => 3, .Pockets => 4, .Rush => 5, .Nights => 6, .Regulars => 7, .Staff => 8, .Stars => 9, .Fame => 10 }
 }
 pub fn perk_at(slot: u64) -> Perk {
-    match slot { 0 => .Start, 1 => .Crew, 2 => .Luck, 3 => .Reach, 4 => .Pockets, 5 => .Rush, 6 => .Nights, 7 => .Regulars, 8 => .Staff, _ => .Stars }
+    match slot { 0 => .Start, 1 => .Crew, 2 => .Luck, 3 => .Reach, 4 => .Pockets, 5 => .Rush, 6 => .Nights, 7 => .Regulars, 8 => .Staff, 9 => .Stars, _ => .Fame }
 }
 pub fn Game.perk(g: Game, p: Perk) -> u64 { g.perks[perk_slot(p)] }
 
 pub fn perk_max(p: Perk) -> u64 {
-    match p { .Start => 3, .Crew => 4, .Luck => 3, .Reach => 3, .Pockets => 4, .Rush => 3, .Nights => 2, .Regulars => 3, .Staff => 2, .Stars => 1 }
+    match p { .Start => 3, .Crew => 4, .Luck => 3, .Reach => 3, .Pockets => 4, .Rush => 3, .Nights => 2, .Regulars => 3, .Staff => 2, .Stars => 1, .Fame => 100 }
 }
 
 /// Trophies needed to go from level `n` to the next.
@@ -675,6 +678,8 @@ pub fn perk_cost(p: Perk, n: u64) -> u64 {
         .Regulars => match n { 0 => 2, 1 => 5, _ => 10 },
         .Staff => match n { 0 => 4, _ => 10 },
         .Stars => 8,
+        // The one that never runs out, so trophies always have a use.
+        .Fame => 10 + 5 * n,
     }
 }
 
@@ -1021,9 +1026,11 @@ pub fn Game.buy(mut g: Game, u: Upgrade) -> bool {
 pub const MOST_GOLFERS: u64 = 15
 pub const LEGENDARY: u64 = 3
 /// How many different golfers there are to meet.
-pub const PEOPLE: u64 = 49
-/// Saves say which list of people they use. Before list 1 there were 23, and for a short while 45.
-pub const PEOPLE_LIST: u64 = 1
+/// The album saves a bit for each in one number, which holds 53 exactly: more need another number.
+pub const PEOPLE: u64 = 53
+/// Saves say how new they are. Before step 1 there were 23 people, and for a short while 45. Before step 2
+/// a prestige made every stat one better, and now it raises one stat and its limit.
+pub const SAVE_STEP: u64 = 2
 pub const FIRST_PEOPLE: u64 = 23
 pub const PAST_PEOPLE: u64 = 45
 /// How many clubs and lessons a golfer can take in all. Only a legend can master everything.
@@ -1042,11 +1049,13 @@ pub const LUCK: u64 = 3
 pub const BEST_STAT: u64 = 10
 /// The chance that a new legend is a shiny one, with every stat perfect.
 pub const SHINY_ODDS: f32 = 0.02
-pub const MOST_PRESTIGE: u32 = 5
+pub const MOST_PRESTIGE: u8 = 5
 
-pub fn Skill.stat(s: Skill, i: u64) -> u64 { std.num.min(BEST_STAT, s.born[i].to_u64() + s.trained[i].to_u64() + s.prestige.to_u64()) }
+pub fn Skill.stat(s: Skill, i: u64) -> u64 { std.num.min(s.stat_cap(i), s.born[i].to_u64() + s.trained[i].to_u64() + s.raised[i].to_u64()) }
+/// The most that a stat can reach. A prestige takes it past 10.
+pub fn Skill.stat_cap(s: Skill, i: u64) -> u64 { BEST_STAT + s.raised[i].to_u64() }
 pub fn Skill.stat_sum(s: Skill) -> u64 { s.stat(0) + s.stat(1) + s.stat(2) + s.stat(3) }
-pub fn Skill.perfect(s: Skill) -> bool { s.stat_sum() == STATS * BEST_STAT }
+pub fn Skill.perfect(s: Skill) -> bool { s.stat(0) >= BEST_STAT && s.stat(1) >= BEST_STAT && s.stat(2) >= BEST_STAT && s.stat(3) >= BEST_STAT }
 /// How many of the four stats a tier can train.
 pub fn trainable(tier: u64) -> u64 { tier + 1 }
 /// Every third level gives a point to train with. These are the ones not used yet.
@@ -1057,7 +1066,7 @@ pub fn Skill.points(s: Skill) -> u64 {
     if won > spent { won - spent } else { 0 }
 }
 pub fn Skill.can_train(s: Skill, i: u64) -> bool {
-    if i >= STATS || s.stat(i) >= BEST_STAT || s.points() == 0 { return false }
+    if i >= STATS || s.stat(i) >= s.stat_cap(i) || s.points() == 0 { return false }
     let begun: u64 = 0
     for one in s.trained { if one > 0 { begun += 1 } }
     s.trained[i] > 0 || begun < trainable(s.tier)
@@ -1071,12 +1080,13 @@ pub fn Game.train(mut g: Game, golfer: u64, stat: u64) -> bool {
     true
 }
 pub fn Skill.can_prestige(s: Skill) -> bool { s.tier == LEGENDARY && s.level() >= level_cap(LEGENDARY) && s.prestige < MOST_PRESTIGE }
-/// A legend at the last level begins again from level 1, with every stat one better for good. They keep
-/// their clubs and lessons.
-pub fn Game.prestige(mut g: Game, golfer: u64) -> bool {
-    if golfer >= g.golfer_count() || !g.skills[golfer].can_prestige() { return false }
+/// A legend at the last level begins again from level 1. One stat of your choice becomes one better for
+/// good, and can go one further than before, past 10. They keep their clubs and lessons.
+pub fn Game.prestige(mut g: Game, golfer: u64, stat: u64) -> bool {
+    if golfer >= g.golfer_count() || stat >= STATS || !g.skills[golfer].can_prestige() { return false }
     let one = g.skills[golfer]
     one.prestige += 1
+    one.raised[stat] += 1
     g.prestiges += 1
     one.xp = 0
     one.trained = [0, 0, 0, 0]
@@ -1243,7 +1253,7 @@ priv fn Game.bring_back(mut g: Game, kept: Vec<Skill>) {
     for i in 0..kept.len() {
         let one = kept[i]
         for j in 0..MOST_GOLFERS { if g.skills[j].who == one.who { g.skills[j] = g.meet(.Some(g.skills[j].tier)) } }
-        g.skills[i] = Skill { who: one.who, tier: one.tier, born: one.born, trained: one.trained, prestige: one.prestige, xp: one.xp }
+        g.skills[i] = Skill { who: one.who, tier: one.tier, born: one.born, trained: one.trained, raised: one.raised, prestige: one.prestige, xp: one.xp }
         g.stars[i] = one.who + 1
     }
     // More than two bring their own places on the mats.
@@ -1907,7 +1917,8 @@ pub fn Game.save(g: Game) -> Vec<f64> {
     v.push(g.maxed.to_f64())
     v.push(g.shinies.to_f64())
     v.push(g.prestiges.to_f64())
-    v.push(PEOPLE_LIST.to_f64())
+    v.push(SAVE_STEP.to_f64())
+    v.push(g.perks[10].to_f64())
     v
 }
 
@@ -1917,7 +1928,11 @@ priv const STAFF_AT: u64 = 41 + MOST_GOLFERS * ENTRIES
 priv fn push_stats(mut v: Vec<f64>, one: Skill) {
     v.push(pack(one.born))
     v.push(pack(one.trained))
-    v.push(one.prestige.to_f64())
+    // The prestiges below 8, then how often each stat was picked, also below 8.
+    let n = one.prestige.to_u64()
+    let place: u64 = 8
+    for r in one.raised { n += r.to_u64() * place; place = place * 8 }
+    v.push(n.to_f64())
 }
 priv fn push_golfer(mut v: Vec<f64>, one: Skill) {
     v.push(one.best.to_f64())
@@ -1937,7 +1952,7 @@ priv fn read_golfer(xs: [f64], at: u64) -> Skill {
     Skill {
         best: best, club: whole(xs, at + 1, best), lessons: whole(xs, at + 2, MOST_LESSONS), who: whole(xs, at + 3, PEOPLE - 1), tier: tier,
         born: old_stats(whole(xs, at + 3, PEOPLE - 1), tier, whole(xs, at + 5, 5), whole(xs, at + 6, 5)),
-        used: whole(xs, at + 7, limit_of(tier)).to_u32(), spent: whole(xs, at + 8, 1_000_000).to_u32(),
+        used: whole(xs, at + 7, limit_of(tier)).to_u8(), spent: whole(xs, at + 8, 1_000_000).to_u32(),
     }
 }
 
@@ -1955,13 +1970,23 @@ priv fn unpack(n: u64, least: u64) -> [u8; 4] {
     for i in 0..STATS { v[i] = std.num.clamp(left % 16, least, BEST_STAT).to_u8(); left = left / 16 }
     v
 }
+priv fn keep_prestige(one: Skill) -> Skill {
+    let s = one
+    for i in 0..STATS { s.born[i] = std.num.min(BEST_STAT, s.born[i].to_u64() + s.prestige.to_u64()).to_u8() }
+    s
+}
 /// Read the stats of golfer `i`, whose level is known by now.
 priv fn read_stats(xs: [f64], i: u64, one: Skill) -> Skill {
     let at = STAFF_AT + 48 + i * 3
     if at + 2 >= xs.len() { return one }
     let s = one
     s.born = unpack(whole(xs, at, 65_535), 1)
-    s.prestige = if s.tier == LEGENDARY { whole(xs, at + 2, MOST_PRESTIGE.to_u64()).to_u32() } else { 0 }
+    if s.tier == LEGENDARY {
+        let n = whole(xs, at + 2, 32_767)
+        s.prestige = std.num.min(n % 8, MOST_PRESTIGE.to_u64()).to_u8()
+        let left = s.prestige.to_u64()
+        for k in 0..STATS { n = n / 8; let r = std.num.min(n % 8, left); s.raised[k] = r.to_u8(); left -= r }
+    }
     s.trained = unpack(whole(xs, at + 1, 65_535), 0)
     let sum: u64 = 0
     let begun: u64 = 0
@@ -2047,13 +2072,13 @@ pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
     g.tool = whole(xs, 5, max_level(.Tool))
     if xs[0] == 1.0 && g.tool >= 3 { g.tool = CART }
     g.trophies = whole(xs, 14, 1_000_000)
-    for i in 0..PERKS { g.perks[i] = whole(xs, if i < 8 { 20 + i } else if i == 8 { STAFF_AT } else { STAFF_AT + 42 }, perk_max(perk_at(i))) }
+    for i in 0..PERKS { g.perks[i] = whole(xs, if i < 8 { 20 + i } else if i == 8 { STAFF_AT } else if i == 9 { STAFF_AT + 42 } else { STAFF_AT + 52 + (MOST_GOLFERS + 1) * 3 }, perk_max(perk_at(i))) }
     for i in 0..JOBS { g.staff[i] = whole(xs, STAFF_AT + 1 + i, 2) }
     g.robots = whole(xs, STAFF_AT + 3, MOST_ROBOTS)
     g.software = whole(xs, STAFF_AT + 4, max_level(.Software))
     g.funnels = whole(xs, STAFF_AT + 47, HOLES)
     if g.robots > 0 { for i in 0..MOST_ROBOTS { g.zones[i] = whole(xs, STAFF_AT + 5 + i, ZONES - 1) } }
-    if g.spent() > g.trophies { g.perks = [0; 10] }
+    if g.spent() > g.trophies { g.perks = [0; 11] }
     g.held = whole(xs, 3, g.capacity())
     g.shoes = whole(xs, 6, max_level(.Shoes))
     g.washer = whole(xs, 7, max_level(.Washer))
@@ -2068,7 +2093,7 @@ pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
             one.best = club
             one.club = club
             one.lessons = (old + 1) / 2
-            one.used = std.num.min(club + one.lessons, limit_of(one.tier)).to_u32()
+            one.used = std.num.min(club + one.lessons, limit_of(one.tier)).to_u8()
             g.skills[i] = one
         }
     } else {
@@ -2115,7 +2140,13 @@ pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
         g.guest = .Some(read_stats(xs, MOST_GOLFERS, new))
     }
     let at = STAFF_AT + 48 + (MOST_GOLFERS + 1) * 3
-    if whole(xs, at + 3, PEOPLE_LIST) == 0 { g.settle_names() }
+    let step = whole(xs, at + 3, SAVE_STEP)
+    if step == 0 { g.settle_names() }
+    if step < 2 {
+        // Nobody loses what their old prestiges gave.
+        for i in 0..MOST_GOLFERS { g.skills[i] = keep_prestige(g.skills[i]) }
+        if g.guest is .Some(one) { g.guest = .Some(keep_prestige(one)) }
+    }
     if xs.len() > at {
         g.maxed = whole(xs, at, most)
         g.shinies = whole(xs, at + 1, most)

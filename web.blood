@@ -86,8 +86,8 @@ pub fn g_buy(h: u64, i: u32) -> u32 {
 /// lesson, upgrades used, upgrade limit, the money back if they leave
 /// the chance in percent of winning the next cup, level, last level, XP since that level, XP that the
 /// next one takes (0 at the last), and the level that opens the next place for an upgrade (0 when a place is free or none is left),
-/// the 4 stats (100 more when a point can go there), points to spend, prestige, whether every stat is
-/// perfect and whether they can prestige now.
+/// the 4 stats (100 more when a point can go there, and 1000 for each time that a prestige raised it), points to spend, prestige, whether every stat is
+/// 10 or more, and whether they can prestige now.
 @export("g_golfers")
 pub fn g_golfers(h: u64, mut out: [f64]) {
     let g = std.hot.box_take<Game>(h)
@@ -124,7 +124,7 @@ priv fn describe(mut v: Vec<f64>, g: Game, here: bool, x: f32, one: Skill) {
     v.push((one.xp - std.num.min(one.xp, xp_for(level))).to_f64())
     v.push(if level < cap { (xp_for(level + 1) - xp_for(level)).to_f64() } else { 0.0 })
     v.push(if one.can_learn() || one.used.to_u64() >= limit_of(one.tier) { 0.0 } else { slot_level(one.used.to_u64()).to_f64() })
-    for i in 0..STATS { v.push(one.stat(i).to_f64() + if one.can_train(i) { 100.0 } else { 0.0 }) }
+    for i in 0..STATS { v.push(one.stat(i).to_f64() + if one.can_train(i) { 100.0 } else { 0.0 } + 1000.0 * one.raised[i].to_f64()) }
     v.push(one.points().to_f64())
     v.push(one.prestige.to_f64())
     v.push(if one.perfect() { 1.0 } else { 0.0 })
@@ -177,9 +177,9 @@ pub fn g_train(h: u64, golfer: u32, stat: u32) -> u32 {
 
 /// Begin again from level 1 with a legend, for better stats.
 @export("g_prestige")
-pub fn g_prestige(h: u64, golfer: u32) -> u32 {
+pub fn g_prestige(h: u64, golfer: u32, stat: u32) -> u32 {
     let g = std.hot.box_take<Game>(h)
-    let ok = g.prestige(golfer.to_u64())
+    let ok = g.prestige(golfer.to_u64(), stat.to_u64())
     std.hot.box_put<Game>(h, move g)
     if ok { 1 } else { 0 }
 }
@@ -574,7 +574,7 @@ pub fn root(flag: u32) -> u32 {
         g_perks(h, mut save)
         g_golfers(h, mut save)
         g_pass(h)
-        let _ = g_club(h, 0, 1) + g_teach(h, 0) + g_scout(h) + g_swap(h, 0) + g_employ(h, 0) + g_zone(h, 0, 0) + g_star(h, 0) + g_enter(h, 0) + g_tour(h) + g_buy_tour(h, 0) + g_train(h, 0, 0) + g_prestige(h, 0)
+        let _ = g_club(h, 0, 1) + g_teach(h, 0) + g_scout(h) + g_swap(h, 0) + g_employ(h, 0) + g_zone(h, 0, 0) + g_star(h, 0) + g_enter(h, 0) + g_tour(h) + g_buy_tour(h, 0) + g_train(h, 0, 0) + g_prestige(h, 0, 0)
         g_agent(h)
         let _ = g_buy_perk(h, 0)
         let _ = g_away(h, 0.0)

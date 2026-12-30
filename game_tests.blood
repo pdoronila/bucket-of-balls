@@ -147,7 +147,7 @@ test "a save brings everything back" {
     g.gold_found = 12
     g.best_load = 33
     g.aces = 7
-    g.perks = [1, 1, 0, 1, 1, 0, 0, 0, 0, 0]
+    g.perks = [1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0]
     g.staff = [1, 2]
     g.robots = 2
     g.software = 3
@@ -377,7 +377,7 @@ test "perks stop at their last level" {
 test "a save that spent more trophies than it has loses its perks" {
     let g = Game.new(2)
     g.trophies = 1
-    g.perks = [3, 3, 3, 0, 0, 0, 0, 0, 0, 0]
+    g.perks = [3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0]
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     assert b.spent() == 0 && b.unspent() == 1
 }
@@ -1025,22 +1025,28 @@ test "stat points come with levels, and each tier trains one more stat" {
 test "a legend at the last level can prestige, and keeps it" {
     let g = Game.new(2)
     g.skills[0] = Skill { who: g.skills[0].who, tier: 2, xp: 9_000_000 }
-    assert !g.prestige(0)
+    assert !g.prestige(0, 0)
     g.skills[0] = Skill { who: g.skills[0].who, tier: LEGENDARY, born: [8, 7, 6, 5] }
-    assert !g.prestige(0)
+    assert !g.prestige(0, 0)
     for n in 0..MOST_PRESTIGE {
         g.learn(0, 1_000_000)
-        assert g.train(0, 3)
-        assert g.prestige(0)
+        assert g.train(0, 3) && !g.prestige(0, 9)
+        // Luck once, then pace each time.
+        assert g.prestige(0, if n == 0 { 3 } else { 0 })
         assert g.skills[0].level() == 1 && g.skills[0].prestige == n + 1 && g.skills[0].points() == 0
     }
     g.learn(0, 1_000_000)
-    assert !g.prestige(0) && g.skills[0].perfect()
-    assert g.star(0) && g.train(0, 0) == false
+    assert !g.prestige(0, 0)
+    // Pace was 8 and went up 4 times. Its limit did too, and training can fill the rest.
+    assert g.skills[0].stat(0) == 12 && g.skills[0].stat_cap(0) == 14 && g.skills[0].stat(3) == 6 && g.skills[0].stat_cap(3) == 11
+    assert g.train(0, 0) && g.train(0, 0) && !g.train(0, 0) && g.skills[0].stat(0) == 14
+    assert g.skills[0].stat_cap(1) == 10 && !g.skills[0].perfect() && g.star(0)
+    assert Skill { born: [10; 4], raised: [5, 0, 0, 0] }.swing_time() < Skill { born: [10; 4] }.swing_time()
+    assert Skill { born: [10; 4], raised: [0, 5, 0, 0] }.wildness() > 0.0
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     assert b.skills[0] == g.skills[0] && b.save() == g.save()
     g.earned = 25_000
-    assert g.restart() && g.skills[0].prestige == MOST_PRESTIGE && g.skills[0].perfect()
+    assert g.restart() && g.skills[0].prestige == MOST_PRESTIGE && g.skills[0].stat(0) == 14
 }
 
 test "some legends are shiny" {
@@ -1059,7 +1065,7 @@ test "goals count golfers at their last level, shinies and prestiges for good" {
     g.learn(0, 1_000_000)
     assert g.maxed == 1
     g.skills[1] = Skill { who: g.skills[1].who, tier: LEGENDARY, born: [10; 4], xp: xp_for(30) }
-    assert g.prestige(1) && g.prestiges == 1
+    assert g.prestige(1, 0) && g.prestiges == 1
     // Scouting until a shiny one turns up counts it once.
     g.trophies = 40
     while g.shinies == 0 {
@@ -1076,7 +1082,7 @@ test "goals count golfers at their last level, shinies and prestiges for good" {
     let .Some(b) = Game.load(3, s) else { assert false; return }
     assert b.maxed == 1 && b.shinies == 1 && b.prestiges == 1 && b.goals == g.goals
     // An older save counts the golfers that it holds.
-    for i in 0..4u64 { let _ = s.pop() ?? 0.0 }
+    for i in 0..5u64 { let _ = s.pop() ?? 0.0 }
     let .Some(c) = Game.load(3, s) else { assert false; return }
     assert c.maxed == 1 && c.shinies == 1 && c.prestiges == 1
     g.earned = 25_000
@@ -1104,7 +1110,7 @@ test "golfers from the longer list of people keep their new names, and nobody is
     g.album = [(1 << 0) | (1 << 24) | (1 << 23), 0, 1 << 44, (1 << 24) - 1]
     // That version did not say which list it used.
     let s = g.save()
-    let _ = s.pop() ?? 0.0
+    for i in 0..2u64 { let _ = s.pop() ?? 0.0 }
     let .Some(b) = Game.load(3, s) else { assert false; return }
     assert b.skills[0].who == 0 && b.skills[3].who == 21 && b.skills[4].who == 11
     for i in 0..MOST_GOLFERS {
@@ -1127,12 +1133,41 @@ test "golfers from the longer list of people keep their new names, and nobody is
 test "the newest people keep their places in a save" {
     let g = Game.new(6)
     for i in 0..MOST_GOLFERS { g.skills[i].who = 23 + i }
-    g.guest = .Some(Skill { who: 48, tier: 2 })
+    g.guest = .Some(Skill { who: PEOPLE - 1, tier: 2 })
     g.stars = [24, 38, 0, 0, 0]
-    g.album = [1 << 23, 1 << 48, 0, 0]
+    g.album = [1 << 23, 1 << (PEOPLE - 1), 0, (1 << PEOPLE) - 1]
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     for i in 0..MOST_GOLFERS { assert b.skills[i].who == 23 + i }
     let .Some(new) = b.guest else { assert false; return }
-    assert new.who == 48 && b.stars[0] == 24 && b.stars[1] == 38
-    assert b.has_met(23, 0) && b.has_met(48, 1) && b.album_size() == 2
+    assert new.who == PEOPLE - 1 && b.stars[0] == 24 && b.stars[1] == 38
+    assert b.has_met(23, 0) && b.has_met(PEOPLE - 1, 1) && b.album[3] == g.album[3] && b.album_size() == 2 + PEOPLE
+}
+
+test "older saves keep the stats that a prestige gave" {
+    let g = Game.new(2)
+    g.skills[0] = Skill { who: g.skills[0].who, tier: LEGENDARY, born: [5, 9, 4, 6], prestige: 2 }
+    let s = g.save()
+    let .Some(b) = Game.load(3, s) else { assert false; return }
+    assert b.skills[0].born == [5u8, 9, 4, 6]
+    s[s.len() - 2] = 1.0
+    let .Some(c) = Game.load(3, s) else { assert false; return }
+    assert c.skills[0].born == [7u8, 10, 6, 8] && c.skills[0].prestige == 2
+    // Only once.
+    let .Some(d) = Game.load(3, c.save()) else { assert false; return }
+    assert d.skills[0].born == c.skills[0].born
+}
+
+test "the fame perk can be bought again and again, for more each time" {
+    let g = Game.new(2)
+    g.trophies = 45
+    let before = g.value(1000)
+    assert g.buy_perk(.Fame) && g.buy_perk(.Fame) && g.buy_perk(.Fame) && !g.buy_perk(.Fame)
+    // It took 10, 15 and 20 trophies, and each level adds 10 percent.
+    assert g.unspent() == 0 && g.value(1000) == before * 130 / 100
+    let .Some(b) = Game.load(3, g.save()) else { assert false; return }
+    assert b.perk(.Fame) == 3 && b.value(1000) == g.value(1000)
+    // Spending trophies takes nothing from the tour.
+    g.trophies = 300
+    let points = g.tour_ready()
+    assert g.buy_perk(.Fame) && g.tour_ready() == points && points > 0
 }
