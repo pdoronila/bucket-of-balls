@@ -1,0 +1,6 @@
+Package {
+    name: "range"
+    version: "0.1.0"
+    entry: "range.root"
+    ffi: Ffi { symbols: ["g_*"] }
+}

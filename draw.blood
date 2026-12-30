@@ -1,0 +1,803 @@
+/// Turns the game into a flat list of shapes. The page replays that list onto a canvas.
+/// Each shape is 9 numbers: kind, a, b, c, d, e, f, colour (0xRRGGBB), opacity.
+namespace range.draw
+
+pub const STRIDE: u64 = 9
+
+/// Writes shapes until the buffer is full; later shapes are dropped, never out of bounds.
+/// Shapes outside `top` to `bottom` are skipped, since only part of the range is in view.
+pub struct Pen { pub out: Vec<f32>, pub top: f32, pub bottom: f32 }
+
+pub fn Pen.put(mut p: Pen, kind: f32, a: f32, b: f32, c: f32, d: f32, e: f32, f: f32, colour: u32, alpha: f32) {
+    let low = if kind == 1.0 { b + d } else { b }
+    if b > p.bottom + 150.0 || low < p.top - 150.0 { return }
+    p.out.push(kind)
+    p.out.push(a)
+    p.out.push(b)
+    p.out.push(c)
+    p.out.push(d)
+    p.out.push(e)
+    p.out.push(f)
+    p.out.push(colour.to_f32())
+    p.out.push(alpha)
+}
+
+/// Rectangle: left, top, width, height, corner radius.
+pub fn Pen.rect(mut p: Pen, x: f32, y: f32, w: f32, h: f32, r: f32, colour: u32) { p.put(1.0, x, y, w, h, r, 0.0, colour, 1.0) }
+/// Ellipse: centre, radii, opacity.
+pub fn Pen.oval(mut p: Pen, x: f32, y: f32, rx: f32, ry: f32, colour: u32, alpha: f32) { p.put(2.0, x, y, rx, ry, 0.0, 0.0, colour, alpha) }
+/// Line: two ends and a thickness.
+pub fn Pen.line(mut p: Pen, x1: f32, y1: f32, x2: f32, y2: f32, w: f32, colour: u32) { p.put(3.0, x1, y1, x2, y2, w, 0.0, colour, 1.0) }
+/// Triangle.
+pub fn Pen.tri(mut p: Pen, x1: f32, y1: f32, x2: f32, y2: f32, x3: f32, y3: f32, colour: u32) { p.put(4.0, x1, y1, x2, y2, x3, y3, colour, 1.0) }
+/// A whole number, centred: x, y, size.
+pub fn Pen.number(mut p: Pen, x: f32, y: f32, size: f32, n: f32, colour: u32) { p.put(5.0, x, y, size, n, 0.0, 0.0, colour, 1.0) }
+/// "×n", centred: x, y, size.
+pub fn Pen.times(mut p: Pen, x: f32, y: f32, size: f32, n: f32, colour: u32) { p.put(8.0, x, y, size, n, 0.0, 0.0, colour, 1.0) }
+/// Ring: centre, radii, thickness, opacity.
+pub fn Pen.ring(mut p: Pen, x: f32, y: f32, rx: f32, ry: f32, w: f32, colour: u32, alpha: f32) { p.put(6.0, x, y, rx, ry, w, 0.0, colour, alpha) }
+
+/// Shadows are one dark, see-through colour, so that they suit every area.
+const SHADE: u32 = 0x0b2a24
+
+/// The colours of an area.
+@derive(Copy)
+priv struct Paint { grass: u32, stripe: u32, fringe: u32, green: u32, shine: u32, pole: u32, tee: u32, tee_edge: u32, tuft: u32 }
+
+priv fn paint_of(area: u64) -> Paint {
+    match area {
+        0 => Paint { grass: 0x57a845, stripe: 0x61b34c, fringe: 0x3f8a3c, green: 0x9bd65f, shine: 0xb2e374, pole: 0xfff8e7, tee: 0xd8c9a6, tee_edge: 0xb9a67c, tuft: 0x4a9a3e },
+        1 => Paint { grass: 0x8fbf4a, stripe: 0x9ac956, fringe: 0x5f9a3f, green: 0xc3e572, shine: 0xd6f08c, pole: 0xfff8e7, tee: 0xf0d9a0, tee_edge: 0xd1b36f, tuft: 0x79ab3d },
+        range.DECKER => Paint { grass: 0x36a06b, stripe: 0x3fac75, fringe: 0x24784f, green: 0xa6e07a, shine: 0xc0ee94, pole: 0xfff8e7, tee: 0xdcd5cb, tee_edge: 0xb8aea2, tuft: 0x2b8a5a },
+        range.TOWER => Paint { grass: 0x2b2f6b, stripe: 0x313678, fringe: 0x1d2050, green: 0x3b4192, shine: 0x4a51ab, pole: 0xe8f4ff, tee: 0x3a3560, tee_edge: 0x28244a, tuft: 0x3b4085 },
+        _ => Paint { grass: 0x1b4a52, stripe: 0x1f535a, fringe: 0x12363f, green: 0x2f8f78, shine: 0x46b08f, pole: 0xe8f4ff, tee: 0x4a4668, tee_edge: 0x37334f, tuft: 0x286069 },
+    }
+}
+
+priv fn green(mut p: Pen, k: Paint, x: f32, y: f32, r: f32, yards: f32, flag: u32, time: f32) {
+    p.oval(x, y + 5.0, r + 10.0, r * 0.62 + 7.0, k.fringe, 1.0)
+    p.oval(x, y, r, r * 0.62, k.green, 1.0)
+    p.oval(x - r * 0.14, y - r * 0.1, r * 0.7, r * 0.4, k.shine, 1.0)
+    p.oval(x + 1.0, y + 1.0, 5.0, 2.8, 0x24401f, 1.0)
+    p.line(x, y, x + 34.0, y + 12.0, 3.0, k.fringe)
+    p.line(x, y, x, y - 58.0, 3.0, k.pole)
+    let wave = std.f32.sin(time * 3.0 + x) * 3.0
+    p.tri(x, y - 58.0, x + 31.0, y - 48.0 + wave, x, y - 37.0, flag)
+    p.rect(x - 23.0, y + r * 0.62 + 13.0, 46.0, 21.0, 4.0, 0xfff8e7)
+    p.number(x, y + r * 0.62 + 24.0, 15.0, yards, 0x1d3a2a)
+}
+
+priv fn tree(mut p: Pen, x: f32, y: f32, s: f32) {
+    p.oval(x + 13.0 * s, y + 9.0 * s, 28.0 * s, 16.0 * s, SHADE, 0.35)
+    p.oval(x, y - 8.0 * s, 25.0 * s, 24.0 * s, 0x1f5a36, 1.0)
+    p.oval(x - 5.0 * s, y - 14.0 * s, 17.0 * s, 15.0 * s, 0x2f7a42, 1.0)
+    p.oval(x - 9.0 * s, y - 19.0 * s, 8.0 * s, 6.0 * s, 0x4c9a50, 1.0)
+}
+
+priv fn palm(mut p: Pen, x: f32, y: f32, s: f32, time: f32) {
+    let sway = std.f32.sin(time * 1.2 + x) * 3.0
+    p.oval(x + 18.0 * s, y + 3.0, 27.0 * s, 10.0 * s, SHADE, 0.3)
+    p.line(x, y, x + 5.0 * s, y - 28.0 * s, 8.0 * s, 0xa56d2a)
+    p.line(x + 5.0 * s, y - 28.0 * s, x + 4.0 * s + sway, y - 56.0 * s, 6.0 * s, 0xb98038)
+    let tx = x + 4.0 * s + sway
+    let ty = y - 57.0 * s
+    for i in 0..7u64 {
+        let a = i.to_f32() * 0.8976
+        let ex = tx + std.f32.cos(a) * 33.0 * s
+        let ey = ty + std.f32.sin(a) * 17.0 * s + 8.0 * s
+        let mx = tx + std.f32.cos(a) * 19.0 * s
+        let my = ty + std.f32.sin(a) * 10.0 * s - 4.0 * s
+        let c: u32 = if i % 2 == 0 { 0x2f8a4a } else { 0x3fa257 }
+        p.line(tx, ty, mx, my, 9.0 * s, c)
+        p.line(mx, my, ex, ey, 6.0 * s, c)
+    }
+    p.oval(tx - 3.0 * s, ty + 4.0 * s, 4.0 * s, 4.0 * s, 0x8a4f2d, 1.0)
+    p.oval(tx + 5.0 * s, ty + 5.0 * s, 4.0 * s, 4.0 * s, 0x8a4f2d, 1.0)
+}
+
+/// A floodlight mast and the pool of light it throws.
+priv fn mast(mut p: Pen, x: f32, y: f32) {
+    p.oval(x + 4.0, y + 2.0, 15.0, 6.0, SHADE, 0.5)
+    p.line(x, y, x, y - 92.0, 6.0, 0x8b93b8)
+    p.rect(x - 24.0, y - 112.0, 48.0, 24.0, 5.0, 0x37334f)
+    for i in 0..3u64 { p.oval(x - 15.0 + i.to_f32() * 15.0, y - 100.0, 6.0, 7.5, 0xfff6c2, 1.0) }
+    p.oval(x, y - 100.0, 40.0, 26.0, 0xfff6c2, 0.16)
+}
+
+priv fn bunker(mut p: Pen, x: f32, y: f32, r: f32) {
+    p.oval(x, y, r + 5.0, r * 0.5 + 4.0, 0xd1b36f, 1.0)
+    p.oval(x, y + 2.0, r, r * 0.5, 0xf5e3b3, 1.0)
+    p.oval(x - r * 0.2, y + 4.0, r * 0.6, r * 0.24, 0xfcefc9, 1.0)
+}
+
+priv fn pond(mut p: Pen, one: range.Pond, time: f32) {
+    let x = one.x
+    let y = one.y
+    p.oval(x, y, one.rx + 13.0, one.ry + 11.0, 0xf0d9a0, 1.0)
+    p.oval(x, y, one.rx, one.ry, 0x2596be, 1.0)
+    p.oval(x, y + 6.0, one.rx - 15.0, one.ry - 13.0, 0x36add3, 1.0)
+    for i in 0..8u64 {
+        let c = i.to_f32()
+        let wx = x - one.rx * 0.7 + c * one.rx * 0.18 + std.f32.sin(time * 0.7 + c) * 8.0
+        let wy = y - one.ry * 0.45 + (c * 47.0) % (one.ry * 0.95)
+        p.line(wx, wy, wx + 20.0, wy, 2.5, 0x8fdcf0)
+    }
+    for i in 0..7u64 {
+        let c = i.to_f32()
+        let rx = x - one.rx * 0.86 + c * 8.0
+        let ry = y + one.ry * 0.52 + c * 4.5
+        p.line(rx, ry, rx + std.f32.sin(time + c) * 2.0, ry - 25.0 - (c * 5.0) % 9.0, 3.0, 0x4c8a3a)
+    }
+}
+
+/// Small tufts of grass, always in the same places.
+priv fn tufts(mut p: Pen, k: Paint) {
+    for i in 0..90u64 {
+        let x = 40.0 + ((i * 197) % 680).to_f32()
+        let y = 60.0 + ((i * 1031) % 2230).to_f32()
+        p.line(x, y, x - 4.0, y - 7.0, 2.0, k.tuft)
+        p.line(x, y, x + 1.0, y - 9.0, 2.0, k.tuft)
+        p.line(x, y, x + 5.0, y - 6.0, 2.0, k.tuft)
+    }
+}
+
+/// A glowing target sunk into the grass. Its edge is where balls start to count twice.
+priv fn target(mut p: Pen, one: range.Hole, time: f32) {
+    let x = one.x
+    let y = range.TEE_Y - one.yards * range.YARD
+    let r = one.r
+    let beat = 0.5 + 0.5 * std.f32.sin(time * 2.0 + x)
+    p.oval(x, y, r + 14.0, r * 0.62 + 11.0, one.flag, 0.10 + 0.08 * beat)
+    p.oval(x, y, r, r * 0.62, 0x171a45, 1.0)
+    p.ring(x, y, r - 2.0, r * 0.62 - 2.0, 5.0, one.flag, 1.0)
+    p.oval(x, y, r * 0.68, r * 0.42, one.flag, 0.35)
+    p.ring(x, y, r * 0.68, r * 0.42, 3.0, 0xfff8e7, 0.85)
+    p.oval(x, y, r * 0.34, r * 0.21, one.flag, 1.0)
+    p.oval(x + 1.0, y + 1.0, 5.0, 2.8, 0x171a45, 1.0)
+    p.rect(x - 23.0, y + r * 0.62 + 11.0, 46.0, 21.0, 4.0, 0xfff8e7)
+    p.number(x, y + r * 0.62 + 22.0, 15.0, one.yards, 0x1d3a2a)
+}
+
+/// A tall post that holds the side net of the bigger venues.
+priv fn post(mut p: Pen, x: f32, y: f32, neon: bool, i: u64) {
+    p.oval(x + 5.0, y + 2.0, 14.0, 5.0, SHADE, 0.4)
+    p.line(x, y, x, y - 118.0, 6.0, if neon { 0x6a70c8 } else { 0xe9efe9 })
+    if neon {
+        let c: u32 = match i % 3 { 0 => 0xff3d8b, 1 => 0x31d7ff, _ => 0xffd23c }
+        p.line(x, y - 20.0, x, y - 112.0, 3.0, c)
+        p.oval(x, y - 118.0, 15.0, 15.0, c, 0.25)
+        p.oval(x, y - 118.0, 6.0, 6.0, 0xffffff, 1.0)
+    } else {
+        p.rect(x - 11.0, y - 126.0, 22.0, 11.0, 3.0, 0x24324a)
+        p.oval(x - 5.0, y - 120.0, 3.5, 4.0, 0xfff6c2, 1.0)
+        p.oval(x + 5.0, y - 120.0, 3.5, 4.0, 0xfff6c2, 1.0)
+    }
+}
+
+/// A funnel around a hole: a wide dish whose steps get darker towards a big cup.
+priv fn funnel(mut p: Pen, k: Paint, one: range.Hole, neon: bool, time: f32) {
+    let x = one.x
+    let y = range.TEE_Y - one.yards * range.YARD
+    let r = one.r * range.FUNNEL_WIDE
+    p.oval(x, y + 5.0, r + 8.0, r * 0.62 + 6.0, if neon { 0x171a45 } else { k.fringe }, 1.0)
+    p.oval(x, y, r, r * 0.62, if neon { 0x2b3078 } else { k.shine }, 1.0)
+    p.ring(x, y, r - 2.0, r * 0.62 - 2.0, 5.0, one.flag, 1.0)
+    // Each step sits a little lower than the one around it.
+    for i in 0..4u64 {
+        let f = 0.8 - i.to_f32() * 0.17
+        p.oval(x, y + 2.0 + i.to_f32() * 1.5, r * f, r * f * 0.6, 0x0f2a1c, 0.17)
+    }
+    // Marks that circle inwards.
+    for i in 0..6u64 {
+        let t = time * 0.35 + i.to_f32() / 6.0
+        let f = 1.0 - (t - std.f32.floor(t))
+        let a = i.to_f32() * 1.047 + (1.0 - f) * 2.6
+        p.oval(x + std.f32.cos(a) * r * 0.86 * f, y + 4.0 * (1.0 - f) + std.f32.sin(a) * r * 0.53 * f, 3.2, 2.0, 0xfff8e7, 0.5 * f)
+    }
+    p.oval(x, y + 7.0, 13.0, 8.0, 0x0b1a12, 1.0)
+    p.ring(x, y + 7.0, 13.0, 8.0, 2.5, 0xfff8e7, 0.9)
+    p.line(x, y + 5.0, x, y - 58.0, 3.0, k.pole)
+    let wave = std.f32.sin(time * 3.0 + x) * 3.0
+    p.tri(x, y - 58.0, x + 31.0, y - 48.0 + wave, x, y - 37.0, one.flag)
+    p.rect(x - 23.0, y + r * 0.62 + 9.0, 46.0, 21.0, 4.0, 0xfff8e7)
+    p.number(x, y + r * 0.62 + 20.0, 15.0, one.yards, 0x1d3a2a)
+}
+
+/// A ball circling down to the cup, faster and smaller as it goes.
+priv fn rolling(mut p: Pen, area: u64, one: range.Roll) {
+    let hole = range.hole_at(area, one.hole)
+    let hy = range.TEE_Y - hole.yards * range.YARD
+    let t = one.t * one.t
+    let a = t * 4.5
+    let dx = (one.ball.x - hole.x) * (1.0 - t)
+    let dy = (one.ball.y - hy) / 0.62 * (1.0 - t)
+    let x = hole.x + dx * std.f32.cos(a) - dy * std.f32.sin(a)
+    let y = hy + 7.0 * t + (dx * std.f32.sin(a) + dy * std.f32.cos(a)) * 0.62
+    let r = 5.4 - 1.8 * t
+    p.oval(x + 2.0, y + 2.5, r, r * 0.6, SHADE, 0.35)
+    p.oval(x, y, r, r, if one.ball.gold { 0xffc928 } else { 0xffffff }, 1.0)
+}
+
+/// Every green of an area, the furthest first so that nearer flags overlap them.
+priv fn greens(mut p: Pen, k: Paint, area: u64, funnels: u64, time: f32) {
+    for i in 0..range.HOLES {
+        let one = range.hole_at(area, range.HOLES - 1 - i)
+        if range.HOLES - 1 - i < funnels {
+            funnel(mut p, k, one, area == range.TOWER || area == 2, time)
+            continue
+        }
+        if area == range.TOWER {
+            target(mut p, one, time)
+            continue
+        }
+        green(mut p, k, one.x, range.TEE_Y - one.yards * range.YARD, one.r, one.yards, one.flag, time)
+    }
+}
+
+/// Where balls start to be worth more: a dashed line, with a board at each side.
+priv fn zone_line(mut p: Pen, k: Paint, yards: f32, times: f32) {
+    let y = range.TEE_Y - yards * range.YARD
+    for i in 0..19u64 { p.put(1.0, i.to_f32() * 41.0, y - 2.0, 24.0, 4.0, 2.0, 0.0, 0xfff8e7, 0.55) }
+    for i in 0..2u64 {
+        let x = 72.0 + i.to_f32() * 616.0
+        p.oval(x + 5.0, y + 3.0, 25.0, 6.0, SHADE, 0.3)
+        p.line(x - 17.0, y, x - 17.0, y - 20.0, 4.0, 0x8a4f2d)
+        p.line(x + 17.0, y, x + 17.0, y - 20.0, 4.0, 0x8a4f2d)
+        p.rect(x - 29.0, y - 49.0, 58.0, 34.0, 6.0, 0x24324a)
+        p.rect(x - 26.0, y - 46.0, 52.0, 28.0, 4.0, 0xffc928)
+        p.times(x, y - 32.0, 23.0, times, 0x24324a)
+    }
+}
+
+/// What stands along both sides and across the far end.
+priv fn edges(mut p: Pen, area: u64, time: f32) {
+    // The net behind the far end
+    for i in 0..9u64 {
+        let x = i.to_f32() * 95.0
+        p.line(x, 24.0, x, -52.0, 5.0, 0x24324a)
+    }
+    for i in 0..6u64 { p.put(1.0, 0.0, -50.0 + i.to_f32() * 13.0, range.WORLD_W, 2.0, 0.0, 0.0, 0xfff8e7, 0.4) }
+    for i in 0..39u64 { p.put(1.0, i.to_f32() * 20.0, -50.0, 2.0, 68.0, 0.0, 0.0, 0xfff8e7, 0.3) }
+    for i in 0..13u64 {
+        let c = i.to_f32()
+        let left = i % 2 == 0
+        let y = 130.0 + c * 172.0
+        let x = if left { -2.0 + (c * 13.0) % 22.0 } else { range.WORLD_W + 2.0 - (c * 17.0) % 22.0 }
+        let s = 0.85 + ((c * 7.0) % 5.0) * 0.09
+        match area {
+            0 => tree(mut p, x, y, s),
+            1 => palm(mut p, x, y, s, time),
+            range.DECKER => { if i % 3 == 1 { tree(mut p, x, y, s) } else { post(mut p, if left { 12.0 } else { range.WORLD_W - 12.0 }, y, false, i) } }
+            range.TOWER => post(mut p, if left { 12.0 } else { range.WORLD_W - 12.0 }, y, true, i),
+            _ => { if i % 3 != 2 { mast(mut p, if left { 14.0 } else { range.WORLD_W - 14.0 }, y) } }
+        }
+    }
+}
+
+priv fn field(mut p: Pen, area: u64, funnels: u64, time: f32) {
+    let k = paint_of(area)
+    let wide = range.WORLD_W + 3000.0
+    // Rough ground around the range, for screens wider than it
+    p.rect(-1500.0, -400.0, wide, range.TEE_Y + 400.0, 0.0, k.fringe)
+    p.rect(0.0, 0.0, range.WORLD_W, range.TEE_Y, 0.0, k.grass)
+    for i in 0..15u64 { p.rect(0.0, i.to_f32() * 160.0 - 4.0, range.WORLD_W, 80.0, 0.0, k.stripe) }
+    if area == 2 {
+        for i in 0..6u64 {
+            let c = i.to_f32()
+            p.oval(if i % 2 == 0 { 210.0 } else { 550.0 }, 200.0 + c * 390.0, 235.0, 135.0, 0xbfe8d0, 0.10)
+        }
+    }
+    tufts(mut p, k)
+    if area == 1 { for one in range.PONDS { pond(mut p, one, time) } }
+    zone_line(mut p, k, 100.0, 2.0)
+    zone_line(mut p, k, 200.0, 3.0)
+    if area == 1 {
+        bunker(mut p, 330.0, 330.0, 50.0)
+        bunker(mut p, 250.0, 1010.0, 54.0)
+        bunker(mut p, 610.0, 1130.0, 46.0)
+        bunker(mut p, 420.0, 1960.0, 52.0)
+    }
+    greens(mut p, k, area, funnels, time)
+    edges(mut p, area, time)
+    // Hitting mats
+    p.rect(-1500.0, range.TEE_Y, wide, 600.0, 0.0, k.tee)
+    p.rect(-1500.0, range.TEE_Y, wide, 5.0, 0.0, k.tee_edge)
+    mats(mut p, k, 0)
+    for n in 1..range.floors_at(area) { deck(mut p, k, area, n) }
+}
+
+/// The hitting mats of one floor.
+priv fn mats(mut p: Pen, k: Paint, floor: u64) {
+    let top = range.TEE_Y + floor.to_f32() * range.FLOOR_H
+    for i in 0..range.PER_FLOOR {
+        let x = range.mat_x(i) - 50.0
+        p.rect(x + 4.0, top + 23.0, 100.0, 46.0, 6.0, k.tee_edge)
+        p.rect(x, top + 18.0, 100.0, 46.0, 6.0, 0x2b7352)
+        p.rect(x + 7.0, top + 25.0, 86.0, 32.0, 3.0, 0x358762)
+        p.oval(x + 50.0, top + 34.0, 3.5, 2.5, 0xff5a3c, 1.0)
+    }
+}
+
+/// An upper floor, set back behind the one below: its front wall, a glass rail and the mats.
+priv fn deck(mut p: Pen, k: Paint, area: u64, floor: u64) {
+    let top = range.TEE_Y + floor.to_f32() * range.FLOOR_H
+    let neon = area == range.TOWER
+    let wall: u32 = if neon { 0x171a45 } else { 0x24324a }
+    let trim: u32 = if !neon { 0xff5a3c } else if floor == 1 { 0x31d7ff } else { 0xff3d8b }
+    p.put(1.0, -14.0, top - 20.0, 610.0, 14.0, 0.0, 0.0, SHADE, 0.3)
+    p.rect(-14.0, top - 14.0, 610.0, 27.0, 3.0, wall)
+    p.rect(-14.0, top - 14.0, 610.0, 5.0, 2.0, trim)
+    // Lights in the wall, and the floor behind it
+    for i in 0..10u64 { p.oval(20.0 + i.to_f32() * 61.0, top + 1.0, 4.0, 3.0, 0xfff6c2, 0.9) }
+    p.rect(-14.0, top + 10.0, 610.0, range.FLOOR_H - 10.0, 0.0, k.tee)
+    p.rect(-14.0, top + 10.0, 610.0, 3.0, 0.0, k.tee_edge)
+    for i in 0..6u64 { p.line(2.0 + i.to_f32() * 116.0, top - 26.0, 2.0 + i.to_f32() * 116.0, top + 10.0, 4.0, 0xe9efe9) }
+    p.put(1.0, 2.0, top - 26.0, 580.0, 14.0, 0.0, 0.0, 0xbfe3ff, 0.35)
+    p.line(2.0, top - 26.0, 582.0, top - 26.0, 3.0, 0xe9efe9)
+    mats(mut p, k, floor)
+}
+
+/// The ball hut: a striped awning over a counter that faces the grass.
+priv fn hut(mut p: Pen, g: range.Game) {
+    let x = range.HUT_X
+    let y = range.TEE_Y
+    let ready = g.held > 0
+    p.oval(x, range.HUT_Y - 2.0, 50.0, 17.0, 0xfff8e7, if ready { 0.45 } else { 0.2 })
+    p.put(1.0, x - 58.0, y + 12.0, 128.0, 80.0, 4.0, 0.0, SHADE, 0.25)
+    p.rect(x - 62.0, y - 4.0, 124.0, 92.0, 5.0, 0x8a4f2d)
+    p.rect(x - 56.0, y + 36.0, 112.0, 50.0, 3.0, 0xa7643b)
+    for i in 0..3u64 { p.rect(x - 56.0, y + 48.0 + i.to_f32() * 13.0, 112.0, 2.0, 0.0, 0x8a4f2d) }
+    for i in 0..8u64 {
+        let c: u32 = if i % 2 == 0 { 0xff5a3c } else { 0xfff8e7 }
+        let sx = x - 68.0 + i.to_f32() * 17.0
+        p.rect(sx, y - 12.0, 17.0, 30.0, 0.0, c)
+        p.oval(sx + 8.5, y + 18.0, 8.5, 6.0, c, 1.0)
+    }
+    p.rect(x - 68.0, y - 14.0, 136.0, 5.0, 2.0, 0x24324a)
+    // A bucket of balls on the sign
+    p.rect(x - 25.0, y + 42.0, 50.0, 34.0, 5.0, 0xfff8e7)
+    p.oval(x - 7.0, y + 53.0, 5.0, 5.0, 0xc8d4cd, 1.0)
+    p.oval(x + 6.0, y + 53.0, 5.0, 5.0, 0xc8d4cd, 1.0)
+    p.oval(x, y + 50.0, 5.0, 5.0, 0xdfe7e2, 1.0)
+    p.rect(x - 13.0, y + 55.0, 26.0, 16.0, 4.0, 0x2f6fed)
+}
+
+/// Flags strung along the mats during a rush hour.
+priv fn bunting(mut p: Pen, time: f32) {
+    for i in 0..5u64 {
+        let x0 = i.to_f32() * 119.0
+        for k in 0..6u64 {
+            let t = k.to_f32() / 6.0
+            let u = t + 1.0 / 6.0
+            let ax = x0 + t * 119.0
+            let ay = range.TEE_Y - 16.0 + 60.0 * t * (1.0 - t)
+            let bx = x0 + u * 119.0
+            let by = range.TEE_Y - 16.0 + 60.0 * u * (1.0 - u)
+            p.line(ax, ay, bx, by, 2.0, 0xfff8e7)
+            let c: u32 = match (i * 6 + k) % 4 { 0 => 0xff5a3c, 1 => 0xffc928, 2 => 0x2f6fed, _ => 0xf26fa8 }
+            let sway = std.f32.sin(time * 6.0 + ax * 0.05) * 3.0
+            p.tri(ax + 5.0, ay + 1.0, bx - 5.0, by + 1.0, (ax + bx) * 0.5 + sway, (ay + by) * 0.5 + 18.0, c)
+        }
+        p.line(x0, range.TEE_Y - 18.0, x0, range.TEE_Y + 8.0, 4.0, 0xfff8e7)
+    }
+}
+
+/// Points the way when there is no more room: over the hut, and beside the picker.
+priv fn way_to_hut(mut p: Pen, g: range.Game) {
+    if g.held < g.capacity() { return }
+    let hop = std.f32.abs(std.f32.sin(g.time * 4.0)) * 9.0
+    let x = range.HUT_X
+    let y = range.TEE_Y - 24.0 - hop
+    p.tri(x - 16.0, y - 22.0, x + 16.0, y - 22.0, x, y, 0xffc928)
+    let d = range.dist(g.px, g.py, x, range.HUT_Y)
+    if d > 170.0 {
+        let ux = (x - g.px) / d
+        let uy = (range.HUT_Y - g.py) / d
+        let cx = g.px + ux * 72.0
+        let cy = g.py + uy * 72.0
+        p.tri(cx + ux * 20.0, cy + uy * 20.0, cx - uy * 11.0, cy + ux * 11.0, cx + uy * 11.0, cy - ux * 11.0, 0xffc928)
+    }
+}
+
+priv fn ball(mut p: Pen, area: u64, b: range.Ball, near: bool, hover: bool, time: f32) {
+    p.oval(b.x + 3.0, b.y + 4.0, 6.5, 3.6, SHADE, 0.35)
+    if near {
+        let r = 11.0 + std.f32.sin(time * 6.0) * 1.2
+        p.ring(b.x, b.y, r, r, if hover { 3.5 } else { 2.0 }, 0xfff27a, 1.0)
+    } else if hover {
+        p.ring(b.x, b.y, 11.0, 11.0, 2.0, 0xfff8e7, 0.7)
+    }
+    if b.gold {
+        p.oval(b.x, b.y, 13.0, 13.0, 0xffe14f, 0.28 + 0.12 * std.f32.sin(time * 5.0 + b.x))
+        p.oval(b.x, b.y, 6.8, 6.8, 0xd99a00, 1.0)
+        p.oval(b.x - 1.0, b.y - 1.2, 4.9, 4.7, 0xffd23c, 1.0)
+        p.oval(b.x - 2.4, b.y - 2.8, 1.7, 1.5, 0xfffbe0, 1.0)
+        return
+    }
+    if area == 2 || area == range.TOWER { p.oval(b.x, b.y, 10.5, 10.5, 0xaef7ff, 0.28) }
+    p.oval(b.x, b.y, 6.2, 6.2, 0xd9e2dc, 1.0)
+    p.oval(b.x - 1.0, b.y - 1.2, 4.9, 4.7, 0xffffff, 1.0)
+}
+
+@derive(Copy)
+priv struct Look { shirt: u32, sleeve: u32, dark: u32, skin: u32, cap: u32, brim: u32 }
+
+/// A person with their feet at (x, y). `swing` moves the legs; `up` lifts the body as they walk.
+priv fn person(mut p: Pen, x: f32, y: f32, f: f32, swing: f32, up: f32, k: Look) {
+    p.oval(x + 6.0, y + 2.0, 19.0, 7.0, SHADE, 0.35)
+    p.line(x - 5.0, y - 18.0 - up, x - 5.0 + swing, y - 2.0, 7.0, 0x24324a)
+    p.line(x + 5.0, y - 18.0 - up, x + 5.0 - swing, y - 2.0, 7.0, 0x31435f)
+    p.oval(x - 4.0 + swing, y - 1.0, 6.0, 3.4, 0xfff8e7, 1.0)
+    p.oval(x + 6.0 - swing, y - 1.0, 6.0, 3.4, 0xfff8e7, 1.0)
+    bust(mut p, x, y - up, f, k)
+}
+
+/// Shirt, head and cap, for someone whose feet are (or would be) at y.
+priv fn bust(mut p: Pen, x: f32, y: f32, f: f32, k: Look) {
+    p.rect(x - 11.0, y - 42.0, 22.0, 26.0, 8.0, k.shirt)
+    p.rect(x - 11.0, y - 21.0, 22.0, 5.0, 2.0, 0x24324a)
+    p.oval(x, y - 51.0, 10.5, 11.0, k.skin, 1.0)
+    p.oval(x + 5.0 * f, y - 50.0, 1.5, 2.1, 0x24324a, 1.0)
+    p.oval(x - 1.0 * f, y - 57.0, 11.5, 7.5, k.cap, 1.0)
+    p.line(x + 3.0 * f, y - 55.0, x + 16.0 * f, y - 54.0, 4.0, k.brim)
+}
+
+/// White balls heaped inside a container, more as it fills.
+priv fn heap(mut p: Pen, x: f32, y: f32, w: f32, share: f32) {
+    let n = (share * 7.0).to_u64()
+    for i in 0..n {
+        let row: f32 = if i >= 4 { 1.0 } else { 0.0 }
+        let col = if i >= 4 { (i - 4).to_f32() + 0.5 } else { i.to_f32() }
+        p.oval(x - w * 0.5 + (col + 0.5) * w / 4.0, y - row * 4.5, w / 7.5, w / 7.5, if i % 2 == 0 { 0xffffff } else { 0xe3ebe6 }, 1.0)
+    }
+}
+
+const PICKER: Look = Look { shirt: 0xff5a3c, sleeve: 0xff7a5e, dark: 0xd8432a, skin: 0xb87a52, cap: 0xffc928, brim: 0xe0a80f }
+
+/// Who drives a cart, and how it looks.
+@derive(Copy)
+priv struct Ride { x: f32, y: f32, f: f32, moving: bool, stride: f32, share: f32, stripe: u32, driver: Look, sensor: bool, alone: bool }
+
+priv fn cart(mut p: Pen, r: Ride, time: f32) {
+    let x = r.x
+    let y = r.y
+    let f = r.f
+    let shake = if r.moving { std.f32.sin(r.stride * 3.0) * 0.8 } else { 0.0 }
+    let share = r.share
+    p.oval(x + 5.0, y + 3.0, 44.0, 12.0, SHADE, 0.35)
+    // Hopper at the back, driver in the middle, roof on top
+    p.rect(x - 20.0 * f - 17.0, y - 32.0 + shake, 34.0, 23.0, 3.0, 0x24324a)
+    heap(mut p, x - 20.0 * f, y - 32.0 + shake, 30.0, share)
+    p.rect(x - 20.0 * f - 17.0, y - 27.0 + shake, 34.0, 18.0, 3.0, 0x31435f)
+    p.line(x - 3.0 * f, y - 18.0 + shake, x - 3.0 * f, y - 70.0 + shake, 3.0, 0xd9e2dc)
+    if !r.alone { bust(mut p, x + 7.0 * f, y - 2.0 + shake, f, r.driver) }
+    p.rect(x - 38.0, y - 20.0 + shake, 76.0, 15.0, 6.0, 0xfff8e7)
+    p.rect(x - 38.0, y - 11.0 + shake, 76.0, 6.0, 3.0, r.stripe)
+    p.line(x + 26.0 * f, y - 18.0 + shake, x + 19.0 * f, y - 33.0 + shake, 3.0, 0x24324a)
+    if !r.alone { p.line(x + 12.0 * f, y - 33.0 + shake, x + 20.0 * f, y - 31.0 + shake, 6.0, r.driver.sleeve) }
+    p.line(x + 29.0 * f, y - 18.0 + shake, x + 26.0 * f, y - 70.0 + shake, 3.0, 0xd9e2dc)
+    p.rect(x + 9.0 * f - 25.0, y - 75.0 + shake, 50.0, 8.0, 4.0, r.stripe)
+    if r.sensor {
+        // A spinning sensor on the roof, lit while the cart drives itself
+        p.line(x + 9.0 * f, y - 75.0 + shake, x + 9.0 * f, y - 84.0 + shake, 3.0, 0xd9e2dc)
+        p.oval(x + 9.0 * f, y - 88.0 + shake, 9.0, 6.0, 0x24324a, 1.0)
+        p.oval(x + 9.0 * f + std.f32.sin(time * 7.0) * 5.0, y - 88.0 + shake, 3.0, 3.0, if r.alone { 0x5cf08a } else { 0x8b98a5 }, 1.0)
+    }
+    p.oval(x - 23.0, y - 2.0, 9.0, 9.0, 0x24324a, 1.0)
+    p.oval(x + 23.0, y - 2.0, 9.0, 9.0, 0x24324a, 1.0)
+    p.oval(x - 23.0, y - 2.0, 3.8, 3.8, 0xd9e2dc, 1.0)
+    p.oval(x + 23.0, y - 2.0, 3.8, 3.8, 0xd9e2dc, 1.0)
+    // The roller that gathers balls
+    p.rect(x + 42.0 * f - 5.0, y - 9.0, 10.0, 13.0, 4.0, 0xffc928)
+}
+
+priv fn picker(mut p: Pen, g: range.Game) {
+    if g.tool >= range.CART {
+        cart(mut p, Ride {
+            x: g.px, y: g.py, f: g.facing, moving: g.moving, stride: g.stride, share: g.held.to_f32() / g.capacity().to_f32(),
+            stripe: 0x2f6fed, driver: PICKER, sensor: g.tool >= range.AUTO, alone: g.auto,
+        }, g.time)
+        return
+    }
+    let x = g.px
+    let y = g.py
+    let f = g.facing
+    let swing = std.f32.sin(g.stride) * 6.0
+    let up = std.f32.abs(std.f32.sin(g.stride)) * 3.0
+    let share = g.held.to_f32() / g.capacity().to_f32()
+    p.line(x - 9.0 * f, y - 36.0 - up, x - 13.0 * f - swing * 0.6, y - 22.0 - up, 6.0, PICKER.dark)
+    person(mut p, x, y, f, swing, up, PICKER)
+    let hx = x + 14.0 * f + swing * 0.6
+    let hy = y - 20.0 - up
+    if g.tool == range.ROLLER {
+        // A wire drum on a long handle, pushed along the grass
+        let cx = x + 33.0 * f
+        let cy = y - 9.0
+        p.oval(cx + 4.0, y + 3.0, 19.0, 6.0, SHADE, 0.35)
+        p.line(hx - 4.0 * f, hy - 3.0, cx, cy, 4.0, 0xc98b3e)
+        p.oval(cx, cy, 16.0, 13.0, 0x31435f, 1.0)
+        let n = (share * 9.0).to_u64()
+        for i in 0..n {
+            let c = i.to_f32()
+            p.oval(cx - 8.0 + (c % 3.0) * 8.0, cy + 6.0 - (i / 3).to_f32() * 6.5, 4.0, 4.0, if i % 2 == 0 { 0xffffff } else { 0xe3ebe6 }, 1.0)
+        }
+        // The wires turn as it rolls
+        for i in 0..5u64 {
+            let a = i.to_f32() * 0.6283 + (g.stride * 0.35) % 0.6283
+            let wx = std.f32.cos(a) * 16.0
+            p.ring(cx, cy, std.f32.abs(wx), 13.0, 1.5, 0xffc928, 1.0)
+        }
+        p.ring(cx, cy, 16.0, 13.0, 3.0, 0xffc928, 1.0)
+        p.oval(cx, cy, 3.0, 3.0, 0xe0a80f, 1.0)
+    }
+    if g.tool == 2 {
+        p.line(hx + 1.0 * f, hy - 16.0, hx + 9.0 * f, y - 2.0, 9.0, 0x24324a)
+        p.line(hx + 1.0 * f, hy - 16.0, hx + 9.0 * f, y - 2.0, 5.5, 0xbfe3ff)
+        let n = (share * 5.0).to_u64()
+        for i in 0..n {
+            let t = 1.0 - i.to_f32() / 5.0
+            p.oval(hx + (1.0 + 8.0 * t) * f, hy - 16.0 + (y - 2.0 - hy + 16.0) * t, 2.7, 2.7, 0xffffff, 1.0)
+        }
+    }
+    if g.tool == 1 {
+        heap(mut p, hx + 3.0 * f, hy + 7.0, 21.0, share)
+        p.rect(hx + 3.0 * f - 12.0, hy + 7.0, 24.0, 14.0, 4.0, 0xc98b3e)
+        p.rect(hx + 3.0 * f - 12.0, hy + 10.0, 24.0, 3.0, 0.0, 0xa56d2a)
+        p.line(hx + 3.0 * f - 11.0, hy + 7.0, hx, hy, 2.0, 0xa56d2a)
+        p.line(hx + 3.0 * f + 11.0, hy + 7.0, hx, hy, 2.0, 0xa56d2a)
+    }
+    p.line(x + 9.0 * f, y - 36.0 - up, hx, y - 22.0 - up, 6.0, PICKER.sleeve)
+    p.oval(hx, hy, 3.8, 3.8, PICKER.skin, 1.0)
+    if g.tool == 0 {
+        for i in 0..g.held {
+            let c = i.to_f32()
+            p.oval(hx + (c % 2.0) * 5.0 * f, hy - 4.0 - c * 3.6, 4.0, 4.0, if i % 2 == 0 { 0xffffff } else { 0xe3ebe6 }, 1.0)
+        }
+    }
+}
+
+/// A round robot that sweeps up balls. Its light shows the zone that it works.
+priv fn robot(mut p: Pen, g: range.Game, one: range.Helper) {
+    let x = one.x
+    let y = one.y - 6.0
+    let c: u32 = match g.zones[one.robot - 1] { 0 => 0x5cf08a, 1 => 0xffc928, _ => 0xff5a3c }
+    p.oval(x + 4.0, y + 9.0, 24.0, 11.0, SHADE, 0.35)
+    p.oval(x, y + 4.0, 23.0, 14.0, 0x24324a, 1.0)
+    p.oval(x, y, 23.0, 14.0, 0xe9efe9, 1.0)
+    p.oval(x, y - 1.0, 16.0, 9.0, 0x31435f, 1.0)
+    heap(mut p, x, y + 1.0, 22.0, one.held.to_f32() / range.robot_room(g.software).to_f32())
+    p.oval(x + 18.0 * one.facing, y + 3.0, 4.0, 3.5, c, 1.0)
+    if one.moving {
+        let spin = g.time * 9.0
+        p.line(x + 20.0 * one.facing, y + 11.0, x + 20.0 * one.facing + std.f32.cos(spin) * 7.0, y + 11.0 + std.f32.sin(spin) * 4.0, 2.0, 0xffc928)
+    }
+    p.line(x - 12.0 * one.facing, y - 5.0, x - 12.0 * one.facing, y - 20.0, 2.0, 0x24324a)
+    p.oval(x - 12.0 * one.facing, y - 22.0, 3.5, 3.5, c, if std.f32.sin(g.time * 4.0 + x * 0.01) > 0.0 { 1.0 } else { 0.4 })
+}
+
+/// A hired helper in a green bib, with a bucket.
+priv fn helper(mut p: Pen, g: range.Game, i: u64) {
+    let one = g.helpers[i]
+    if one.robot > 0 {
+        robot(mut p, g, one)
+        return
+    }
+    let who = look_of(i)
+    let k = Look { shirt: 0x17a398, sleeve: 0x2bbfb2, dark: 0x0f7f76, skin: who.skin, cap: 0xfff8e7, brim: 0x17a398 }
+    if g.drives(i) {
+        cart(mut p, Ride {
+            x: one.x, y: one.y, f: one.facing, moving: one.moving, stride: one.stride, share: one.held.to_f32() / g.room_for(i).to_f32(),
+            stripe: 0x17a398, driver: k, sensor: false, alone: false,
+        }, g.time)
+        return
+    }
+    let f = one.facing
+    let swing = if one.moving { std.f32.sin(one.stride) * 6.0 } else { 0.0 }
+    let up = std.f32.abs(swing) * 0.4
+    let x = one.x
+    let y = one.y
+    p.line(x - 9.0 * f, y - 36.0 - up, x - 13.0 * f - swing * 0.6, y - 22.0 - up, 6.0, k.dark)
+    person(mut p, x, y, f, swing, up, k)
+    let hx = x + 14.0 * f + swing * 0.5
+    let hy = y - 20.0 - up
+    heap(mut p, hx, hy + 7.0, 16.0, one.held.to_f32() / range.helper_room(g.training).to_f32())
+    p.rect(hx - 9.0, hy + 6.0, 18.0, 13.0, 3.0, 0x2f6fed)
+    p.rect(hx - 10.0, hy + 5.0, 20.0, 3.5, 1.5, 0x5a8ff5)
+    p.line(x + 9.0 * f, y - 36.0 - up, hx, hy - 2.0, 6.0, k.sleeve)
+    p.oval(hx, hy, 3.8, 3.8, k.skin, 1.0)
+}
+
+/// Water in front of anyone who is wading.
+priv fn wading(mut p: Pen, area: u64, x: f32, y: f32, wide: f32) {
+    if !range.in_water(area, x, y) { return }
+    p.oval(x, y - 1.0, wide, 9.0, 0x36add3, 0.9)
+    p.ring(x, y - 3.0, wide, 8.0, 2.0, 0x8fdcf0, 0.8)
+}
+
+/// A lost wallet, with a glint so that it stands out.
+priv fn wallet(mut p: Pen, b: range.Ball, time: f32) {
+    let shine = 0.5 + 0.5 * std.f32.sin(time * 4.0)
+    p.oval(b.x, b.y + 1.0, 24.0, 17.0, 0xffe14f, 0.18 + 0.2 * shine)
+    p.oval(b.x + 3.0, b.y + 9.0, 15.0, 5.0, SHADE, 0.4)
+    p.rect(b.x - 8.0, b.y - 13.0, 17.0, 10.0, 1.0, 0x8fd18a)
+    p.rect(b.x - 14.0, b.y - 9.0, 28.0, 18.0, 4.0, 0x8a4f2d)
+    p.rect(b.x - 14.0, b.y - 9.0, 28.0, 5.0, 3.0, 0xa7643b)
+    p.rect(b.x + 5.0, b.y - 3.0, 10.0, 7.0, 3.0, 0xc98b3e)
+    p.oval(b.x + 9.0, b.y + 0.5, 1.8, 1.8, 0xfff27a, 1.0)
+}
+
+/// What a golfer is asking for: how many balls are left, and the time as a shrinking bar.
+priv fn bubble(mut p: Pen, f: range.Favor) {
+    let x = range.mat_x(range.mat_of(f.golfer)) - 25.0
+    let y = range.TEE_Y - 52.0
+    p.rect(x - 28.0, y - 22.0, 56.0, 40.0, 10.0, 0x24324a)
+    p.tri(x - 8.0, y + 16.0, x + 8.0, y + 16.0, x, y + 29.0, 0x24324a)
+    p.rect(x - 25.0, y - 19.0, 50.0, 34.0, 8.0, 0xfff8e7)
+    p.oval(x - 12.0, y - 5.0, 6.5, 6.5, 0xc8d4cd, 1.0)
+    p.oval(x - 13.0, y - 6.0, 5.0, 5.0, 0xffffff, 1.0)
+    p.number(x + 9.0, y - 5.0, 21.0, (f.need - std.num.min(f.have, f.need)).to_f32(), 0x1d3a2a)
+    p.rect(x - 20.0, y + 7.0, 40.0, 4.0, 2.0, 0xd8c9a6)
+    p.rect(x - 20.0, y + 7.0, 40.0 * f.left / range.FAVOR_TIME, 4.0, 2.0, 0xff5a3c)
+}
+
+priv fn puff(mut p: Pen, one: range.Puff) {
+    let t = one.age / 0.5
+    let gone = 1.0 - t
+    if one.landed {
+        p.ring(one.x, one.y + 2.0, 6.0 + t * 12.0, 3.0 + t * 6.0, 2.0, 0xfff8e7, gone * 0.45)
+        return
+    }
+    let c: u32 = if one.gold { 0xffd23c } else { 0xffffff }
+    let r = 6.0 + t * (if one.gold { 30.0 } else { 17.0 })
+    for i in 0..6u64 {
+        let a = i.to_f32() * 1.0472 + 0.4
+        p.oval(one.x + std.f32.cos(a) * r, one.y + std.f32.sin(a) * r, 2.8 * gone, 2.8 * gone, c, gone)
+    }
+}
+
+priv fn look_of(who: u64) -> Look {
+    let (shirt, sleeve, dark): (u32, u32, u32) = match who % 8 {
+        0 => (0x2f6fed, 0x5a8ff5, 0x1f52b8),
+        1 => (0xffc928, 0xffd95e, 0xe0a80f),
+        2 => (0xf49ac1, 0xf9b8d4, 0xd8709f),
+        3 => (0xfff8e7, 0xffffff, 0xd9e2dc),
+        4 => (0x7b5cd6, 0x9b82e6, 0x5d40b3),
+        5 => (0xff7a3c, 0xff9a68, 0xd85a20),
+        6 => (0x58c4e8, 0x86d8f2, 0x2f9cc2),
+        _ => (0x8bc34a, 0xa9d873, 0x689a2e),
+    }
+    let skin: u32 = match who * 5 % 4 { 0 => 0xf0c19a, 1 => 0x7a4a2e, 2 => 0xd9a06f, _ => 0x9a623c }
+    let (cap, brim): (u32, u32) = match who * 7 % 5 {
+        0 => (0xfff8e7, 0xd9e2dc),
+        1 => (0x24324a, 0x31435f),
+        2 => (0xff5a3c, 0xd8432a),
+        3 => (0x2f6fed, 0x1f52b8),
+        _ => (0x1d8a5a, 0x146b45),
+    }
+    Look { shirt: shirt, sleeve: sleeve, dark: dark, skin: skin, cap: cap, brim: brim }
+}
+
+pub fn shirt_of(who: u64) -> u32 { look_of(who).shirt }
+
+/// A bright colour from red round to red again, for `t` from 0 to 1.
+priv fn rainbow(t: f32) -> u32 {
+    let red = 150.0 + 105.0 * std.f32.cos(t * 6.2832)
+    let green = 150.0 + 105.0 * std.f32.cos((t - 0.333) * 6.2832)
+    let blue = 150.0 + 105.0 * std.f32.cos((t - 0.667) * 6.2832)
+    red.to_u32() * 65_536 + green.to_u32() * 256 + blue.to_u32()
+}
+
+/// A golfer beside their tee marker, with a dot in front of the mat for each lesson
+/// and a ring in the colour of their tier. The club goes back, whips through, then settles.
+priv fn golfer(mut p: Pen, i: u64, one: range.Golfer, skill: range.Skill, time: f32) {
+    let clubs = skill.club
+    let tee = range.mat_x(range.mat_of(i))
+    let x = tee - 25.0
+    let base = range.TEE_Y + range.floor_of(i).to_f32() * range.FLOOR_H
+    let y = base + 48.0
+    let k = look_of(skill.who)
+    if skill.perfect() {
+        // A shiny golfer stands in a ring of turning colours.
+        for n in 0..12u64 {
+            let a = n.to_f32() * 0.5236 + time * 1.5
+            p.oval(x + std.f32.cos(a) * 24.0, y + 1.0 + std.f32.sin(a) * 12.0, 5.0, 3.4, rainbow(n.to_f32() / 12.0), 1.0)
+        }
+    } else if skill.tier > 0 {
+        let shine: u32 = match skill.tier { 1 => 0x4da3ff, 2 => 0xb57bff, _ => 0xffc928 }
+        p.oval(x, y + 1.0, 21.0, 10.0, shine, 0.45)
+        p.ring(x, y + 1.0, 21.0, 10.0, 3.0, shine, 1.0)
+    }
+    // Club angle in radians: 0 points down at the ball.
+    let a: f32 = 0.0
+    if one.since < range.FOLLOW {
+        a = 2.5 * (one.since / range.FOLLOW)
+    } else if one.since < range.FOLLOW + 0.4 {
+        a = 2.5 * (1.0 - (one.since - range.FOLLOW) / 0.4)
+    } else if one.wait < range.BACKSWING {
+        let t = 1.0 - one.wait / range.BACKSWING
+        a = if t < 0.75 { -2.1 * t / 0.75 } else { -2.1 * (1.0 - t) / 0.25 }
+    }
+    for n in 0..range.MOST_LESSONS {
+        let dot = tee - 22.0 + n.to_f32() * 11.0
+        p.oval(dot, base + 76.0, 4.0, 4.0, 0x1d3a2a, if n < skill.lessons { 1.0 } else { 0.25 })
+        if n < skill.lessons { p.oval(dot, base + 76.0, 2.8, 2.8, 0xffc928, 1.0) }
+    }
+    // Their level, and a ring that spreads out when it goes up.
+    p.oval(tee + 31.0, base + 58.0, 9.5, 9.5, 0x1d3a2a, 1.0)
+    p.number(tee + 31.0, base + 58.0, 12.0, skill.level().to_f32(), 0xfff8e7)
+    if one.glow > 0.0 {
+        let wide = 1.0 + (1.0 - one.glow) * 1.2
+        p.ring(tee + 31.0, base + 58.0, 12.0 * wide, 12.0 * wide, 3.0, 0xffc928, one.glow)
+        p.ring(x, y - 20.0, 26.0 * wide, 34.0 * wide, 4.0, 0xffc928, one.glow)
+    }
+    person(mut p, x, y, 1.0, 0.0, 0.0, k)
+    let hx = x + 13.0 + std.f32.sin(a) * 6.0
+    let hy = y - 24.0 - std.f32.abs(std.f32.sin(a * 0.5)) * 9.0
+    let ang = a + 0.62
+    // Irons are short with a thin steel head; woods are longer with a big one.
+    let long = 26.0 + clubs.to_f32() * 1.6
+    let cx = hx + std.f32.sin(ang) * long
+    let cy = hy + std.f32.cos(ang) * long
+    p.line(hx, hy, cx, cy, 2.5, if clubs >= 2 { 0x24324a } else { 0xd9e2dc })
+    match clubs {
+        0 => p.oval(cx, cy, 4.2, 2.8, 0x8b98a5, 1.0),
+        1 => p.oval(cx, cy, 5.0, 3.0, 0xc5d0da, 1.0),
+        2 => { p.oval(cx, cy, 6.2, 4.6, 0x8a4f2d, 1.0); p.oval(cx - 1.0, cy - 1.2, 3.4, 2.0, 0xc98b3e, 1.0) }
+        _ => { p.oval(cx, cy, 7.8, 5.8, 0xd8432a, 1.0); p.oval(cx - 1.5, cy - 1.8, 4.2, 2.4, 0xff8a70, 1.0) }
+    }
+    p.line(x - 7.0, y - 35.0, hx, hy, 6.0, k.dark)
+    p.line(x + 8.0, y - 35.0, hx, hy, 6.0, k.sleeve)
+    p.oval(hx, hy, 3.8, 3.8, k.skin, 1.0)
+    if one.since > 0.9 { p.oval(tee, base + 31.0, 4.4, 4.4, 0xffffff, 1.0) }
+}
+
+priv fn shot(mut p: Pen, s: range.Shot) {
+    let t = s.t / s.time
+    let x = s.x0 + (s.x1 - s.x0) * t
+    let y = s.y0 + (s.y1 - s.y0) * t
+    let high = 4.0 * t * (1.0 - t) * (50.0 + s.time * 60.0)
+    p.oval(x + 3.0, y + 4.0, 5.5, 3.2, SHADE, 0.3)
+    let r = 5.2 + high * 0.02
+    if s.gold { p.oval(x, y - high, r + 6.0, r + 6.0, 0xffe14f, 0.35) }
+    p.oval(x, y - high, r, r, if s.gold { 0xffd23c } else { 0xffffff }, 1.0)
+}
+
+/// Draw a whole frame. `hx`/`hy` is the pointer, or a point off the field.
+pub fn frame(g: range.Game, hx: f32, hy: f32, top: f32, bottom: f32) -> Vec<f32> {
+    let p = Pen { out: Vec.with_capacity<f32>(8192), top: top, bottom: bottom }
+    field(mut p, g.area, g.funnels, g.time)
+    for one in g.rolls { rolling(mut p, g.area, one) }
+    hut(mut p, g)
+    let room = g.held < g.capacity()
+    p.ring(g.px, g.py, g.reach(), g.reach(), 2.0, 0xfff8e7, 0.35)
+    if g.going { p.ring(g.gx, g.gy, 9.0, 6.0, 2.5, 0xfff8e7, 0.8) }
+    let hot = g.ball_at(hx, hy)
+    if g.wallet is .Some(b) { wallet(mut p, b, g.time) }
+    // Balls behind the picker first, then the picker, then balls in front.
+    for i in 0..g.balls.len() {
+        let b = g.balls[i]
+        if b.y <= g.py { ball(mut p, g.area, b, room && g.in_reach(b), hot is .Some(h) && h == i, g.time) }
+    }
+    for i in 0..g.helpers.len() {
+        if g.helpers[i].y <= g.py { helper(mut p, g, i); wading(mut p, g.area, g.helpers[i].x, g.helpers[i].y, if g.drives(i) { 46.0 } else { 17.0 }) }
+    }
+    picker(mut p, g)
+    wading(mut p, g.area, g.px, g.py, if g.tool >= range.CART { 46.0 } else { 17.0 })
+    for i in 0..g.helpers.len() {
+        if g.helpers[i].y > g.py { helper(mut p, g, i); wading(mut p, g.area, g.helpers[i].x, g.helpers[i].y, if g.drives(i) { 46.0 } else { 17.0 }) }
+    }
+    for i in 0..g.balls.len() {
+        let b = g.balls[i]
+        if b.y > g.py { ball(mut p, g.area, b, room && g.in_reach(b), hot is .Some(h) && h == i, g.time) }
+    }
+    for one in g.puffs { puff(mut p, one) }
+    for i in 0..g.golfers.len() { if !g.is_playing(i) { golfer(mut p, i, g.golfers[i], g.skills[i], g.time) } }
+    for s in g.shots { shot(mut p, s) }
+    if g.favor.left > 0.0 { bubble(mut p, g.favor) }
+    if g.rush > 0.0 { bunting(mut p, g.time) }
+    way_to_hut(mut p, g)
+    for n in g.notes {
+        p.put(7.0, n.x, n.y - n.age * 34.0, if n.small { 20.0 } else { 30.0 }, n.amount.to_f32(), 0.0, 0.0, 0xfff27a, std.f32.min(1.0, (1.6 - n.age) * 2.5))
+    }
+    p.out
+}
