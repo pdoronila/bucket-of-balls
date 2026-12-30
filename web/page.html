@@ -26,7 +26,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 #tabs button{position:relative;border:0;border-radius:10px;background:#31533f;color:#fff8e7;padding:0 4px;font-size:14px}
 #tabs [aria-selected=true]{background:#fff8e7;color:#1d3a2a}
 #tabs .new::after{content:"";position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;background:#ffc928}
-#goals p{margin:0 0 8px}#goals #albumSum{margin-top:14px}#album{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#album div{background:#31533f;border-radius:9px;padding:5px 8px;font-size:14px}#album span{display:flex;gap:4px;margin-top:3px}#album i{width:13px;height:13px;border-radius:50%;border:2px solid #6f9079}#goalList{display:grid;gap:7px}
+#goals p{margin:0 0 8px}#goals #albumSum{margin-top:14px}#album{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#album button{border:0;text-align:left;color:inherit;font-weight:inherit;min-height:0;display:block;background:#31533f;border-radius:9px;padding:5px 8px;font-size:14px}#album span{display:flex;gap:4px;margin-top:3px}#album i{width:13px;height:13px;border-radius:50%;border:2px solid #6f9079}#album .gem.lit{border-color:transparent;background:conic-gradient(#ff5a5a,#ffc928,#6fdc5a,#31d7ff,#7b6cff,#ff5ac8,#ff5a5a) border-box}#goalList,#secrets{display:grid;gap:7px}#goals #secretSum{margin-top:12px}#secrets .goal b::before{content:"★ "}#secrets .goal{min-height:0}#secrets:not(:empty){margin-bottom:14px}#card #cardS{background:#1d3a2a;color:#ffc928;border-radius:10px;padding:8px 12px}
 .goal{background:#31533f;border-radius:10px;padding:7px 11px;font-size:15px}.goal span{float:right;margin-left:8px;color:#cfdccf}.goal .bar{width:100%;background:#1d3a2a;clear:both}.goal .bar i{background:#ffc928}
 .goal.done{order:1;background:#ffc928;color:#1d3a2a}.goal.done span{color:#1d3a2a}.goal.done .bar{display:none}
 .gear{display:grid;place-items:center;width:44px;height:44px;flex:none;margin:-6px 0;padding:0;border:0;background:none;color:#fff8e7}.gear svg{width:24px;height:24px}.gear:hover{color:#ffc928}
@@ -37,7 +37,9 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 #move{display:grid;gap:8px}#move p{margin:0}#move textarea{width:100%;height:76px;resize:none;border:2px solid #1d3a2a;border-radius:10px;background:#fff;color:#1d3a2a;padding:8px;font:16px/1.3 ui-monospace,Menlo,monospace;-webkit-user-select:text;user-select:text}
 #settings #undo{background:#efe4c8}#settings #take{background:#7b46c9;color:#fff}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}#settings .off,#settings #reset{background:#efe4c8}#settings #reset{width:100%}#settings #reset.sure{background:#ff5a3c;color:#1d3a2a}
-#records{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}#records div{background:#efe4c8;border-radius:10px;padding:6px 10px}#records dt{font-size:14px}#records dd{margin:0;font:400 20px/1.2 "Lilita One",Nunito,sans-serif}
+#records,#facts{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}#records div,#facts div{background:#efe4c8;border-radius:10px;padding:6px 10px}#records dt,#facts dt{font-size:14px}#records dd,#facts dd{margin:0;font:400 20px/1.2 "Lilita One",Nunito,sans-serif}
+#card .body{padding-top:16px}#face{position:static;display:block;width:100%;height:150px;cursor:default;border-radius:12px;background:linear-gradient(#5fbf4b,#4caa3d)}#face.unknown{filter:brightness(.45) saturate(.3)}#card h1{padding:12px 0 0}#card p{margin:2px 0 10px}#cardMet{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}#cardMet span{border-radius:8px;padding:2px 9px;font-size:14px;border:2px dashed #cdbf9c;color:#6b6350}#cardMet .met{border-style:solid;background:var(--c);border-color:var(--c);color:var(--i)}#cardMet .gem.met{border-color:transparent;color:#1d3a2a;background:linear-gradient(90deg,#ff9d9d,#ffe08a,#b0eca4,#98e9ff,#bdb5ff,#ffade3) border-box}
+.pro .name{background:none;font:inherit;color:inherit;padding:4px 0;margin:-4px 0;min-height:32px;text-align:left;text-decoration:underline dotted 2px;text-underline-offset:4px}
 #newsList h3{font-size:17px;margin:12px 0 4px}#newsList ul{margin:0;padding-left:20px}#newsList li{margin:4px 0}
 #back{position:absolute;inset:0;margin:auto;width:min(300px,calc(100% - 32px));height:max-content;background:#fff8e7;border:4px solid #1d3a2a;border-radius:16px;padding:18px;text-align:center}
 #back h1{font-size:28px}#back p{margin:6px 0}#back .big{margin-bottom:14px}#back button{width:100%;border:0;border-radius:12px;background:#ffc928}
@@ -53,7 +55,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 @media(prefers-reduced-motion:reduce){.pro.shiny{animation:none}}
 #guest p{white-space:normal;display:block}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.stats button,.stats div{border-radius:9px;text-align:center;font-size:13px;line-height:1.2;padding:4px 2px;background:#efe4c8}.stats b{display:block;font-size:17px}.stats .grown{background:#cfe6bd}.stats .best{background:#1d3a2a;color:#ffc928}
-.pro .stats .pick{background:#7b46c9;color:#fff}.pro .stats .pick b{font-size:14px;line-height:21px}.pro .prestige{background:#7b46c9;color:#fff;font-size:14px}
+.pro .stats .pick{background:#7b46c9;color:#fff}.pro .stats .pick b{font-size:14px;line-height:21px}.pro .prestige{background:#7b46c9;color:#fff;font-size:14px}.pro .plan{background:#e6dcf5;color:#1d3a2a}
 .xp{display:flex;align-items:center;gap:8px;font-size:13px;white-space:nowrap}.xp .bar{flex:1;margin:0}.xp .bar i{background:#3fae62}
 .clubs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .pro button{border:0;border-radius:9px;background:#d8c9a6;font-size:13px;line-height:1.2;padding:4px 2px}
@@ -78,7 +80,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 .cards .on .cost{background:#1d3a2a;color:#fff8e7}
 .cards .done .cost{background:none;font-size:17px}
 .cards [aria-disabled=true]{cursor:default}
-#agent{border:0;border-radius:12px;background:#fff8e7;color:#1d3a2a}
+#agent,#caddie{border:0;border-radius:12px;background:#fff8e7;color:#1d3a2a}
 @media(max-width:799px){
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
  aside{padding:8px 12px 10px;gap:8px;overflow:visible}
@@ -104,11 +106,11 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 <div id="shop" class="cards" role="tabpanel" aria-labelledby="t0"></div>
 <div id="golfers" role="tabpanel" aria-labelledby="t4" hidden><button id="scout" type="button"></button><p id="scoutTip"></p><p id="cupTip"></p><div id="floors" role="group" aria-label="Floor"></div><div id="team"></div></div>
 <div id="areas" class="cards" role="tabpanel" aria-labelledby="t1" hidden></div>
-<div id="goals" role="tabpanel" aria-labelledby="t3" hidden><p id="goalSum"></p><div id="goalList"></div><p id="cupSum"></p><div id="cupShelf"></div><p id="albumSum"></p><div id="album"></div></div>
+<div id="goals" role="tabpanel" aria-labelledby="t3" hidden><p id="goalSum"></p><div id="goalList"></div><p id="secretSum"></p><div id="secrets"></div><p id="cupSum"></p><div id="cupShelf"></div><p id="albumSum"></p><div id="album"></div></div>
 <div id="prize" role="tabpanel" aria-labelledby="t2" hidden>
 <button id="toTour" type="button" hidden></button><div class="big" id="cups"></div><p id="bonus"></p><div class="bar"><i id="near"></i></div><p id="nearText"></p>
 <button id="go" type="button"></button><p id="scouts"></p><p id="left"></p><div id="perks" class="cards"></div><p id="rule"></p>
-<div id="tour"><h2>Pro tour</h2><p id="tourText"></p><button id="onTour" type="button"></button><p id="tourLeft"></p><div id="tourUps" class="cards"></div><button id="agent" type="button"></button></div>
+<div id="tour"><h2>Pro tour</h2><p id="tourText"></p><button id="onTour" type="button"></button><p id="tourLeft"></p><div id="tourUps" class="cards"></div><button id="agent" type="button"></button><button id="caddie" type="button"></button></div>
 </div>
 </aside>
 <dialog id="settings" class="sheet" aria-labelledby="settingsT"><h1 id="settingsT">Settings</h1><div id="settingsBody" class="body" tabindex="0">
@@ -119,6 +121,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 <textarea id="paste" placeholder="Paste a save code here" aria-label="Paste a save code here" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
 <p id="moveText" role="status" hidden></p><button type="button" id="take" hidden>Replace the game on this device</button><button type="button" id="undo" hidden>Bring back the game from before</button></div>
 <h2>Start over</h2><button id="reset" type="button">Erase this game</button></div><button type="button" id="settingsOk">Close</button></dialog>
+<dialog id="card" class="sheet" aria-labelledby="cardT"><div class="body" id="cardBody" tabindex="0"><canvas id="face" aria-hidden="true"></canvas><h1 id="cardT"></h1><p id="cardP"></p><p id="cardS"></p><div id="cardMet"></div><div id="cardStats" class="stats"></div><h2>With you</h2><dl id="facts"></dl></div><button type="button" id="cardOk">Close</button></dialog>
 <dialog id="news" class="sheet" aria-labelledby="newsT"><h1 id="newsT">What's new</h1><div id="newsList" class="body" tabindex="0"></div><button type="button" id="newsOk">Close</button></dialog>
 <script>
 {
@@ -126,6 +129,7 @@ const WASM = "%%WASM%%";
 const SAVE = 'range-picker-save';
 // What changed, newest first. Every new version adds its own entry at the top.
 const VERSIONS = [
+  ['0.12', 'A new season', ['Cups go on after the World Championship: every season has tougher rivals, bigger prizes and a bonus that stays', 'A caddie, hired with tour points, who enters cups, then prestiges golfers, then scouts better ones', 'Pick on a golfer’s card which skill the caddie raises', 'Cup coaching no longer runs out, and each prestige helps in cups', 'Scouting costs more as your collection grows, but climbs slower within a run', 'Click a golfer’s name for their card, with what they did at your range from now on', 'A fifth dot in the golfer collection, for shiny golfers', '15 more goals, for cup seasons, collecting, and what a single golfer can do', 'Hidden goals to find']],
   ['0.11', 'On the move', ['A settings page behind the gear, with music, sound and your records', 'Save codes that move your game to another device', 'The version next to the title opens this list', '16 more golfers to scout, 69 in all']],
   ['0.10', 'Past perfect', ['Each prestige lets you pick a skill, which gets 1 better and can go 1 past its max', 'A Big name perk you can buy again and again', 'The Trophies tab shows when a pro tour is ready', 'Ricky, Daanyaal, Chill and Garret join the golfers you can scout']],
   ['0.9', 'New faces', ['49 golfers with new names, listed from A to Z in the collection', '20 more goals, for trophies, top levels, shinies, prestige, cups and tours', 'The screen no longer zooms in when you tap fast on a phone', 'This list of what changed']],
@@ -196,13 +200,30 @@ const TOUR = [
   ['Cup coaching', () => 'Adds 20% to every golfer’s chance in cups'],
   ['Veteran', () => 'Begin each tour with 5 more trophies'],
   ['Star signing', () => 'One more star, to keep another golfer through restarts and tours'],
+  ['Caddie', l => ['Enters your best golfer in the next cup when the odds are good', 'Also prestiges golfers, into a skill you can choose on their cards', 'Also scouts, and swaps in better golfers. Those with a star stay'][l]],
 ];
+const PLANS = ['any skill', 'pace', 'aim', 'power', 'luck', 'never'];
 const GOALS = ['Collect 100 balls', 'Collect 1,000 balls', 'Collect 10,000 balls', 'Collect 100,000 balls', 'Clear every ball off the range', 'Sell 40 balls in one trip', 'Sell 150 balls in one trip',
   'Drive the ball cart', 'Hire 4 helpers', 'Find a golden ball', 'Find 100 golden balls', 'Lease the Night range', 'Win a trophy', 'Win 10 trophies', 'See a hole in one', 'See 50 holes in one', 'Sign a legendary golfer', 'Open the Golf tower',
   'Hold 50 trophies', 'Hold 150 trophies', 'Hold 500 trophies', 'Raise a golfer to their top level', 'Raise 10 golfers to their top level', 'Raise 50 golfers to their top level', 'Find a shiny golfer', 'Find 3 shiny golfers', 'Find 10 shiny golfers',
-  'Prestige a legendary golfer', 'Prestige 5 times', 'Win a cup', 'Win every cup', 'Go on a pro tour', 'Go on 5 pro tours', 'Collect 25 different golfers', 'Collect 50 different golfers', 'Collect every golfer in every tier', 'Turn every hole into a funnel', 'Collect 100 different golfers'];
+  'Prestige a legendary golfer', 'Prestige 5 times', 'Win a cup', 'Win every cup', 'Go on a pro tour', 'Go on 5 pro tours', 'Collect 25 different golfers', 'Collect 50 different golfers', 'Collect every golfer in every rarity', 'Turn every hole into a funnel', 'Collect 100 different golfers', 'Finish 3 cup seasons', 'Finish 10 cup seasons',
+  'Gotta meet them all: every golfer, in any rarity', 'Find 5 shiny golfers', 'Collect 25 different shinies', 'Collect 50 different shinies', 'Collect every golfer as a shiny',
+  'Dream team: 5 legendary golfers at once', 'Full house: fill all 15 mats at the Golf tower', 'Star power: keep 5 starred golfers', 'Old friend: one golfer comes along for 25 restarts', 'Range rat: one golfer hits 10,000 balls',
+  'Dynasty: one golfer wins 3 world titles', 'Living legend: prestige one golfer 5 times', 'Underdog: win a cup with a common golfer'];
+// Hidden goals: one for everyone in every rarity and shiny, shown once it is done. Add a line here with the
+// golfer's name to give theirs its title. The others get a plain one.
+const SECRETS = {
+  Daanyaal: 'Four A’s, is that right?',
+  Lari: 'Swabian pretzels are the best',
+  Bruce: 'Here is a flashlight',
+  Metodi: 'HR Speedrun',
+  Taylor: 'Chec, chec, check this out',
+  Jeff: 'Thanks Jeff!',
+  Phu: 'Jeeeffffff!',
+};
+const secret = w => SECRETS[PEOPLE[w]] || 'The one and only ' + PEOPLE[w];
 // Goals that go on from one another: each shows once the one before it is done.
-const CHAINS = [[0, 1, 2, 3], [5, 6], [9, 10], [12, 13, 18, 19, 20], [14, 15], [21, 22, 23], [24, 25, 26], [27, 28], [29, 30], [31, 32], [33, 34, 37, 35]];
+const CHAINS = [[0, 1, 2, 3], [5, 6], [9, 10], [12, 13, 18, 19, 20], [14, 15], [21, 22, 23], [24, 25, 41, 26, 42, 43, 44], [27, 28], [29, 30, 38, 39], [31, 32], [33, 34, 37, 35]];
 const BEFORE = new Map(CHAINS.flatMap(c => c.slice(1).map((g, i) => [g, c[i]])));
 const boot = async () => {
   const { instance } = await WebAssembly.instantiate(Uint8Array.from(atob(WASM), c => c.charCodeAt(0)));
@@ -216,18 +237,18 @@ const boot = async () => {
   const load = () => {
     let v = null;
     try { v = JSON.parse(localStorage.getItem(SAVE)); } catch { }
-    if (!Array.isArray(v) || v.length > 400) return e.g_new(seed());
+    if (!Array.isArray(v) || v.length > 1000) return e.g_new(seed());
     f64(v.length).set(v.map(x => typeof x === 'number' ? x : 0));
     return e.g_load(seed(), ptr, v.length);
   };
   let h = load();
-  const save = () => { try { const n = e.g_save(h, ptr, 400); localStorage.setItem(SAVE, JSON.stringify([...f64(n)])); canSave = true; } catch { canSave = false; } };
+  const save = () => { try { const n = e.g_save(h, ptr, 1000); localStorage.setItem(SAVE, JSON.stringify([...f64(n)])); canSave = true; } catch { canSave = false; } };
   setInterval(save, 5000);
   addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
   const goals = () => {
-    const n = e.g_goals(h, ptr, 130), v = f64(130);
+    const n = e.g_goals(h, ptr, 180), v = f64(180);
     return { rush: v[0], percent: v[1], list: GOALS.slice(0, n).map((name, i) => ({ name, done: v[2 + i * 3] === 1, have: v[3 + i * 3], need: v[4 + i * 3] })) };
   };
   const perks = () => {
@@ -235,17 +256,17 @@ const boot = async () => {
     return { left: v[0], list: PERKS.map((_, i) => ({ level: v[1 + i * 3], max: v[2 + i * 3], cost: v[3 + i * 3] })) };
   };
   const info = () => {
-    e.g_info(h, ptr, 127); const v = f64(127);
+    e.g_info(h, ptr, 137); const v = f64(137);
     return { load: v[39], odds: [...v.slice(40, 44)], better: v[44], money: v[0], held: v[1], room: v[2], collected: v[3], price: v[4] / 100, washed: v[5] / 100, next: v[6], helper: v[7], trained: v[8],
       area: v[9], open: v[10], lease: [0, v[11], v[12], v[45], v[46]], needs: [0, 0, 0, v[49], v[50]], floors: v[51], staff: STAFF.map((_, i) => ({ is: v[52 + i * 2], cost: v[53 + i * 2], need: v[75 + i] })), cups: v[13], ready: v[14], earned: v[15], goal: v[16], percent: v[17], worth: [v[18], v[19], v[20], v[47], v[48]],
-      dare: { left: v[77], go: v[78], name: PEOPLE[v[79]] }, stars: [v[80], v[81], ...v.slice(109, 112)].filter(Boolean), places: v[82], album: [...v.slice(83, 87), ...v.slice(119, 127)], fame: v[108],
-      cup: { won: v[87], left: v[88], name: PEOPLE[v[89]], who: v[89], fee: v[90] }, tour: { count: v[91], left: v[92], ready: v[93], need: v[94], paused: v[107], ups: TOUR.map((_, i) => { const a = i < 4 ? 95 + i * 3 : 112; return { level: v[a], max: v[a + 1], cost: v[a + 2] }; }) }, robot: v[62], robotNext: v[63], zones: [...v.slice(64, 70)],
+      dare: { left: v[77], go: v[78], name: PEOPLE[v[79]] }, stars: [v[80], v[81], ...v.slice(109, 112)].filter(Boolean), places: v[82], album: [...v.slice(83, 87), ...v.slice(119, 127)], rainbow: v.slice(134, 137), fame: v[108],
+      cup: { won: v[87], left: v[88], name: PEOPLE[v[89]], who: v[89], fee: v[90], season: v[127], bonus: v[133] }, caddie: { level: v[128], rests: v[131] === 1, who: PEOPLE[v[132]] }, tour: { count: v[91], left: v[92], ready: v[93], need: v[94], paused: v[107], ups: TOUR.map((_, i) => { const a = i < 4 ? 95 + i * 3 : i < 5 ? 112 : 128; return { level: v[a], max: v[a + 1], cost: v[a + 2] }; }) }, robot: v[62], robotNext: v[63], zones: [...v.slice(64, 70)],
       up: SHOP.map((_, i) => { const a = i < 6 ? 21 + i * 3 : i < 8 ? 38 + i * 3 : i < 9 ? 70 : 115; return { level: v[a], max: v[a + 1], cost: v[a + 2], need: i === 0 ? v[73] : i === 6 ? v[74] : i === 9 ? v[118] : 0 }; }) };
   };
 
   const golfers = () => {
     e.g_golfers(h, ptr, 460); const v = [...f64(460)];
-    const one = a => ({ x: v[a + 1], who: v[a + 2], name: PEOPLE[v[a + 2]], shirt: v[a + 3], tier: v[a + 4], pace: v[a + 5], aim: v[a + 6], club: v[a + 7], best: v[a + 8], lessons: v[a + 9], cost: v[a + 10], used: v[a + 11], limit: v[a + 12], back: v[a + 13], chance: v[a + 14], level: v[a + 15], cap: v[a + 16], xp: v[a + 17], need: v[a + 18], opens: v[a + 19], stats: v.slice(a + 20, a + 24).map(n => n % 100), can: v.slice(a + 20, a + 24).map(n => n % 1000 >= 100), most: v.slice(a + 20, a + 24).map(n => 10 + Math.floor(n / 1000)), points: v[a + 24], prestige: v[a + 25], shiny: v[a + 26], ready: v[a + 27] });
+    const one = a => ({ x: v[a + 1], who: v[a + 2], name: PEOPLE[v[a + 2]], shirt: v[a + 3], tier: v[a + 4], pace: v[a + 5], aim: v[a + 6], club: v[a + 7], best: v[a + 8], lessons: v[a + 9], cost: v[a + 10], used: v[a + 11], limit: v[a + 12], back: v[a + 13], chance: v[a + 14], level: v[a + 15], cap: v[a + 16], xp: v[a + 17], need: v[a + 18], opens: v[a + 19], stats: v.slice(a + 20, a + 24).map(n => n % 100), can: v.slice(a + 20, a + 24).map(n => n % 1000 >= 100), most: v.slice(a + 20, a + 24).map(n => 10 + Math.floor(n / 1000)), points: v[a + 24], prestige: v[a + 25] % 10, plan: Math.floor(v[a + 25] / 10), shiny: v[a + 26], ready: v[a + 27] });
     return { most: v[1], yards: v.slice(2, 6), price: v.slice(6, 10), scout: v[10], guest: v[11] ? one(11) : null, list: Array.from({ length: v[0] }, (_, i) => ({ i, floor: Math.floor(i / 5), ...one(39 + i * 28) })) };
   };
 
@@ -268,8 +289,11 @@ const boot = async () => {
   const css = new Map(), hex = c => { let s = css.get(c); if (!s) css.set(c, s = '#' + c.toString(16).padStart(6, '0')); return s; };
   const draw = () => {
     const n = e.g_draw(h, (mx - ox) / k, (my - oy) / k, -oy / k, (H - oy) / k, ptr, CAP);
+    cx.setTransform(k * dpr, 0, 0, k * dpr, ox * dpr, oy * dpr); paint(cx, n);
+  };
+  // Replay the shapes that the game just wrote.
+  const paint = (cx, n) => {
     const f = new Float32Array(e.memory.buffer, ptr, n);
-    cx.setTransform(k * dpr, 0, 0, k * dpr, ox * dpr, oy * dpr);
     cx.lineCap = cx.lineJoin = 'round'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
     for (let i = 0; i < n; i += 9) {
       const a = f[i + 1], b = f[i + 2], c = f[i + 3], d = f[i + 4], g = f[i + 5], j = f[i + 6];
@@ -328,7 +352,8 @@ const boot = async () => {
   };
 
   // Tips follow what the player has not done yet.
-  let won = [];
+  let won = [], sets = [];
+  const fullSets = s => PEOPLE.map((_, w) => w).filter(w => { const at = Math.floor(w / 53), bit = v => Math.floor(v / 2 ** (w % 53)) % 2; return bit(s.rainbow[at]) && [0, 1, 2, 3].every(t => bit(s.album[t + at * 4])); });
   let goSure = 0, tourSure = 0, nag = '', nagEnd = 0;
   const say = s => { nag = s; nagEnd = performance.now() + 3000; };
   // A finished goal may speak over a big moment, so say it again after.
@@ -352,7 +377,7 @@ const boot = async () => {
   $('areas').innerHTML = AREAS.map((_, i) => card('area' + i)).join('');
   $('perks').innerHTML = PERKS.map((_, i) => card('perk' + i)).join('');
   $('goalList').innerHTML = GOALS.map(() => '<div class="goal"><span></span><b></b><div class="bar"><i></i></div></div>').join('');
-  $('album').innerHTML = BY_NAME.map(w => `<div>${PEOPLE[w]}<span>${TIERS.map(t => `<i title="${t[0]}"></i>`).join('')}</span></div>`).join('');
+  $('album').innerHTML = BY_NAME.map(w => `<button type="button" data-who="${w}">${PEOPLE[w]}<span>${TIERS.map(t => `<i title="${t[0]}"></i>`).join('')}<i class="gem" title="Shiny"></i></span></button>`).join('');
   $('cupShelf').innerHTML = CUPS.map(() => '<div></div>').join('');
   $('tourUps').innerHTML = TOUR.map((_, i) => card('tour' + i)).join('');
   const PANELS = ['shop', 'areas', 'prize', 'goals', 'golfers'], ORDER = [0, 4, 1, 3, 2];
@@ -363,10 +388,10 @@ const boot = async () => {
     const n = ORDER[(ORDER.indexOf(PANELS.findIndex(p => !$(p).hidden)) + (d === 1 ? 1 : 4)) % 5]; show(n); $('t' + n).focus(); v.stopPropagation(); v.preventDefault();
   };
   // One card for each golfer, in the order that they stand on the mats, and one for a scouted golfer.
-  const HEAD = '<h2><i></i><b></b><span></span></h2>', STATS = [['Pace', 'swings more often'], ['Aim', 'lands closer to the holes'], ['Power', 'sometimes reaches one hole further'], ['Luck', 'hits more golden balls and holes in one']];
+  const HEAD = '<h2><i></i><button type="button" class="name"></button><span></span></h2>', STATS = [['Pace', 'swings more often'], ['Aim', 'lands closer to the holes'], ['Power', 'sometimes reaches one hole further'], ['Luck', 'hits more golden balls and holes in one']];
   const four = tag => '<div class="stats">' + STATS.map((x, k) => `<${tag} data-stat="${k}">${x[0]}<b></b></${tag.split(' ')[0]}>`).join('') + '</div>';
   $('team').innerHTML = '<div class="pro" id="guest">' + HEAD + four('div') + '<p></p><div class="out">' + '<button type="button"><b></b><small></small><small></small></button>'.repeat(5) + '<button type="button" id="pass">No thanks</button></div></div>' + Array.from({ length: 5 }, (_, i) =>
-    `<div class="pro" id="pro${i}">${HEAD.replace('</h2>', '<button type="button" class="star">★</button></h2>')}<div class="xp"><span></span><div class="bar"><i></i></div><span></span></div>${four('button type="button"')}<div class="clubs">${CLUBS.map((c, j) => `<button type="button" data-club="${j}">${c}<small></small></button>`).join('')}</div><div class="last"><button type="button" class="wide teach"></button><button type="button" class="play"></button></div><button type="button" class="prestige"></button></div>`).join('');
+    `<div class="pro" id="pro${i}">${HEAD.replace('</h2>', '<button type="button" class="star">★</button></h2>')}<div class="xp"><span></span><div class="bar"><i></i></div><span></span></div>${four('button type="button"')}<div class="clubs">${CLUBS.map((c, j) => `<button type="button" data-club="${j}">${c}<small></small></button>`).join('')}</div><div class="last"><button type="button" class="wide teach"></button><button type="button" class="play"></button></div><button type="button" class="prestige"></button><button type="button" class="plan"></button></div>`).join('');
   $('floors').innerHTML = [0, 1, 2].map(i => `<button type="button">Floor ${i + 1}</button>`).join('');
   [...$('floors').children].forEach((b, i) => b.onclick = () => { floor = i; hud(); $('team').scrollLeft = 0; });
   // The golfer who is about to prestige, while you pick the skill to raise.
@@ -389,8 +414,8 @@ const boot = async () => {
     put($('scoutTip'), s.odds.map((o, i) => o ? TIERS[i][0] + ' ' + o + '%' : '').filter(Boolean).join(', ') + '. ' + unlock(s));
     $('guest').hidden = !g; $('scoutTip').hidden = !!g;
     $('cupTip').hidden = !!g || !s.fame;
-    put($('cupTip'), s.cup.won >= CUPS.length ? 'You are the world champion.' : s.cup.left > 0 ? s.cup.name + ' is playing the ' + CUPS[s.cup.won] + '. ' + Math.ceil(s.cup.left) + ' seconds left.' : 'Next: ' + CUPS[s.cup.won] + '. Entry ' + cash(s.cup.fee) + ', the winner gets ' + cash(s.cup.fee * 4) + '.');
-    if (g) { stats($('guest'), g); put($('guest').children[2], 'Up to level ' + g.cap + ', trains ' + ['1 stat', '2 stats', '3 stats', 'all 4 stats'][g.tier] + '. Replace someone' + (top ? ' here:' : ':'));
+    put($('cupTip'), s.cup.left > 0 ? s.cup.name + ' is playing the ' + CUPS[s.cup.won] + '. ' + Math.ceil(s.cup.left) + ' seconds left.' : (s.cup.season ? 'Season ' + (s.cup.season + 1) + ', next: ' : 'Next: ') + CUPS[s.cup.won] + '. Entry ' + cash(s.cup.fee) + ', the winner gets ' + cash(s.cup.fee * 4) + '.');
+    if (g) { stats($('guest'), g); put($('guest').children[2], 'Up to level ' + g.cap + ', trains ' + ['1 stat', '2 stats', '3 stats', 'all 4 stats'][g.tier] + '. Replace someone' + (top ? ' here' : '') + (s.caddie.level > 2 && !s.caddie.rests ? ', or your caddie decides in a minute:' : ':'));
       [...$('guest').children[3].children].forEach((b, i) => {
         const x = q.list[i]; if (b.id) return; b.hidden = !x; if (!x) return;
         b.dataset.out = x.i; b.style.borderColor = TIERS[x.tier][1]; put(b.children[0], x.name); put(b.children[1], 'Level ' + x.level + ', stats ' + x.stats.reduce((a, b) => a + b)); put(b.children[2], TIERS[x.tier][0] + (x.back ? ', ' + cash(x.back) + ' back' : ''));
@@ -404,6 +429,7 @@ const boot = async () => {
       put(el.children[1].children[0], 'Level ' + x.level + ' of ' + x.cap); el.children[1].children[1].firstChild.style.width = (x.need ? x.xp / x.need * 100 : 100) + '%';
       put(el.children[1].children[2], x.points && x.can.includes(true) ? x.points + (x.points === 1 ? ' point' : ' points') : '');
       const up = el.children[5]; up.hidden = !x.ready; if (picking === x.who && !x.ready) picking = -1; if (picking === x.who) put(up, 'Pick a skill, or click to cancel'); else put(up, 'Prestige: raise a skill past its max');
+      const plan = el.children[6]; plan.hidden = x.tier < 3 || x.prestige >= 5 || s.caddie.level < 2; put(plan, 'Caddie’s next prestige: ' + PLANS[x.plan]);
       [...el.children[3].children].forEach((b, j) => {
         const own = j <= x.best, can = own ? j !== x.club : j === x.best + 1 && free && s.money >= q.price[j];
         put(b.children[0], own ? q.yards[Math.min(3, j + floor)] + ' yd' : !left ? 'Locked' : j === x.best + 1 && x.opens ? 'Level ' + x.opens : cash(q.price[j]));
@@ -412,7 +438,7 @@ const boot = async () => {
       const t = el.children[4].children[0], full = x.lessons >= q.most, can = !full && free && s.money >= x.cost;
       put(t, x.lessons + ' of ' + q.most + ' lessons' + (full || !left ? '' : x.opens ? ', next at level ' + x.opens : ', next ' + cash(x.cost))); t.className = 'wide teach' + (can ? ' can' : ''); t.setAttribute('aria-disabled', !can);
       const p = el.children[4].children[1], away = s.cup.left > 0 && s.cup.who === x.who, fit = !s.cup.left && x.chance > 0 && s.money >= s.cup.fee;
-      p.hidden = !s.fame || s.cup.won >= CUPS.length; el.children[4].style.gridTemplateColumns = p.hidden ? '1fr' : '';
+      p.hidden = !s.fame; el.children[4].style.gridTemplateColumns = p.hidden ? '1fr' : '';
       put(p, away ? 'Playing' : 'Play cup, ' + x.chance + '%'); p.className = 'play' + (away ? ' on' : fit ? ' can' : ''); p.setAttribute('aria-disabled', !fit);
     }
   };
@@ -423,14 +449,19 @@ const boot = async () => {
     const s = info(), q = goals(); s.rush = q.rush; floors = s.floors;
     const fresh = q.list.filter(x => x.done && !won.includes(x.name)); won = q.list.filter(x => x.done).map(x => x.name);
     if (fresh.length && hud.ran) say('Goal done: ' + fresh[fresh.length - 1].name + '. Sales pay ' + q.percent + '% more.');
+    const full = fullSets(s), found = full.filter(w => !sets.includes(w)); sets = full;
+    if (found.length && hud.ran) { const w = found[found.length - 1]; play(fx[4]); setTimeout(() => tell('Hidden goal found: “' + secret(w) + '” You have every ' + PEOPLE[w] + '.')); }
     hud.ran = true;
     if (!$('goals').hidden) {
       put($('goalSum'), won.length + ' of ' + q.list.length + ' done. Each one makes sales pay ' + q.percent + '% more, for good.');
-      put($('cupSum'), 'Cups: ' + s.cup.won + ' of ' + CUPS.length + '. Each one makes sales pay 10% more, for good. ' + (s.fame ? 'Send golfers to play from their cards.' : 'Your first trophy lets golfers play in cups.'));
+      put($('secretSum'), sets.length ? 'Hidden goals found: ' + sets.length + (sets.length < PEOPLE.length ? '. There are more.' : '. That is all of them!') : 'Some goals are hidden until you find them.');
+      const key = sets.join(); if ($('secrets').dataset.key !== key) { $('secrets').dataset.key = key; $('secrets').replaceChildren(...sets.map(w => { const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('b'); d.className = 'goal done'; a.textContent = 'Every ' + PEOPLE[w]; b.textContent = secret(w); d.append(a, b); return d; })); }
+      put($('cupSum'), (s.cup.season ? 'Cup season ' + (s.cup.season + 1) : 'Cups') + ': ' + s.cup.won + ' of ' + CUPS.length + '. Each cup makes sales pay 10% more, for good, and a finished season 20% on top' + (s.cup.bonus ? ', so far ' + s.cup.bonus.toLocaleString('en-US') + '%. ' : '. ') + (s.fame ? 'Send golfers to play from their cards.' : 'Your first trophy lets golfers play in cups.'));
       CUPS.forEach((c, i) => { const d = $('cupShelf').children[i]; d.className = i < s.cup.won ? 'won' : ''; put(d, c); });
-      const met = (w, t) => Math.floor(s.album[t + Math.floor(w / 53) * 4] / 2 ** (w % 53)) % 2, all = PEOPLE.length * 4; let n = 0;
+      const met = (w, t) => Math.floor(s.album[t + Math.floor(w / 53) * 4] / 2 ** (w % 53)) % 2, all = PEOPLE.length * 5; let n = 0;
       BY_NAME.forEach((w, at) => TIERS.forEach((t, j) => { const d = $('album').children[at].lastChild.children[j], on = met(w, j); n += on; d.style.background = on ? t[1] : ''; d.style.borderColor = on ? t[1] : ''; }));
-      put($('albumSum'), 'Golfer collection: ' + n + ' of ' + all + '. Each one you scout or hire makes sales pay 1% more, for good.');
+      BY_NAME.forEach((w, at) => { const on = Math.floor(s.rainbow[Math.floor(w / 53)] / 2 ** (w % 53)) % 2; n += on; $('album').children[at].lastChild.lastChild.classList.toggle('lit', on === 1); });
+      put($('albumSum'), 'Golfer collection: ' + n + ' of ' + all + '. Each one you scout or hire makes sales pay 1% more, for good, and so does each shiny one.');
       q.list.forEach((x, i) => {
         const g = $('goalList').children[i]; g.hidden = !x.done && BEFORE.has(i) && !q.list[BEFORE.get(i)].done; g.className = x.done ? 'goal done' : 'goal'; put(g.children[1], x.name);
         put(g.children[0], x.done ? 'Done' : x.need > 1 ? x.have.toLocaleString('en-US') + ' / ' + x.need.toLocaleString('en-US') : ''); g.children[2].firstChild.style.width = x.have / x.need * 100 + '%';
@@ -482,6 +513,7 @@ const boot = async () => {
       b.className = done ? 'done' : can ? 'can' : ''; b.setAttribute('aria-disabled', !can);
     });
     $('agent').hidden = !T.ups[1].level; put($('agent'), T.paused ? 'Agent is on a break' : 'Agent is working'); $('agent').setAttribute('aria-pressed', !T.paused);
+    $('caddie').hidden = !s.caddie.level; put($('caddie'), s.caddie.rests ? 'Caddie is on a break' : 'Caddie is working'); $('caddie').setAttribute('aria-pressed', !s.caddie.rests);
     const t = advice(s); put(tip, t); tip.hidden = !t;
   };
   SHOP.forEach((_, i) => $('up' + i).onclick = () => { wake(); if (e.g_buy(h, i)) { play(fx[2]); save(); hud(); if (i === 3) { const x = golfers().list.pop(); floor = x.floor; meet(x, x.name + ' joins you.'); } } });
@@ -490,6 +522,7 @@ const boot = async () => {
   $('pass').onclick = () => { wake(); e.g_pass(h); save(); hud(); };
   $('team').onclick = v => {
     const b = v.target.closest('button'), el = v.target.closest('[data-golfer]');
+    if (b && b.classList.contains('name')) { const q = golfers(), one = el ? q.list.find(x => x.i === +el.dataset.golfer) : q.guest; if (one) openCard(one.who); return; }
     if (b && b.dataset.out) {
       const i = +b.dataset.out, q = golfers(), old = q.list.find(x => x.i === i); wake();
       if (e.g_swap(h, i)) { play(fx[2]); save(); picked = i; hud(); say(q.guest.name + ' takes over from ' + old.name + '.'); document.querySelector(`[data-golfer="${i}"]`).scrollIntoView({ block: 'nearest', inline: 'center' }); }
@@ -518,6 +551,10 @@ const boot = async () => {
       picking = picking === x.who ? -1 : x.who; hud();
       if (picking >= 0) say('Pick a skill for ' + name + '. It gets 1 better, for good, and its max goes up by 1. They go back to level 1 and train again.');
       return;
+    }
+    if (b.classList.contains('plan')) {
+      e.g_plan(h, i); play(fx[0], .6); save(); hud(); const n = golfers().list.find(x => x.i === i).plan;
+      say(n === 5 ? 'The caddie will not prestige ' + name + '.' : n ? 'At top level, the caddie prestiges ' + name + ' and raises their ' + PLANS[n] + '.' : 'At top level, the caddie prestiges ' + name + ' and picks the skill.'); return;
     }
     if (b.classList.contains('play')) {
       if (e.g_enter(h, i)) { play(fx[2]); hud(); say(name + ' is off to the ' + CUPS[info().cup.won] + '.'); } return;
@@ -551,6 +588,7 @@ const boot = async () => {
     tell('You are on the pro tour! Spend your tour points.');
   };
   TOUR.forEach((_, i) => $('tour' + i).onclick = () => { wake(); if (e.g_buy_tour(h, i)) { play(fx[2]); save(); hud(); } });
+  $('caddie').onclick = () => { wake(); e.g_caddie(h); save(); hud(); };
   $('agent').onclick = () => { wake(); e.g_agent(h); save(); hud(); };
 
   const move = v => { const r = cv.getBoundingClientRect(); mx = v.clientX - r.left; my = v.clientY - r.top; };
@@ -590,7 +628,7 @@ const boot = async () => {
   };
   const finale = () => {
     const s = info(), t = s.tour.count;
-    dialog('World champion!', s.cup.name + ' won the World Championship. From picking balls by hand to the best golfers on earth, your range did it, with ' + s.collected.toLocaleString('en-US') + ' balls collected' + (t ? ' and ' + t + (t === 1 ? ' pro tour' : ' pro tours') : '') + '.', 'Thank you for playing', 'Keep playing');
+    dialog('World champion!', s.cup.name + ' won the World Championship. From picking balls by hand to the best golfers on earth, your range did it, with ' + s.collected.toLocaleString('en-US') + ' balls collected' + (t ? ' and ' + t + (t === 1 ? ' pro tour' : ' pro tours') : '') + '. Season 2 starts now, with tougher rivals and bigger prizes.', 'Thank you for playing', 'Keep playing');
   };
   const welcome = () => {
     let t = 0; try { t = +localStorage.getItem(SAVE + '-seen') || 0; } catch { }
@@ -610,7 +648,7 @@ const boot = async () => {
     b.textContent = VERSIONS[0][0]; b.title = "What's new"; b.setAttribute('aria-label', 'Version ' + VERSIONS[0][0] + ", see what's new");
     b.onclick = () => { wake(); play(fx[1]); keys.clear(); $('news').showModal(); $('newsList').scrollTop = 0; };
   }
-  for (const x of [$('settings'), $('news')]) {
+  for (const x of [$('settings'), $('news'), $('card')]) {
     x.lastElementChild.onclick = () => x.close();
     // A click beside the page closes it too.
     x.onclick = v => { if (v.target === x) { const q = x.getBoundingClientRect(); if (v.clientX < q.left || v.clientX > q.right || v.clientY < q.top || v.clientY > q.bottom) x.close(); } };
@@ -618,6 +656,31 @@ const boot = async () => {
 
   // A save as text: every number in bytes of 7 bits, two bytes that check the rest, then letters and digits.
   const sum = bytes => { let a = 1, b = 0; for (const x of bytes) { a = (a + x) % 251; b = (b + a) % 251; } return [a, b]; };
+  // A golfer's card, from their name in the Golfers or the Goals tab.
+  const FACTS = ['Balls hit', 'Holes in one', 'Cups played', 'Cups won', 'World titles', 'Prestiges', 'Restarts with you', 'Best level'];
+  $('facts').innerHTML = FACTS.map(x => `<div><dt>${x}</dt><dd></dd></div>`).join('');
+  $('cardMet').innerHTML = TIERS.map(t => `<span style="--c:${t[1]};--i:${'#1d3a2a,#fff8e7,#fff8e7,#1d3a2a'.split(',')[TIERS.indexOf(t)]}">${t[0]}</span>`).join('') + '<span class="gem">Shiny</span>';
+  $('cardStats').innerHTML = STATS.map(x => `<div>${x[0]}<b></b></div>`).join('');
+  let shown = -1;
+  const fillCard = first => {
+    const s = info(), q = golfers(), x = q.list.find(x => x.who === shown), guest = !x && q.guest && q.guest.who === shown ? q.guest : null, one = x || guest;
+    const bit = v => Math.floor(v / 2 ** (shown % 53)) % 2 === 1, word = Math.floor(shown / 53), met = [0, 1, 2, 3].map(t => bit(s.album[t + word * 4])), gem = bit(s.rainbow[word]);
+    e.g_career(h, shown, ptr, 8); const v = [...f64(8)]; if (x) v[7] = Math.max(v[7], x.level);
+    put($('cardT'), PEOPLE[shown]);
+    put($('cardP'), one ? TIERS[one.tier][0] + ', level ' + one.level + ' of ' + one.cap + (one.prestige ? ', prestige ' + one.prestige : '') + (guest ? '. Waiting for a mat.' : s.stars.includes(shown + 1) ? '. Starred, so they stay through restarts.' : '. At your range now.') : met.includes(true) ? 'Not at your range right now.' : 'You have not met them yet. Scout to find them.');
+    [...$('cardMet').children].forEach((d, i) => d.classList.toggle('met', i < 4 ? met[i] : gem));
+    $('cardS').hidden = !sets.includes(shown); put($('cardS'), '★ ' + secret(shown));
+    $('cardStats').hidden = !one; if (one) [...$('cardStats').children].forEach((d, i) => put(d.lastChild, one.stats[i]));
+    v.forEach((n, i) => put($('facts').children[i].lastChild, n || i < 7 ? n.toLocaleString('en-US') : 'None yet'));
+    if (!first) return;
+    const c = $('face'), r = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, t = c.getContext('2d'), z = 1.75; c.width = w * r; c.height = 150 * r;
+    t.setTransform(z * r, 0, 0, z * r, w / 2 * r, 128 * r);
+    paint(t, e.g_portrait(shown, one ? one.club : 0, one ? one.tier : Math.max(0, met.lastIndexOf(true)), +(one ? one.shiny : gem), ptr, CAP));
+    c.className = one || met.includes(true) ? '' : 'unknown';
+  };
+  const openCard = who => { wake(); play(fx[1]); keys.clear(); shown = who; $('card').showModal(); fillCard(true); $('cardBody').scrollTop = 0; };
+  $('card').addEventListener('close', () => { shown = -1; });
+  $('album').onclick = v => { const b = v.target.closest('[data-who]'); if (b) openCard(+b.dataset.who); };
   const encode = list => {
     const bytes = [];
     for (let n of list) { n = Math.max(0, Math.floor(n)); while (n > 127) { bytes.push(n % 128 + 128); n = Math.floor(n / 128); } bytes.push(n); }
@@ -625,13 +688,13 @@ const boot = async () => {
   };
   const decode = text => {
     // Messages may wrap the code or put words around it.
-    for (const t of [text, text.replace(/\s/g, '')]) for (const [m] of t.matchAll(/BOB[\w-]{40,4000}/g)) {
+    for (const t of [text, text.replace(/\s/g, '')]) for (const [m] of t.matchAll(/BOB[\w-]{40,9000}/g)) {
       try {
         const bytes = [...atob(m.slice(3).replace(/-/g, '+').replace(/_/g, '/'))].map(c => c.charCodeAt(0)), check = bytes.splice(-2), want = sum(bytes);
         if (check[0] !== want[0] || check[1] !== want[1]) continue;
         const list = []; let n = 0, place = 1;
         for (const x of bytes) { n += x % 128 * place; if (x > 127) place *= 128; else { list.push(n); n = 0; place = 1; } }
-        if (list.length >= 10 && list.length <= 400 && list[0] >= 1) return list;
+        if (list.length >= 10 && list.length <= 1000 && list[0] >= 1) return list;
       } catch { }
     }
     return null;
@@ -642,7 +705,7 @@ const boot = async () => {
   const about = list => { const now = h; h = open(list); const s = info(); e.g_free(h); h = now; return s.cups.toLocaleString('en-US') + (s.cups === 1 ? ' trophy, ' : ' trophies, ') + cash(s.money) + ' and ' + s.collected.toLocaleString('en-US') + ' balls collected'; };
   const note = m => { $('moveText').textContent = m; $('moveText').hidden = !m; };
   let coming = null;
-  const RECORDS = [['Balls collected', 0], ['Most balls sold in one trip', 1], ['Golden balls', 2], ['Holes in one', 3], ['Golfers collected', 4, 5], ['Golfers at top level', 6], ['Shiny golfers', 7], ['Prestiges', 8], ['Cups won', 9, 10], ['Pro tours', 11], ['Trophies now', 12], ['Goals done', 13, 14]];
+  const RECORDS = [['Balls collected', 0], ['Most balls sold in one trip', 1], ['Golden balls', 2], ['Holes in one', 3], ['Golfers collected', 4, 5], ['Golfers at top level', 6], ['Shiny golfers', 7], ['Prestiges', 8], ['Cups won', 9], ['Cup seasons finished', 10], ['Pro tours', 11], ['Trophies now', 12], ['Goals done', 13, 14]];
   $('records').innerHTML = RECORDS.map(x => `<div><dt>${x[0]}</dt><dd></dd></div>`).join('');
   const fresh = () => {
     e.g_records(h, ptr, 15); const v = [...f64(15)], n = i => v[i].toLocaleString('en-US');
@@ -652,17 +715,17 @@ const boot = async () => {
     save(); let now = null; try { now = localStorage.getItem(SAVE); localStorage.setItem(KEPT, now); } catch { }
     e.g_free(h); h = list ? open(list) : e.g_new(seed()); save(); picking = -1; picked = -1; opened.clear();
     // Goals and levels from before are no news.
-    won = goals().list.filter(x => x.done).map(x => x.name); golfers().list.forEach(x => opened.set(x.who, x.level));
+    won = goals().list.filter(x => x.done).map(x => x.name); sets = fullSets(info()); golfers().list.forEach(x => opened.set(x.who, x.level));
     sing(); hud(); fresh(); $('settings').close(); say(m);
   };
   $('copy').onclick = async () => {
-    save(); const box = $('code'); box.value = encode([...f64(e.g_save(h, ptr, 400))]); box.hidden = false; box.focus(); box.select();
+    save(); const box = $('code'); box.value = encode([...f64(e.g_save(h, ptr, 1000))]); box.hidden = false; box.focus(); box.select();
     let ok = false; try { await navigator.clipboard.writeText(box.value); ok = true; } catch { try { box.select(); ok = document.execCommand('copy'); } catch { } }
     note(ok ? 'Copied. Send it to your other device, and paste it there.' : 'Select the whole code above and copy it.');
   };
   $('paste').oninput = () => {
     const text = $('paste').value; coming = text.trim() ? decode(text) : null; $('take').hidden = !coming;
-    note(!text.trim() ? '' : coming ? 'This game has ' + about(coming) + '. The one on this device has ' + about([...f64(e.g_save(h, ptr, 400))]) + '.' : 'That is not a whole save code. Copy it again and paste all of it.');
+    note(!text.trim() ? '' : coming ? 'This game has ' + about(coming) + '. The one on this device has ' + about([...f64(e.g_save(h, ptr, 1000))]) + '.' : 'That is not a whole save code. Copy it again and paste all of it.');
   };
   $('take').onclick = () => { if (coming) { play(fx[4]); swap(coming, 'Your game is here. Welcome back!'); } };
   let sure = 0;
@@ -679,7 +742,7 @@ const boot = async () => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { down = 0; seen(); } else welcome(); });
 
   const DIR = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
-  addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !$('settings').open && !$('news').open && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
+  addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !$('settings').open && !$('news').open && !$('card').open && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
   addEventListener('keyup', v => keys.delete(DIR[v.code]));
   addEventListener('blur', () => keys.clear());
 const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], ['music', 'music', 'Music']]) { $(id).textContent = name + (muted[k] ? ' off' : ' on'); $(id).className = muted[k] ? 'off' : ''; } };
@@ -700,14 +763,16 @@ const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], [
     if (ev & 512) { play(fx[3]); say('You found a lost wallet, and got a reward.'); }
     if (ev & 1024) play(fx[2]);
     if (ev & 2048) { play(fx[4]); say('Dare won! They pay you a bonus.'); }
-    if (ev & 4096) { const n = info().cup; play(fx[4]); tell(n.name + ' won the ' + CUPS[n.won - 1] + '! Sales pay 10% more, for good.'); save(); if (n.won === CUPS.length) finale(); }
+    if (ev & 4096) { const n = info().cup; play(fx[4]); tell(n.name + ' won the ' + CUPS[(n.won + 7) % 8] + '! ' + (n.won ? 'Sales pay 10% more, for good.' : 'Season ' + (n.season + 1) + ' begins, and sales pay 30% more, for good.')); save(); if (!n.won && n.season === 1) finale(); }
     if (ev & 8192) { const n = info().cup; tell(n.name + ' lost the ' + CUPS[n.won] + '. Lessons and clubs help.'); }
     if (ev & 16384) { play(fx[4]); sing(); save(); tell('Your agent began a new run.'); }
+    if (ev & 131072) { play(fx[4]); save(); const x = golfers().list.find(x => PEOPLE[x.who] === info().caddie.who); tell('Your caddie took ' + info().caddie.who + (x ? ' to prestige ' + x.prestige : ' to a prestige') + '.'); }
+    if (ev & 262144) { play(fx[2]); save(); say('Your caddie found someone better: ' + info().caddie.who + '.'); }
     if (ev & 64) play(fx[4]);
     if (ev & 65536 && t - sunk > 350) { sunk = t; play(pops[2], .15); }
     if (ev & 8) play(fx[1], .25);
     if (ev & 4) { play(fx[1], ev & 256 ? .4 : 1); save(); }
-    camera(); draw(); hud(); requestAnimationFrame(loop);
+    camera(); draw(); hud(); if (shown >= 0) fillCard(); requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
   window.rangeDebug = { e, ptr, show, song: () => song && { on: songArea, long: song.buffer.duration }, draw, info, golfers, save, handle: () => h, view: () => ({ k, ox, oy }) };

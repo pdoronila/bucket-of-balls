@@ -687,6 +687,46 @@ priv fn rainbow(t: f32) -> u32 {
     red.to_u32() * 65_536 + green.to_u32() * 256 + blue.to_u32()
 }
 
+/// Someone with their feet at (x, y) and a club in hand, `a` radians into the swing.
+priv fn stance(mut p: Pen, x: f32, y: f32, a: f32, clubs: u64, k: Look) {
+    person(mut p, x, y, 1.0, 0.0, 0.0, k)
+    let hx = x + 13.0 + std.f32.sin(a) * 6.0
+    let hy = y - 24.0 - std.f32.abs(std.f32.sin(a * 0.5)) * 9.0
+    let ang = a + 0.62
+    // Irons are short with a thin steel head; woods are longer with a big one.
+    let long = 26.0 + clubs.to_f32() * 1.6
+    let cx = hx + std.f32.sin(ang) * long
+    let cy = hy + std.f32.cos(ang) * long
+    p.line(hx, hy, cx, cy, 2.5, if clubs >= 2 { 0x24324a } else { 0xd9e2dc })
+    match clubs {
+        0 => p.oval(cx, cy, 4.2, 2.8, 0x8b98a5, 1.0),
+        1 => p.oval(cx, cy, 5.0, 3.0, 0xc5d0da, 1.0),
+        2 => { p.oval(cx, cy, 6.2, 4.6, 0x8a4f2d, 1.0); p.oval(cx - 1.0, cy - 1.2, 3.4, 2.0, 0xc98b3e, 1.0) }
+        _ => { p.oval(cx, cy, 7.8, 5.8, 0xd8432a, 1.0); p.oval(cx - 1.5, cy - 1.8, 4.2, 2.4, 0xff8a70, 1.0) }
+    }
+    p.line(x - 7.0, y - 35.0, hx, hy, 6.0, k.dark)
+    p.line(x + 8.0, y - 35.0, hx, hy, 6.0, k.sleeve)
+    p.oval(hx, hy, 3.8, 3.8, k.skin, 1.0)
+}
+
+/// One golfer for their card, about 100 wide and 90 high, with the middle of the ground at (0, 0).
+pub fn portrait(who: u64, club: u64, tier: u64, shiny: bool) -> Vec<f32> {
+    let p = Pen { out: Vec.with_capacity<f32>(1024), top: -500.0, bottom: 500.0 }
+    if shiny {
+        for n in 0..12u64 {
+            let a = n.to_f32() * 0.5236
+            p.oval(std.f32.cos(a) * 30.0 - 8.0, 1.0 + std.f32.sin(a) * 13.0, 5.0, 3.4, rainbow(n.to_f32() / 12.0), 1.0)
+        }
+    } else if tier > 0 {
+        let shine: u32 = match tier { 1 => 0x4da3ff, 2 => 0xb57bff, _ => 0xffc928 }
+        p.oval(-8.0, 1.0, 27.0, 11.0, shine, 0.45)
+        p.ring(-8.0, 1.0, 27.0, 11.0, 3.0, shine, 1.0)
+    }
+    stance(mut p, -8.0, 0.0, 0.0, club, look_of(who))
+    p.oval(26.0, 1.0, 4.4, 4.4, 0xffffff, 1.0)
+    p.out
+}
+
 /// A golfer beside their tee marker, with a dot in front of the mat for each lesson
 /// and a ring in the colour of their tier. The club goes back, whips through, then settles.
 priv fn golfer(mut p: Pen, i: u64, one: range.Golfer, skill: range.Skill, time: f32) {
@@ -730,24 +770,7 @@ priv fn golfer(mut p: Pen, i: u64, one: range.Golfer, skill: range.Skill, time: 
         p.ring(tee + 31.0, base + 58.0, 12.0 * wide, 12.0 * wide, 3.0, 0xffc928, one.glow)
         p.ring(x, y - 20.0, 26.0 * wide, 34.0 * wide, 4.0, 0xffc928, one.glow)
     }
-    person(mut p, x, y, 1.0, 0.0, 0.0, k)
-    let hx = x + 13.0 + std.f32.sin(a) * 6.0
-    let hy = y - 24.0 - std.f32.abs(std.f32.sin(a * 0.5)) * 9.0
-    let ang = a + 0.62
-    // Irons are short with a thin steel head; woods are longer with a big one.
-    let long = 26.0 + clubs.to_f32() * 1.6
-    let cx = hx + std.f32.sin(ang) * long
-    let cy = hy + std.f32.cos(ang) * long
-    p.line(hx, hy, cx, cy, 2.5, if clubs >= 2 { 0x24324a } else { 0xd9e2dc })
-    match clubs {
-        0 => p.oval(cx, cy, 4.2, 2.8, 0x8b98a5, 1.0),
-        1 => p.oval(cx, cy, 5.0, 3.0, 0xc5d0da, 1.0),
-        2 => { p.oval(cx, cy, 6.2, 4.6, 0x8a4f2d, 1.0); p.oval(cx - 1.0, cy - 1.2, 3.4, 2.0, 0xc98b3e, 1.0) }
-        _ => { p.oval(cx, cy, 7.8, 5.8, 0xd8432a, 1.0); p.oval(cx - 1.5, cy - 1.8, 4.2, 2.4, 0xff8a70, 1.0) }
-    }
-    p.line(x - 7.0, y - 35.0, hx, hy, 6.0, k.dark)
-    p.line(x + 8.0, y - 35.0, hx, hy, 6.0, k.sleeve)
-    p.oval(hx, hy, 3.8, 3.8, k.skin, 1.0)
+    stance(mut p, x, y, a, clubs, k)
     if one.since > 0.9 { p.oval(tee, base + 31.0, 4.4, 4.4, 0xffffff, 1.0) }
 }
 

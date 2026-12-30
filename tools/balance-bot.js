@@ -2,10 +2,10 @@ const fs=require('fs');const seed=+process.argv[2];
 (async()=>{
  const {instance}=await WebAssembly.instantiate(fs.readFileSync(__dirname+'/../dist/range.wasm'));const e=instance.exports;e.__wasm_call_ctors?.();
  const p=e.blood_alloc(480000,16)>>>0,h=e.g_new(seed);const N=['tool','shoes','wash','golfer','HELPER','train','ROBOT','soft','HCART','FUNNEL'];
- let t=0,next=0,log=[],run0=0,runs=0,cupsWon=0,shiny=0,dt=1/15;
- const info=()=>{e.g_info(h,p,119);return [...new Float64Array(e.memory.buffer,p,119)]};
+ let t=0,next=0,log=[],run0=0,runs=0,cupsWon=0,scouts=0,shiny=0,dt=1/15;
+ const info=()=>{e.g_info(h,p,134);return [...new Float64Array(e.memory.buffer,p,134)]};
  const near=(x,y)=>{const n=e.g_draw(h,-9,-9,-1e6,1e6,p,120000),f=new Float32Array(e.memory.buffer,p,n);let b=null,d=1e9;for(let i=0;i<n;i+=9)if(f[i]==2&&Math.abs(f[i+3]-4.9)<.01){const q=[f[i+1]+1,f[i+2]+1.2],r=Math.hypot(q[0]-x,q[1]-y);if(r<d){d=r;b=q}}return b&&[b,d]};
- const team=()=>{e.g_golfers(h,p,460);const v=[...new Float64Array(e.memory.buffer,p,460)];return{v,guest:v.slice(11,39),list:Array.from({length:v[0]},(_,i)=>v.slice(39+i*28,67+i*28))}};
+ const team=()=>{e.g_golfers(h,p,460);const v=[...new Float64Array(e.memory.buffer,p,460)];return{v,guest:v.slice(11,39),list:Array.from({length:v[0]},(_,i)=>{const g=v.slice(39+i*28,67+i*28);g[25]%=10;return g})}};
  const m=()=>((t-run0)/60).toFixed(1);
  while(t<+(process.argv[3]||8000)){e.g_step(h,dt,0,0);t+=dt;
   if(t>=next){next=t+.4;const v=info(),x=e.g_px(h),y=e.g_py(h);
@@ -13,17 +13,17 @@ const fs=require('fs');const seed=+process.argv[2];
    const G=team();G.list.forEach((g,i)=>{if(g[11]<g[12]&&!g[19]){if(g[8]<3)c.push([G.v[6+g[8]+1],'C',i,g[8]+1]);if(g[9]<5)c.push([g[10],'L',i,g[9]+1])}});
    if(G.v[10]<v[0]*.12)if(G.list.length>=5&&G.list.some(g=>g[4]<3))c.push([G.v[10],'S']);
    {const o=v[10],L=[v[11],v[12],v[45],v[46]],N=[0,0,v[49],v[50]];if(o<4&&v[108]>=N[o])c.push([L[o]*.6,'A',L[o]])};c.sort((a,b)=>a[0]-b[0]);
-   if(v[87]<8&&!v[88]){let b=0;G.list.forEach((g,i)=>{if(g[14]>G.list[b][14])b=i});if(G.list[b][14]>=50&&v[0]>=v[90]*2)e.g_enter(h,b)}
-   if(v[87]>cupsWon){cupsWon=v[87];log.push('CUP'+cupsWon+'@'+(t/60).toFixed(0)+'total')}
+   if(!v[88]){let b=0;G.list.forEach((g,i)=>{if(g[14]>G.list[b][14])b=i});if(G.list[b][14]>=50&&v[0]>=v[90]*2)e.g_enter(h,b)}
+   {const all=v[87]+8*v[127];if(all>cupsWon){cupsWon=all;log.push('CUP'+cupsWon+'@'+(t/60).toFixed(0)+'total')}}
    G.list.forEach((g,i)=>{if(g[24]){const b=[0,1,2,3].filter(k=>g[20+k]%1000>=100).sort((a,b)=>g[20+b]%100-g[20+a]%100);if(b.length)e.g_train(h,i,b[0])}if(g[27]&&e.g_prestige(h,i,0))log.push('PRESTIGE'+(g[25]+1)+'@'+(t/60).toFixed(0)+'total');if(g[26]&&!shiny){shiny=1;log.push('SHINY@'+(t/60).toFixed(0)+'total')}});
    // Keep the best golfers: highest tier, then most XP.
    G.list.map((g,i)=>[g[4]*100+g[15]+g[25]*30+g[26]*200,i,g[2]+1]).sort((a,b)=>b[0]-a[0]).slice(0,v[82]).forEach(b=>{if(![v[80],v[81],v[109],v[110],v[111]].includes(b[2]))e.g_star(h,b[1])});
-   if(!v[88]&&v[93]>=3+v[91]*2&&!(v[87]==7&&G.list.some(g=>g[14]>=50))){log.push(`\n\n TOUR${v[91]+1} levels ${G.list.map(g=>g[15])} +${v[93]} with ${v[13]} trophies (total ${(t/60).toFixed(0)}m)`);e.g_tour(h);runs=0;run0=t;
-    for(const o of [0,1,0,2,1,2,0,4,2,2,3,1,0,4,3,0,3])e.g_buy_tour(h,o);continue}
+   if(!v[88]&&v[93]>=3+v[91]*2&&!(v[127]==0&&v[87]==7&&G.list.some(g=>g[14]>=50))){log.push(`\n\n scouts ${scouts} price ${team().v[10]} money ${Math.round(v[0])} SEASON${v[127]+1}.${v[87]} TOUR${v[91]+1} levels ${G.list.map(g=>g[15])} +${v[93]} with ${v[13]} trophies (total ${(t/60).toFixed(0)}m)`);e.g_tour(h);runs=0;run0=t;
+    for(const o of [0,1,0,5,2,1,2,0,5,4,2,2,5,3,1,0,4,3,0,3,2,2,2,2,2,2,2,2])e.g_buy_tour(h,o);continue}
    if(v[88])continue;const ready=v[14],want=[2,4,8,14,25,40,65,100,150,220][runs]||300;
    if(v[13]+ready>=want*(v[91]?3:1)*.98&&ready>=want*.5){log.push(`\n RESTART${++runs} levels ${G.list.map(g=>g[15])} +${ready} @${m()}m (total ${(t/60).toFixed(0)}m)`);e.g_restart(h);for(let go=1;go;){go=0;e.g_perks(h,p,40);const q=[...new Float64Array(e.memory.buffer,p,40)];const o=[0,1,2,3,4,5,7,8,9,10].filter(i=>q[3+i*3]>0&&q[3+i*3]<=q[0]).sort((a,b)=>q[3+a*3]-q[3+b*3]);if(o.length){go=e.g_buy_perk(h,o[0]);log.push('perk'+o[0])}}run0=t;continue}
    if(c.length&&v[0]>=(c[0][1]=='A'?c[0][2]:c[0][0])){const k=c[0][1];if(k=='C'){e.g_club(h,c[0][2],c[0][3]);if(!log.join().includes('CLUB'+c[0][3]+'r'+runs))log.push('CLUB'+c[0][3]+'r'+runs+'@'+m())}else if(k=='J'){e.g_employ(h,c[0][2]);log.push(['COACH','MANAGER'][c[0][2]]+'@'+m())}else if(k=='L')e.g_teach(h,c[0][2]);
-    else if(k=='S'){e.g_scout(h);const g=team();let lo=0;g.list.forEach((x,i)=>{if(x[4]<g.list[lo][4])lo=i});if(g.guest[4]>g.list[lo][4]){e.g_swap(h,lo);log.push('swap'+g.list[lo][4]+'>'+g.guest[4]+'@'+m())}}
+    else if(k=='S'){e.g_scout(h);scouts++;const g=team();let lo=0;g.list.forEach((x,i)=>{if(x[4]<g.list[lo][4])lo=i});if(g.guest[4]>g.list[lo][4]){e.g_swap(h,lo);log.push('swap'+g.list[lo][4]+'>'+g.guest[4]+'@'+m())}}
     else if(k=='A'){e.g_go(h,v[10]+1);log.push('AREA'+(v[10]+1)+'@'+m())}else{e.g_buy(h,k);if(k==0||k==4||k==6||k==8||k==9||k==3||(k==2&&v[27]>12))log.push(N[k]+(v[A(k)]+1)+'@'+m())}continue}
    if(process.argv[4]=='idle'&&v[21]>=5)continue;
    const b=near(x,y);

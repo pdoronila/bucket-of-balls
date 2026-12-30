@@ -591,7 +591,7 @@ test "a scouted golfer takes over a mat and half the money comes back" {
     assert g.swap(0)
     assert g.skills[0] == new && g.guest is .None
     assert g.money == 80
-    assert g.scout_cost() == 140
+    assert g.scout_cost() == 140 && g.album_size() == 1
 }
 
 test "trophies unlock better golfers" (seed: u64) {
@@ -896,6 +896,7 @@ test "cups are won by strong golfers, one after another, and pay for good" {
         tries += 1
     }
     assert g.cups == 1 && g.value(1000) >= before * 109 / 100
+    assert g.cups_won() == 1
     g.cups = 7
     assert g.cup_chance(g.skills[0]) == 0
     g.tour.levels[2] = 4
@@ -903,6 +904,112 @@ test "cups are won by strong golfers, one after another, and pay for good" {
     g.skills[0].lessons = 5
     g.skills[0].xp = xp_for(30)
     assert g.cup_chance(g.skills[0]) == 70
+}
+
+/// A golfer who has learnt everything.
+fn master(who: u64) -> Skill { Skill { who: who, tier: LEGENDARY, born: [10; 4], best: 3, lessons: 5, used: 8, xp: xp_for(30) } }
+
+test "the last cup begins a tougher season with bigger prizes, and the bonus stays" {
+    let g = Game.new(2)
+    g.trophies = 1
+    g.money = 1_000_000_000
+    g.cups = 7
+    g.tour.levels[2] = 9
+    g.skills[0] = master(5)
+    g.rainbow[0] = 1 << 5
+    let before = g.cup_bonus()
+    let fee = g.entry_fee()
+    let tries: u64 = 0
+    while g.seasons == 0 && tries < 20 { assert g.enter_cup(0); run(mut g, 20.5); tries += 1 }
+    assert g.seasons == 1 && g.cups == 0 && g.cups_won() == 8 && before == 70 && g.cup_bonus() == 100
+    assert g.goal_done(29) && g.goal_done(30) && !g.goal_done(38)
+    for s in 0..30u64 { for c in 0..CUPS {
+        assert cup_level(c, s + 1) > cup_level(c, s) && cup_fee(c, s + 1) >= cup_fee(c, s)
+        if c > 0 { assert cup_level(c, s) > cup_level(c - 1, s) && cup_fee(c, s) > cup_fee(c - 1, s) }
+    } }
+    assert fee == 100_000_000 && cup_fee(7, 1) == 200_000_000
+    let .Some(b) = Game.load(3, g.save()) else { assert false; return }
+    assert b.seasons == 1 && b.save() == g.save()
+    g.earned = 25_000
+    assert g.restart() && g.seasons == 1
+}
+
+test "a world champion from before the seasons starts the second one" {
+    let g = Game.new(2)
+    let s = g.save()
+    while s.len() > 285 { let _ = s.pop() ?? 0.0 }
+    s[176 + 18] = 8.0
+    let .Some(b) = Game.load(3, s) else { assert false; return }
+    assert b.seasons == 1 && b.cups == 0 && b.tour.caddie == 0
+}
+
+test "the caddie enters the best golfer when the odds are good" {
+    let g = Game.new(2)
+    g.trophies = 1
+    g.money = 100_000
+    g.skills[1] = master(5)
+    g.rainbow[0] = 1 << 5
+    run(mut g, 3.0)
+    assert g.cup_left == 0.0
+    g.tour = Tour { count: 1, points: 12 }
+    assert g.buy_tour(5) && g.tour_left() == 10 && g.buy_tour(5) && g.buy_tour(5) && !g.buy_tour(5) && g.tour_left() == 0
+    g.tour.resting = true
+    run(mut g, 3.0)
+    assert g.cup_left == 0.0
+    let .Some(b) = Game.load(3, g.save()) else { assert false; return }
+    assert b.tour == g.tour && b.save() == g.save()
+    g.tour = Tour { count: 1, caddie: 1 }
+    run(mut g, 1.5)
+    assert g.is_playing(1)
+    // Poor odds or too little money keep everyone at home.
+    g.cup_left = 0.0
+    g.cups = 7
+    g.seasons = 3
+    g.money = 100_000_000_000
+    run(mut g, 3.0)
+    assert g.cup_left == 0.0
+    g.cups = 0
+    g.seasons = 0
+    g.money = 3_000
+    run(mut g, 1.2)
+    assert g.cup_left == 0.0
+}
+
+test "the caddie prestiges golfers into the skill that the player chose" {
+    let g = Game.new(2)
+    g.tour = Tour { count: 1, caddie: 2 }
+    g.seasons = 9
+    for i in 0..2u64 { g.skills[i] = master(5 + i) }
+    g.skills[0].plan = 3
+    g.skills[1].plan = 5
+    run(mut g, 2.5)
+    assert g.skills[0].prestige == 1 && g.skills[0].raised[2] == 1 && g.skills[0].plan == 3
+    assert g.skills[1].prestige == 0
+    let .Some(b) = Game.load(3, g.save()) else { assert false; return }
+    assert b.skills[0] == g.skills[0] && b.skills[1] == g.skills[1]
+    // Left alone, the caddie spreads the prestiges over the skills.
+    g.skills[1].plan = 0
+    for i in 0..4u64 { g.skills[1].xp = xp_for(30); run(mut g, 1.2) }
+    assert g.skills[1].prestige == 4 && g.skills[1].raised[0] == 1 && g.skills[1].raised[3] == 1
+}
+
+test "the caddie scouts better golfers, but keeps stars and the player's own find" {
+    let g = Game.new(2)
+    g.tour = Tour { count: 1, caddie: 3, resting: true }
+    g.seasons = 9
+    g.skills[0].tier = 0
+    let kept = g.skills[0].who
+    assert g.star(0)
+    g.skills[1] = Skill { who: 9, tier: 0, born: [1; 4] }
+    g.money = 1_000_000
+    assert g.scout()
+    let found = g.guest
+    g.tour.resting = false
+    run(mut g, 5.0)
+    assert g.guest == found && g.skills[1].who == 9
+    run(mut g, 90.0)
+    assert g.guest is .None && g.skills[1].standing() > 100 && g.skills[0].who == kept
+    assert g.scout_cost() > g.money / 50
 }
 
 test "the pro tour trades trophies and perks for lasting points" {
@@ -1071,6 +1178,7 @@ test "goals count golfers at their last level, shinies and prestiges for good" {
     g.trophies = 40
     while g.shinies == 0 {
         g.scouted = 0
+        g.album = [0; 12]
         g.money = 1_000
         assert g.scout()
     }
@@ -1083,7 +1191,7 @@ test "goals count golfers at their last level, shinies and prestiges for good" {
     let .Some(b) = Game.load(3, s) else { assert false; return }
     assert b.maxed == 1 && b.shinies == 1 && b.prestiges == 1 && b.goals == g.goals
     // An older save counts the golfers that it holds.
-    for i in 0..13u64 { let _ = s.pop() ?? 0.0 }
+    while s.len() > 272 { let _ = s.pop() ?? 0.0 }
     let .Some(c) = Game.load(3, s) else { assert false; return }
     assert c.maxed == 1 && c.shinies == 1 && c.prestiges == 1
     g.earned = 25_000
@@ -1115,7 +1223,7 @@ test "golfers from the longer list of people keep their new names, and nobody is
     g.album[3] = (1 << 24) - 1
     // That version did not say which list it used.
     let s = g.save()
-    for i in 0..10u64 { let _ = s.pop() ?? 0.0 }
+    while s.len() > 275 { let _ = s.pop() ?? 0.0 }
     let .Some(b) = Game.load(3, s) else { assert false; return }
     assert b.skills[0].who == 0 && b.skills[3].who == 21 && b.skills[4].who == 11
     for i in 0..MOST_GOLFERS {
@@ -1156,7 +1264,7 @@ test "older saves keep the stats that a prestige gave" {
     let s = g.save()
     let .Some(b) = Game.load(3, s) else { assert false; return }
     assert b.skills[0].born == [5u8, 9, 4, 6]
-    s[s.len() - 10] = 1.0
+    s[275] = 1.0
     let .Some(c) = Game.load(3, s) else { assert false; return }
     assert c.skills[0].born == [7u8, 10, 6, 8] && c.skills[0].prestige == 2
     // Only once.
@@ -1177,4 +1285,153 @@ test "the fame perk can be bought again and again, for more each time" {
     g.trophies = 300
     let points = g.tour_ready()
     assert g.buy_perk(.Fame) && g.tour_ready() == points && points > 0
+}
+
+test "the album remembers who was shiny" {
+    let g = Game.new(2)
+    g.extra_golfers = 1
+    let last = PEOPLE - 1
+    g.skills[0] = Skill { who: last, tier: LEGENDARY, born: [10; 4] }
+    g.skills[1] = Skill { who: 5, tier: LEGENDARY, born: [10, 10, 10, 9], xp: xp_for(30) }
+    let old = g.save()
+    while old.len() > 288 { let _ = old.pop() ?? 0.0 }
+    // The ones who are here count in a save from before.
+    let .Some(b) = Game.load(3, old) else { assert false; return }
+    assert b.was_shiny(last) && !b.was_shiny(5)
+    let n = b.album_size()
+    let tiers = b.met_in_tiers()
+    assert n == tiers + 1
+    // Training or a prestige can make someone shiny too, and it stays when they lose it or leave.
+    assert b.train(1, 3) && b.was_shiny(5) && b.album_size() == n + 1
+    b.skills[1] = Skill { who: 6, tier: 0 }
+    b.earned = 25_000
+    assert b.restart() && b.was_shiny(5) && b.was_shiny(last) && !b.was_shiny(6)
+    let .Some(c) = Game.load(4, b.save()) else { assert false; return }
+    assert c.was_shiny(5) && c.save() == b.save()
+}
+
+test "the collection goals count people, rarities and shinies" {
+    let g = Game.new(2)
+    for who in 0..PEOPLE { g.album[(who % 4) + who / ALBUM_BITS * 4] = g.album[(who % 4) + who / ALBUM_BITS * 4] | (1 << (who % ALBUM_BITS)) }
+    run(mut g, 0.2)
+    assert g.people_met() == PEOPLE && g.goal_done(40) && !g.goal_done(35) && !g.goal_done(24)
+    g.rainbow[0] = 31
+    run(mut g, 0.2)
+    assert g.goal_done(24) && g.goal_done(25) && g.goal_done(41) && !g.goal_done(26)
+    g.rainbow[0] = (1 << ALBUM_BITS) - 1
+    run(mut g, 0.2)
+    assert g.goal_done(26) && g.goal_done(42) && g.goal_done(43) && !g.goal_done(44)
+    g.rainbow[1] = (1 << (PEOPLE - ALBUM_BITS)) - 1
+    run(mut g, 0.2)
+    assert g.goal_done(44) && !g.goal_done(35)
+    let .Some(b) = Game.load(3, g.save()) else { assert false; return }
+    assert b.goals == g.goals && b.shiny_met() == PEOPLE
+}
+
+test "scouting costs more as the collection grows, but climbs gently" {
+    let g = Game.new(2)
+    assert g.scout_cost() == 100
+    g.scouted = 10
+    assert g.scout_cost() == 200
+    g.scouted = 0
+    let last: u64 = 0
+    for t in 0..4u64 { for who in 0..PEOPLE {
+        g.album[t + who / ALBUM_BITS * 4] = g.album[t + who / ALBUM_BITS * 4] | (1 << (who % ALBUM_BITS))
+        assert g.scout_cost() >= last && (last == 0 || g.scout_cost() <= last * 3 / 2)
+        last = g.scout_cost()
+    } }
+    assert last > 2_000_000 && last < 3_000_000
+    g.scouted = 150
+    let .Some(b) = Game.load(3, g.save()) else { assert false; return }
+    assert b.scouted == 150 && b.scout_cost() == g.scout_cost()
+}
+
+test "every golfer has a career that lasts through restarts and saves" {
+    let g = Game.new(2)
+    g.trophies = 1
+    g.money = 1_000_000_000
+    g.cups = 7
+    g.tour.levels[2] = 9
+    g.skills[0] = master(5)
+    assert g.star(0)
+    while g.cups == 7 { assert g.enter_cup(0); run(mut g, 20.5) }
+    run(mut g, 60.0)
+    let c = g.careers[5]
+    assert c.titles == 1 && c.cups == 1 && c.played >= 1 && c.hits > 5 && c.best_level == 30 && c.restarts == 0
+    assert g.careers[g.skills[1].who].hits > 5 && g.careers[g.skills[1].who].played == 0
+    assert g.prestige(0, 1) && g.careers[5].prestiges == 1
+    g.earned = 25_000
+    assert g.restart() && g.careers[5].restarts == 1 && g.careers[5].hits == c.hits && g.careers[5].best_level == 30
+    // Counts that are too big for a save stop at the most that fits.
+    g.careers[PEOPLE - 1] = Career { hits: 4_000_000_000, aces: 1_000_000, played: 9_999, cups: 77, titles: 900, prestiges: 3, restarts: 5_000, best_level: 30 }
+    let .Some(b) = Game.load(3, g.save()) else { assert false; return }
+    assert b.careers[5] == g.careers[5] && b.save() == g.save()
+    assert b.careers[PEOPLE - 1] == Career { hits: 1_073_741_823, aces: 131_071, played: 4_095, cups: 77, titles: 63, prestiges: 3, restarts: 4_095, best_level: 30 }
+}
+
+test "careers begin with what the golfers of an older save show" {
+    let g = Game.new(2)
+    g.skills[0] = master(5)
+    g.skills[0].prestige = 2
+    g.skills[0].raised[1] = 2
+    let s = g.save()
+    while s.len() > 291 { let _ = s.pop() ?? 0.0 }
+    let .Some(b) = Game.load(3, s) else { assert false; return }
+    assert b.careers[5] == Career { best_level: 30, prestiges: 2 }
+}
+
+test "every rarity and the shiny one make a full set, which pays like a goal" {
+    let g = Game.new(2)
+    let at = PEOPLE - 1
+    let bit: u64 = 1 << (at % ALBUM_BITS)
+    for t in 0..4u64 { assert g.full_sets() == 0; g.album[4 + t] = bit }
+    let before = g.value(10_000)
+    assert before == 10_400 && !g.has_full_set(at)
+    g.rainbow[1] = bit
+    assert g.has_full_set(at) && !g.has_full_set(0) && g.full_sets() == 1
+    assert g.value(10_000) == 10_000 * (100 + 5 + GOAL_BONUS) / 100
+    let .Some(b) = Game.load(3, g.save()) else { assert false; return }
+    assert b.full_sets() == 1
+}
+
+test "goals for teams and for what one golfer can do" {
+    let g = Game.new(2)
+    g.trophies = 1
+    g.extra_golfers = 3
+    for i in 0..5u64 { g.skills[i].tier = LEGENDARY; g.stars[i] = g.skills[i].who + 1 }
+    g.skills[4].tier = 0
+    run(mut g, 0.1)
+    assert !g.goal_done(45) && !g.goal_done(46) && g.goal_done(47) && !g.goal_done(52)
+    g.skills[4].tier = LEGENDARY
+    g.careers[3] = Career { restarts: 24, hits: 9_990, titles: 2, prestiges: 4 }
+    g.careers[4] = Career { restarts: 25 }
+    run(mut g, 0.1)
+    assert g.goal_done(45) && g.goal_done(48) && !g.goal_done(49) && !g.goal_done(50) && !g.goal_done(51)
+    g.careers[3] = Career { hits: 10_000, titles: 3, prestiges: 5 }
+    run(mut g, 0.1)
+    assert g.goal_done(49) && g.goal_done(50) && g.goal_done(51)
+    // Only a win by a common golfer makes an underdog.
+    g.money = 1_000_000
+    g.tour.levels[2] = 9
+    while g.cups == 0 { assert g.enter_cup(0); run(mut g, 20.5) }
+    assert !g.goal_done(52)
+    g.skills[4].tier = 0
+    let won = g.cups
+    while g.cups == won { assert g.enter_cup(4); run(mut g, 20.5) }
+    assert g.goal_done(52)
+    g.goals = (1 << GOALS) - 1
+    let .Some(b) = Game.load(3, g.save()) else { assert false; return }
+    assert b.goals == g.goals && b.goals_done() == GOALS
+}
+
+test "a full tower is a goal" {
+    let g = Game.new(2)
+    g.extra_golfers = MOST_GOLFERS - 2
+    g.open = TOWER
+    g.area = TOWER - 1
+    run(mut g, 0.1)
+    assert !g.goal_done(46)
+    g.area = TOWER
+    run(mut g, 0.1)
+    assert g.goal_done(46)
 }

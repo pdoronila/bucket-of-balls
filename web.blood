@@ -54,6 +54,8 @@ pub fn g_step(h: u64, dt: f32, ix: f32, iy: f32) -> u32 {
     if e.renewed { r += 16384 }
     if e.levels > 0 { r += 32768 }
     if e.sunk > 0 { r += 65536 }
+    if e.caddie == 1 { r += 131072 }
+    if e.caddie == 2 { r += 262144 }
     r
 }
 
@@ -86,7 +88,7 @@ pub fn g_buy(h: u64, i: u32) -> u32 {
 /// lesson, upgrades used, upgrade limit, the money back if they leave
 /// the chance in percent of winning the next cup, level, last level, XP since that level, XP that the
 /// next one takes (0 at the last), and the level that opens the next place for an upgrade (0 when a place is free or none is left),
-/// the 4 stats (100 more when a point can go there, and 1000 for each time that a prestige raised it), points to spend, prestige, whether every stat is
+/// the 4 stats (100 more when a point can go there, and 1000 for each time that a prestige raised it), points to spend, prestige (and 10 times the caddie's plan), whether every stat is
 /// 10 or more, and whether they can prestige now.
 @export("g_golfers")
 pub fn g_golfers(h: u64, mut out: [f64]) {
@@ -126,7 +128,7 @@ priv fn describe(mut v: Vec<f64>, g: Game, here: bool, x: f32, one: Skill) {
     v.push(if one.can_learn() || one.used.to_u64() >= limit_of(one.tier) { 0.0 } else { slot_level(one.used.to_u64()).to_f64() })
     for i in 0..STATS { v.push(one.stat(i).to_f64() + if one.can_train(i) { 100.0 } else { 0.0 } + 1000.0 * one.raised[i].to_f64()) }
     v.push(one.points().to_f64())
-    v.push(one.prestige.to_f64())
+    v.push(one.prestige.to_f64() + 10.0 * one.plan.to_f64())
     v.push(if one.perfect() { 1.0 } else { 0.0 })
     v.push(if one.can_prestige() { 1.0 } else { 0.0 })
 }
@@ -229,6 +231,38 @@ pub fn g_buy_tour(h: u64, i: u32) -> u32 {
 }
 
 /// Send the agent on a break, or back to work.
+/// A person's career: balls hit, holes in one, cups played and won, world titles, prestiges, restarts they
+/// came along for, and their best level.
+@export("g_career")
+pub fn g_career(h: u64, who: u32, mut out: [f64]) {
+    let g = std.hot.box_take<Game>(h)
+    let c = g.careers[std.num.min(who.to_u64(), PEOPLE - 1)]
+    std.hot.box_put<Game>(h, move g)
+    let v: [u32; 8] = [c.hits, c.aces, c.played, c.cups, c.titles, c.prestiges, c.restarts, c.best_level]
+    for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i].to_f64() }
+}
+/// The shapes of one golfer, for their card.
+@export("g_portrait")
+pub fn g_portrait(who: u32, club: u32, tier: u32, shiny: u32, mut out: [f32]) -> u32 {
+    let v = range.draw.portrait(who.to_u64(), club.to_u64(), tier.to_u64(), shiny == 1)
+    let n = std.num.min(v.len(), out.len())
+    for i in 0..n { out[i] = v[i] }
+    n.to_u32()
+}
+@export("g_caddie")
+pub fn g_caddie(h: u64) {
+    let g = std.hot.box_take<Game>(h)
+    g.tour.resting = !g.tour.resting
+    std.hot.box_put<Game>(h, move g)
+}
+/// Change what the caddie does with a golfer's next prestige.
+@export("g_plan")
+pub fn g_plan(h: u64, golfer: u32) {
+    let g = std.hot.box_take<Game>(h)
+    let i = golfer.to_u64()
+    if i < g.golfer_count() { g.skills[i].plan = ((g.skills[i].plan.to_u64() + 1) % 6).to_u8() }
+    std.hot.box_put<Game>(h, move g)
+}
 @export("g_agent")
 pub fn g_agent(h: u64) {
     let g = std.hot.box_take<Game>(h)
@@ -273,12 +307,13 @@ pub fn g_away(h: u64, seconds: f32) -> f64 {
 
 /// What the player has done in all, for the records in the settings: balls collected, the most sold in one
 /// trip, golden balls, holes in one, golfers met and how many there are to meet, golfers who reached their
-/// last level, shiny ones, prestiges, cups won and how many there are, tours, trophies, goals done and all goals.
+/// last level, shiny ones, prestiges, cups won, seasons finished, tours, trophies, goals done,
+/// all goals, and how many percent more the cups and seasons make sales pay.
 @export("g_records")
 pub fn g_records(h: u64, mut out: [f64]) {
     let g = std.hot.box_take<Game>(h)
-    let v: [u64; 15] = [g.collected, g.best_load, g.gold_found, g.aces, g.album_size(), 4 * PEOPLE, g.maxed, g.shinies,
-        g.prestiges, g.cups, CUPS, g.tour.count, g.trophies, g.goals_done(), GOALS]
+    let v: [u64; 16] = [g.collected, g.best_load, g.gold_found, g.aces, g.album_size(), 5 * PEOPLE, g.maxed, g.shinies,
+        g.prestiges, g.cups_won(), g.seasons, g.tour.count, g.trophies, g.goals_done(), GOALS, g.cup_bonus()]
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i].to_f64() }
 }
@@ -415,7 +450,7 @@ pub fn g_info(h: u64, mut out: [f64]) {
     v.push(g.cups.to_f64())
     v.push(g.cup_left.to_f64())
     v.push(g.skills[g.cup_golfer].who.to_f64())
-    v.push(cup_fee(g.cups).to_f64())
+    v.push(g.entry_fee().to_f64())
     v.push(g.tour.count.to_f64())
     v.push(g.tour_left().to_f64())
     v.push(g.tour_ready().to_f64())
@@ -438,6 +473,17 @@ pub fn g_info(h: u64, mut out: [f64]) {
     v.push(match g.cost(.Funnels) { .Some(c) => c.to_f64(), .None => -1.0 })
     v.push(if g.fame() < g.trophies_for(.Funnels) { 1.0 } else { 0.0 })
     for i in 4..12u64 { v.push(g.album[i].to_f64()) }
+    // From 127: seasons finished, the caddie's level, last level and next price, whether they rest, and
+    // whom they last did something for, what cups add to sales, and from 134 who has been shiny.
+    v.push(g.seasons.to_f64())
+    let caddie = g.tour.level(5)
+    v.push(caddie.to_f64())
+    v.push(tour_max(5).to_f64())
+    v.push(if caddie < tour_max(5) { tour_cost(5, caddie).to_f64() } else { -1.0 })
+    v.push(if g.tour.resting { 1.0 } else { 0.0 })
+    v.push(g.caddie_who.to_f64())
+    v.push(g.cup_bonus().to_f64())
+    for n in g.rainbow { v.push(n.to_f64()) }
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
 }
@@ -590,6 +636,10 @@ pub fn root(flag: u32) -> u32 {
         g_pass(h)
         let _ = g_club(h, 0, 1) + g_teach(h, 0) + g_scout(h) + g_swap(h, 0) + g_employ(h, 0) + g_zone(h, 0, 0) + g_star(h, 0) + g_enter(h, 0) + g_tour(h) + g_buy_tour(h, 0) + g_train(h, 0, 0) + g_prestige(h, 0, 0)
         g_agent(h)
+        g_caddie(h)
+        g_plan(h, 0)
+        g_career(h, 0, mut save)
+        let _ = g_portrait(0, 0, 0, 0, mut buf)
         let _ = g_buy_perk(h, 0)
         let _ = g_away(h, 0.0)
         if g_px(h) + g_py(h) < 0.0 { return 0 }
