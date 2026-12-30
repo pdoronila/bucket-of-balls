@@ -166,7 +166,7 @@ pub struct Game {
     /// Favorites, who stay through a restart: `who` plus 1, or 0 for an empty place.
     pub stars: [u64; 5]
     /// Everyone ever scouted or hired: for each tier, one bit per person.
-    pub album: [u64; 4]
+    pub album: [u64; 12]
     /// A wallet lying on the grass, seconds until the next one, and whether one was just picked up.
     pub wallet: Option<Ball>
     pub lost: f32
@@ -242,7 +242,7 @@ pub fn Game.new(seed: u64) -> Game {
     let g = Game {
         px: WORLD_W / 2.0, py: TEE_Y - 50.0, facing: 1.0, stride: 0.0, moving: false,
         going: false, gx: 0.0, gy: 0.0, balls: [], shots: [], rolls: [], funnels: 0, golfers: [], notes: [], puffs: [], helpers: [],
-        held: 0, held_worth: 0, money: 0, collected: 0, tool: 0, shoes: 0, washer: 0, extra_golfers: 0, skills: [Skill {}; 15], guest: .None, scouted: 0, stars: [0; 5], album: [0, 0, 0, 0],
+        held: 0, held_worth: 0, money: 0, collected: 0, tool: 0, shoes: 0, washer: 0, extra_golfers: 0, skills: [Skill {}; 15], guest: .None, scouted: 0, stars: [0; 5], album: [0; 12],
         wallet: .None, lost: 45.0, found: false, favor: Favor {}, quiet: 100.0, cups: 0, cup_left: 0.0, cup_golfer: 0, tour: Tour {}, new_levels: 0,
         help: 0, training: 0, area: 0, open: 0, trophies: 0, earned: 0,
         goals: 0, maxed: 0, shinies: 0, prestiges: 0, gold_found: 0, best_load: 0, aces: 0, perks: [0; 11], staff: [0; 2], robots: 0, carts: 0, software: 0, zones: [2, 1, 0, 2, 1, 0], idle: 0.0, auto: false, think: 0.0, office: 0.0, rush: 0.0, calm: 150.0,
@@ -1026,8 +1026,10 @@ pub fn Game.buy(mut g: Game, u: Upgrade) -> bool {
 pub const MOST_GOLFERS: u64 = 15
 pub const LEGENDARY: u64 = 3
 /// How many different golfers there are to meet.
-/// The album saves a bit for each in one number, which holds 53 exactly: more need another number.
-pub const PEOPLE: u64 = 53
+pub const PEOPLE: u64 = 69
+/// The album keeps a bit for each person, in numbers of 53 bits: the most that a save holds exactly. It has
+/// 4 numbers, one for each tier, for the first 53 people, then 4 more for the next, up to 159 people.
+pub const ALBUM_BITS: u64 = 53
 /// Saves say how new they are. Before step 1 there were 23 people, and for a short while 45. Before step 2
 /// a prestige made every stat one better, and now it raises one stat and its limit.
 pub const SAVE_STEP: u64 = 2
@@ -1260,9 +1262,13 @@ priv fn Game.bring_back(mut g: Game, kept: Vec<Skill>) {
     if kept.len() > 2 { g.extra_golfers = std.num.max(g.extra_golfers, kept.len() - 2) }
 }
 
-pub fn Game.has_met(g: Game, who: u64, tier: u64) -> bool { (g.album[tier] >> who) & 1 == 1 }
+pub fn Game.has_met(g: Game, who: u64, tier: u64) -> bool { (g.album[tier + who / ALBUM_BITS * 4] >> (who % ALBUM_BITS)) & 1 == 1 }
+priv fn Game.add_met(mut g: Game, who: u64, tier: u64) {
+    let at = tier + who / ALBUM_BITS * 4
+    g.album[at] = g.album[at] | (1 << (who % ALBUM_BITS))
+}
 priv fn Game.remember(mut g: Game, one: Skill) { 
-    g.album[one.tier] = g.album[one.tier] | (1 << one.who)
+    g.add_met(one.who, one.tier)
     if one.perfect() { g.shinies += 1 }
 }
 /// Each different golfer in the album adds 1 percent to every sale. The same person in another tier counts again.
@@ -1900,7 +1906,7 @@ pub fn Game.save(g: Game) -> Vec<f64> {
     for one in g.zones { v.push(one.to_f64()) }
     v.push(g.carts.to_f64())
     for i in 0..2u64 { v.push(g.stars[i].to_f64()) }
-    for one in g.album { v.push(one.to_f64()) }
+    for i in 0..4u64 { v.push(g.album[i].to_f64()) }
     v.push(g.cups.to_f64())
     v.push(g.tour.count.to_f64())
     v.push(g.tour.points.to_f64())
@@ -1919,6 +1925,7 @@ pub fn Game.save(g: Game) -> Vec<f64> {
     v.push(g.prestiges.to_f64())
     v.push(SAVE_STEP.to_f64())
     v.push(g.perks[10].to_f64())
+    for i in 4..12u64 { v.push(g.album[i].to_f64()) }
     v
 }
 
@@ -2015,9 +2022,9 @@ priv fn whole(xs: [f64], i: u64, hi: u64) -> u64 {
 priv fn place_of(who: u64) -> u64 {
     if who < FIRST_PEOPLE { who } else if who == FIRST_PEOPLE || who >= PAST_PEOPLE { 0 } else if who < 34 { who - 24 } else { who - 23 }
 }
-priv fn free_place(taken: u64, old: u64) -> u64 {
+priv fn free_place(taken: [bool; 159], old: u64) -> u64 {
     let who = place_of(old)
-    while (taken >> who) & 1 == 1 { who = (who + 1) % PEOPLE }
+    while taken[who] { who = (who + 1) % PEOPLE }
     who
 }
 /// Move golfers, stars and the album from an older list of people to today's, with nobody there twice.
@@ -2026,20 +2033,20 @@ priv fn Game.settle_names(mut g: Game) {
     for one in g.skills { before.push(one.who) }
     // The hired golfers choose first, then the one who waits, then those nobody has met.
     let hired = 2 + g.extra_golfers
-    let taken: u64 = 0
+    let taken: [bool; 159] = [false; 159]
     for i in 0..hired {
         g.skills[i].who = free_place(taken, before[i])
-        taken = taken | (1 << g.skills[i].who)
+        taken[g.skills[i].who] = true
     }
     if g.guest is .Some(one) {
         let new = one
         new.who = free_place(taken, one.who)
-        taken = taken | (1 << new.who)
+        taken[new.who] = true
         g.guest = .Some(new)
     }
     for i in hired..MOST_GOLFERS {
         g.skills[i].who = free_place(taken, before[i])
-        taken = taken | (1 << g.skills[i].who)
+        taken[g.skills[i].who] = true
     }
     for s in 0..MOST_STARS {
         if g.stars[s] == 0 { continue }
@@ -2057,11 +2064,11 @@ priv fn Game.settle_names(mut g: Game) {
             // Two people who became one still count as two, while there is someone left to meet.
             if who == FIRST_PEOPLE || met & bit != 0 { extra += 1 } else { met = met | bit }
         }
-        for who in 0..PEOPLE { if extra > 0 && (met >> who) & 1 == 0 { met = met | (1 << who); extra -= 1 } }
+        for who in 0..ALBUM_BITS { if extra > 0 && (met >> who) & 1 == 0 { met = met | (1 << who); extra -= 1 } }
         g.album[t] = met
     }
     // Whoever is hired has been met, under the name they have now.
-    for i in 0..2 + g.extra_golfers { if before[i] != g.skills[i].who { g.album[g.skills[i].tier] = g.album[g.skills[i].tier] | (1 << g.skills[i].who) } }
+    for i in 0..2 + g.extra_golfers { if before[i] != g.skills[i].who { g.add_met(g.skills[i].who, g.skills[i].tier) } }
 }
 pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
     if xs.len() < 10 || !(xs[0] == 1.0 || xs[0] == 2.0 || xs[0] == 3.0 || xs[0] == 4.0 || xs[0] == 5.0 || xs[0] == SAVE_VERSION) { return .None }
@@ -2128,7 +2135,7 @@ pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
     g.tour.paused = whole(xs, at + 7, 1) == 1
     for i in 0..MOST_STARS { g.stars[i] = whole(xs, STAFF_AT + if i < 2 { 12 + i } else { 42 + i }, PEOPLE) }
     if xs.len() > STAFF_AT + 14 {
-        for t in 0..4u64 { g.album[t] = whole(xs, STAFF_AT + 14 + t, (1 << PEOPLE) - 1) }
+        for i in 0..12u64 { g.album[i] = whole(xs, if i < 4 { STAFF_AT + 14 + i } else { STAFF_AT + 53 + (MOST_GOLFERS + 1) * 3 + i - 4 }, (1 << ALBUM_BITS) - 1) }
     } else {
         // The album came later: begin with the golfers who were hired by then.
         for i in 2..2 + g.extra_golfers { g.remember(g.skills[i]) }

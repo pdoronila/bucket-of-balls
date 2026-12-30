@@ -17,11 +17,11 @@ canvas:focus{outline:none}
 .bar{height:8px;width:112px;border-radius:4px;background:#d8c9a6;margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#ff5a3c}
 button{font:inherit;color:inherit;cursor:pointer;min-height:44px}
 button:focus-visible{outline:4px solid #2f6fed;outline-offset:2px}
-.tools button{padding:0 12px;background:#fff8e7;border:4px solid #1d3a2a;border-radius:12px}
+
 #tip{position:absolute;top:140px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);margin:0;background:#1d3a2a;color:#fff8e7;border-radius:12px;padding:8px 16px;text-align:center;pointer-events:none}
 aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:column;gap:10px;overflow:auto}
 #shop,#areas,#prize,#perks,#tourUps,#golfers,#team{display:grid;gap:10px}[hidden]{display:none!important}
-.title{display:flex;align-items:center;justify-content:center;gap:2px;color:#ffc928;line-height:1}.title h1,.title h2{margin:0;font-size:28px;line-height:1}
+.title{display:flex;align-items:center;justify-content:center;gap:2px;color:#ffc928;line-height:1}.title h1{margin:0;font-size:28px;line-height:1}
 #tabs{display:grid;grid-template-columns:repeat(5,auto);gap:4px}
 #tabs button{position:relative;border:0;border-radius:10px;background:#31533f;color:#fff8e7;padding:0 4px;font-size:14px}
 #tabs [aria-selected=true]{background:#fff8e7;color:#1d3a2a}
@@ -29,11 +29,16 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 #goals p{margin:0 0 8px}#goals #albumSum{margin-top:14px}#album{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#album div{background:#31533f;border-radius:9px;padding:5px 8px;font-size:14px}#album span{display:flex;gap:4px;margin-top:3px}#album i{width:13px;height:13px;border-radius:50%;border:2px solid #6f9079}#goalList{display:grid;gap:7px}
 .goal{background:#31533f;border-radius:10px;padding:7px 11px;font-size:15px}.goal span{float:right;margin-left:8px;color:#cfdccf}.goal .bar{width:100%;background:#1d3a2a;clear:both}.goal .bar i{background:#ffc928}
 .goal.done{order:1;background:#ffc928;color:#1d3a2a}.goal.done span{color:#1d3a2a}.goal.done .bar{display:none}
-.news{display:grid;place-items:center;width:44px;height:44px;flex:none;margin:-6px 0;padding:0;border:0;background:none;color:#fff8e7}.news svg{width:22px;height:22px}.news:hover{color:#ffc928}.title.inside{display:none}
-#news{width:min(460px,calc(100% - 24px));max-height:min(640px,calc(100% - 32px));padding:0;border:4px solid #1d3a2a;border-radius:16px;background:#fff8e7;color:#1d3a2a}
-#news[open]{display:flex;flex-direction:column}#news::backdrop{background:#1d3a2ab3}
-#news h1{font-size:28px;padding:16px 18px 8px}#news button{margin:10px 18px 16px;border:0;border-radius:12px;background:#ffc928;flex:none}
-#newsList{overflow-y:auto;overscroll-behavior:contain;padding:0 18px;min-height:0}#newsList h2{font-size:18px;margin:12px 0 4px}#newsList ul{margin:0;padding-left:20px}#newsList li{margin:4px 0}
+.gear{display:grid;place-items:center;width:44px;height:44px;flex:none;margin:-6px 0;padding:0;border:0;background:none;color:#fff8e7}.gear svg{width:24px;height:24px}.gear:hover{color:#ffc928}
+.sheet{width:min(460px,calc(100% - 24px));max-height:min(700px,calc(100% - 32px));padding:0;border:4px solid #1d3a2a;border-radius:16px;background:#fff8e7;color:#1d3a2a}
+.sheet[open]{display:flex;flex-direction:column}.sheet::backdrop{background:#1d3a2ab3}
+.sheet h1{font-size:28px;padding:16px 18px 8px}.sheet button{border:0;border-radius:12px;background:#ffc928;padding:8px 14px}.sheet>button{margin:10px 18px 16px;flex:none}
+.body{overflow-y:auto;overscroll-behavior:contain;padding:0 18px;min-height:0;flex:1}.body h2{font-size:22px;margin:18px 0 6px}.body h2:first-child{margin-top:0}
+#move{display:grid;gap:8px}#move p{margin:0}#move textarea{width:100%;height:76px;resize:none;border:2px solid #1d3a2a;border-radius:10px;background:#fff;color:#1d3a2a;padding:8px;font:16px/1.3 ui-monospace,Menlo,monospace;-webkit-user-select:text;user-select:text}
+#settings #undo{background:#efe4c8}#settings #take{background:#7b46c9;color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}#settings .off,#settings #reset{background:#efe4c8}#settings #reset{width:100%}#settings #reset.sure{background:#ff5a3c;color:#1d3a2a}
+#records{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}#records div{background:#efe4c8;border-radius:10px;padding:6px 10px}#records dt{font-size:14px}#records dd{margin:0;font:400 20px/1.2 "Lilita One",Nunito,sans-serif}
+#newsList h3{font-size:17px;margin:12px 0 4px}#newsList ul{margin:0;padding-left:20px}#newsList li{margin:4px 0}
 #back{position:absolute;inset:0;margin:auto;width:min(300px,calc(100% - 32px));height:max-content;background:#fff8e7;border:4px solid #1d3a2a;border-radius:16px;padding:18px;text-align:center}
 #back h1{font-size:28px}#back p{margin:6px 0}#back .big{margin-bottom:14px}#back button{width:100%;border:0;border-radius:12px;background:#ffc928}
 #scout{border:0;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:8px 12px}#scout[aria-disabled=true]{background:#31533f;color:#cfdccf;cursor:default}
@@ -62,7 +67,9 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 #tour{display:grid;gap:10px;border-top:3px solid #31533f;padding-top:10px}#tour h2{color:#ffc928;font-size:24px}#tour p{margin:0}
 #prize p{margin:0}#prize .big{color:#ffc928}#prize .bar{width:100%;background:#31533f}#prize .bar i{background:#ffc928}
 #toTour{border:0;border-radius:12px;background:#7b46c9;color:#fff;padding:10px 12px}#go,#onTour{border:0;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:10px 12px}#go[aria-disabled=true],#onTour[aria-disabled=true]{background:#31533f;color:#cfdccf;cursor:default}
-.tools{position:absolute;top:12px;right:12px;display:flex;gap:8px}
+.version{min-height:0;height:28px;flex:none;margin-left:8px;padding:0 10px;border:0;border-radius:14px;background:#31533f;color:#fff8e7;font-size:14px;position:relative}.version::after{content:"";position:absolute;inset:-8px 0}.version:hover{color:#ffc928}.title .gear{margin-right:-8px}
+.stage{display:none}.version.stage{position:absolute;top:72px;right:12px;margin:0;width:48px;padding:0;background:#fff8e7;border:3px solid #1d3a2a;color:#1d3a2a}
+.gear.stage{position:absolute;top:12px;right:12px;margin:0;width:48px;height:48px;background:#fff8e7;border:4px solid #1d3a2a;border-radius:12px;color:#1d3a2a}
 .cards button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;text-align:left;background:#fff8e7;color:#1d3a2a;border:0;border-radius:12px;padding:10px 12px}
 .cards b{font-size:17px}#perks .cost,#tourUps .cost{font-size:16px}.cards small{font-size:14px;grid-column:1}
 .cards .cost{grid-area:1/2/3/3;font-size:20px;background:#d8c9a6;border-radius:9px;padding:7px 10px}
@@ -71,49 +78,55 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 .cards .on .cost{background:#1d3a2a;color:#fff8e7}
 .cards .done .cost{background:none;font-size:17px}
 .cards [aria-disabled=true]{cursor:default}
-#total{margin:0;font-size:15px}
 #agent{border:0;border-radius:12px;background:#fff8e7;color:#1d3a2a}
-#reset{margin-top:auto;background:none;border:2px solid #6f9079;border-radius:12px;color:#fff8e7;padding:0 14px}
 @media(max-width:799px){
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
  aside{padding:8px 12px 10px;gap:8px;overflow:visible}
- #total,aside>.title{display:none}.title.inside{display:flex;margin:0 0 8px}
+ aside>.title{display:none}.gear.stage{display:grid}.version.stage{display:block}
  .cards{grid-auto-flow:column;grid-auto-columns:158px;overflow-x:auto;padding:3px}
  #zones{grid-column:span 2}.cards button{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:start;padding:8px 10px;min-height:112px}.cards .cost{grid-area:auto;font-size:18px;padding:4px 8px;text-align:center;align-self:end}
  #team{grid-auto-flow:column;grid-auto-columns:262px;overflow-x:auto;padding:4px}.pro{padding:8px;gap:5px}.pro p{font-size:13px}#team:has(#guest:not([hidden])){grid-template-columns:340px}.out{grid-template-columns:repeat(3,1fr)}
  #golfers{gap:6px}#goalList{grid-auto-flow:column;grid-auto-columns:190px;overflow-x:auto}.goal{min-height:80px}
  #goals{max-height:48vh;overflow-y:auto}#prize{max-height:48vh;overflow-y:auto;grid-auto-rows:max-content}
- #prize{gap:6px;font-size:15px}#prize .big{font-size:24px}#reset{min-height:44px;margin:0}
+ #prize{gap:6px;font-size:15px}#prize .big{font-size:24px}
 }
-@media(max-width:520px){.tools{flex-direction:column}.tools button{font-size:14px}}
 </style></head><body>
 <main id="stage">
 <canvas id="c" tabindex="0" aria-label="Driving range. Walk with the arrow keys or WASD. Click balls near you to pick them up, then walk to the hut to sell them."></canvas>
 <div class="sign"><div class="big" id="money">$0</div><div>Carrying <span id="held">0 / 5</span></div><div class="bar"><i id="fill"></i></div><div id="load"></div></div>
-<div class="tools"><button id="music" type="button">Music on</button><button id="mute" type="button">Sound on</button></div>
+<button type="button" class="gear stage"></button><button type="button" class="version stage"></button>
 <p id="tip" role="status"></p>
 <div id="back" role="dialog" aria-labelledby="backT" hidden><h1 id="backT">Welcome back</h1><p id="backP"></p><div class="big" id="backN"></div><button type="button" id="backOk">Nice</button></div>
 </main>
 <aside>
-<div class="title"><h1>Bucket of Balls</h1><button type="button" class="news"></button></div>
+<div class="title"><h1>Bucket of Balls</h1><button type="button" class="version"></button><button type="button" class="gear"></button></div>
 <div id="tabs" role="tablist"><button type="button" role="tab" id="t0" aria-controls="shop">Shop</button><button type="button" role="tab" id="t4" aria-controls="golfers">Golfers</button><button type="button" role="tab" id="t1" aria-controls="areas">Areas</button><button type="button" role="tab" id="t3" aria-controls="goals">Goals</button><button type="button" role="tab" id="t2" aria-controls="prize">Trophies</button></div>
 <div id="shop" class="cards" role="tabpanel" aria-labelledby="t0"></div>
 <div id="golfers" role="tabpanel" aria-labelledby="t4" hidden><button id="scout" type="button"></button><p id="scoutTip"></p><p id="cupTip"></p><div id="floors" role="group" aria-label="Floor"></div><div id="team"></div></div>
 <div id="areas" class="cards" role="tabpanel" aria-labelledby="t1" hidden></div>
-<div id="goals" role="tabpanel" aria-labelledby="t3" hidden><div class="title inside"><h2>Bucket of Balls</h2><button type="button" class="news"></button></div><p id="goalSum"></p><div id="goalList"></div><p id="cupSum"></p><div id="cupShelf"></div><p id="albumSum"></p><div id="album"></div></div>
+<div id="goals" role="tabpanel" aria-labelledby="t3" hidden><p id="goalSum"></p><div id="goalList"></div><p id="cupSum"></p><div id="cupShelf"></div><p id="albumSum"></p><div id="album"></div></div>
 <div id="prize" role="tabpanel" aria-labelledby="t2" hidden>
 <button id="toTour" type="button" hidden></button><div class="big" id="cups"></div><p id="bonus"></p><div class="bar"><i id="near"></i></div><p id="nearText"></p>
 <button id="go" type="button"></button><p id="scouts"></p><p id="left"></p><div id="perks" class="cards"></div><p id="rule"></p>
 <div id="tour"><h2>Pro tour</h2><p id="tourText"></p><button id="onTour" type="button"></button><p id="tourLeft"></p><div id="tourUps" class="cards"></div><button id="agent" type="button"></button></div>
-<button id="reset" type="button">Erase this save</button></div>
-<p id="total"></p></aside>
-<dialog id="news" aria-labelledby="newsT"><h1 id="newsT">What's new</h1><div id="newsList" tabindex="0"></div><button type="button" id="newsOk">Close</button></dialog>
+</div>
+</aside>
+<dialog id="settings" class="sheet" aria-labelledby="settingsT"><h1 id="settingsT">Settings</h1><div id="settingsBody" class="body" tabindex="0">
+<div class="two"><button id="music" type="button">Music on</button><button id="mute" type="button">Sound on</button></div>
+<h2>Your records</h2><dl id="records"></dl>
+<h2>Move your game</h2><div id="move"><p>Copy your save code here. On your other device, open Settings and paste it.</p>
+<button type="button" id="copy">Copy save code</button><textarea id="code" readonly hidden aria-label="Your save code"></textarea>
+<textarea id="paste" placeholder="Paste a save code here" aria-label="Paste a save code here" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<p id="moveText" role="status" hidden></p><button type="button" id="take" hidden>Replace the game on this device</button><button type="button" id="undo" hidden>Bring back the game from before</button></div>
+<h2>Start over</h2><button id="reset" type="button">Erase this game</button></div><button type="button" id="settingsOk">Close</button></dialog>
+<dialog id="news" class="sheet" aria-labelledby="newsT"><h1 id="newsT">What's new</h1><div id="newsList" class="body" tabindex="0"></div><button type="button" id="newsOk">Close</button></dialog>
 <script>
 {
 const WASM = "%%WASM%%";
 const SAVE = 'range-picker-save';
 // What changed, newest first. Every new version adds its own entry at the top.
 const VERSIONS = [
+  ['0.11', 'On the move', ['A settings page behind the gear, with music, sound and your records', 'Save codes that move your game to another device', 'The version next to the title opens this list', '16 more golfers to scout, 69 in all']],
   ['0.10', 'Past perfect', ['Each prestige lets you pick a skill, which gets 1 better and can go 1 past its max', 'A Big name perk you can buy again and again', 'The Trophies tab shows when a pro tour is ready', 'Ricky, Daanyaal, Chill and Garret join the golfers you can scout']],
   ['0.9', 'New faces', ['49 golfers with new names, listed from A to Z in the collection', '20 more goals, for trophies, top levels, shinies, prestige, cups and tours', 'The screen no longer zooms in when you tap fast on a phone', 'This list of what changed']],
   ['0.8', 'Golfers with character', ['The game is now called Bucket of Balls', 'Four stats for every golfer: pace, aim, power and luck', 'Legendary golfers can prestige', 'Shiny golfers with perfect stats and a rainbow border', 'Funnels that roll nearby balls into the hole']],
@@ -133,7 +146,9 @@ const CLUBS = ['9-iron', '5-iron', '3-wood', 'Driver'];
 const TIERS = [['Common', '#cfd8c4', '#1d3a2a'], ['Rare', '#2f6fed', '#fff'], ['Epic', '#7b46c9', '#fff'], ['Legendary', '#ffc928', '#1d3a2a']];
 const PEOPLE = ['Thor', 'Burt', 'Sara', 'Nema', 'Chester', 'Chatch', 'Glenn', 'Taylor', 'Vince', 'Jezmin', 'Lola', 'Tim', 'Zac', 'Phu', 'Jeff', 'Josh', 'Fred', 'Fiona', 'Chiq', 'Tre', 'Joe', 'Rory', 'Ryan',
   'Kyle', 'Mike', 'Lloyd', 'Cindy', 'Ian', 'Iain', 'Spencer', 'Vinnie', 'Micah', 'Chase', 'Metodi', 'Jarrod', 'Bruno', 'Maryam', 'Andy', 'Aimee', 'Rob', 'Amine', 'Adam', 'Kevin', 'Lari', 'Joan', 'Kristin', 'Jack', 'Nat', 'Marissa',
-  'Ricky', 'Daanyaal', 'Chill', 'Garret'];
+  'Ricky', 'Daanyaal', 'Chill', 'Garret',
+  'Cary', 'Parker', 'Thomas', 'Weez', 'Rambo', 'Steph(Hair)', 'Eric', 'Steph(Work)', 'Vanessa', 'Vicky', 'Mary',
+  'Bruce', 'Sabine', 'Scott', 'Erin', 'Angela'];
 // The collection lists everyone from A to Z. Saves go by the order above, so that one must stay.
 const BY_NAME = PEOPLE.map((_, w) => w).sort((a, b) => PEOPLE[a] < PEOPLE[b] ? -1 : 1);
 const SHOP = [
@@ -220,10 +235,10 @@ const boot = async () => {
     return { left: v[0], list: PERKS.map((_, i) => ({ level: v[1 + i * 3], max: v[2 + i * 3], cost: v[3 + i * 3] })) };
   };
   const info = () => {
-    e.g_info(h, ptr, 119); const v = f64(119);
+    e.g_info(h, ptr, 127); const v = f64(127);
     return { load: v[39], odds: [...v.slice(40, 44)], better: v[44], money: v[0], held: v[1], room: v[2], collected: v[3], price: v[4] / 100, washed: v[5] / 100, next: v[6], helper: v[7], trained: v[8],
       area: v[9], open: v[10], lease: [0, v[11], v[12], v[45], v[46]], needs: [0, 0, 0, v[49], v[50]], floors: v[51], staff: STAFF.map((_, i) => ({ is: v[52 + i * 2], cost: v[53 + i * 2], need: v[75 + i] })), cups: v[13], ready: v[14], earned: v[15], goal: v[16], percent: v[17], worth: [v[18], v[19], v[20], v[47], v[48]],
-      dare: { left: v[77], go: v[78], name: PEOPLE[v[79]] }, stars: [v[80], v[81], ...v.slice(109, 112)].filter(Boolean), places: v[82], album: [...v.slice(83, 87)], fame: v[108],
+      dare: { left: v[77], go: v[78], name: PEOPLE[v[79]] }, stars: [v[80], v[81], ...v.slice(109, 112)].filter(Boolean), places: v[82], album: [...v.slice(83, 87), ...v.slice(119, 127)], fame: v[108],
       cup: { won: v[87], left: v[88], name: PEOPLE[v[89]], who: v[89], fee: v[90] }, tour: { count: v[91], left: v[92], ready: v[93], need: v[94], paused: v[107], ups: TOUR.map((_, i) => { const a = i < 4 ? 95 + i * 3 : 112; return { level: v[a], max: v[a + 1], cost: v[a + 2] }; }) }, robot: v[62], robotNext: v[63], zones: [...v.slice(64, 70)],
       up: SHOP.map((_, i) => { const a = i < 6 ? 21 + i * 3 : i < 8 ? 38 + i * 3 : i < 9 ? 70 : 115; return { level: v[a], max: v[a + 1], cost: v[a + 2], need: i === 0 ? v[73] : i === 6 ? v[74] : i === 9 ? v[118] : 0 }; }) };
   };
@@ -358,8 +373,8 @@ const boot = async () => {
   let picking = -1;
   const stats = (el, g) => {
     el.style.setProperty('--tier', TIERS[g.tier][1]); el.style.setProperty('--ink', TIERS[g.tier][2]);
-    const t = el.children[0].children; t[0].style.background = hex(g.shirt); put(t[1], g.name); put(t[2], g.prestige ? 'Prestige ' + g.prestige : g.shiny ? 'Shiny' : TIERS[g.tier][0]); el.classList.toggle('shiny', g.shiny === 1);
-    [...el.querySelector('.stats').children].forEach((b, k) => { put(b.lastChild, g.stats[k] + (g.can[k] ? ' +' : '')); const pick = picking === g.who && el.id !== 'guest' && g.ready; if (pick) put(b.lastChild, 'max ' + (g.most[k] + 1)); else if (g.most[k] > 10) put(b.lastChild, g.stats[k] + '/' + g.most[k] + (g.can[k] ? ' +' : '')); b.className = pick ? 'pick' : g.can[k] && el.id !== 'guest' ? 'can' : g.stats[k] >= g.most[k] ? 'best' : ''; b.title = STATS[k][0] + ': ' + STATS[k][1]; });
+    const t = el.children[0].children; t[0].style.background = hex(g.shirt); put(t[1], g.name); t[1].style.fontSize = g.name.length > 9 ? '14px' : ''; put(t[2], g.prestige ? 'Prestige ' + g.prestige : g.shiny ? 'Shiny' : TIERS[g.tier][0]); el.classList.toggle('shiny', g.shiny === 1);
+    [...el.querySelector('.stats').children].forEach((b, k) => { put(b.lastChild, g.stats[k] + (g.can[k] ? ' +' : '')); const pick = picking === g.who && el.id !== 'guest' && g.ready; if (pick) put(b.lastChild, 'max ' + (g.most[k] + 1)); else if (g.most[k] > 10 && g.stats[k] < g.most[k]) put(b.lastChild, g.stats[k] + '/' + g.most[k] + (g.can[k] ? ' +' : '')); b.className = pick ? 'pick' : g.can[k] && el.id !== 'guest' ? 'can' : g.stats[k] >= g.most[k] ? 'best' : ''; b.title = STATS[k][0] + ': ' + STATS[k][1]; });
   };
   // What the next step in trophies brings to scouting.
   const unlock = s => !s.better ? '' : (s.better === 1 ? '1 trophy unlocks epics.' : s.better + (s.better === 5 ? ' trophies unlock legendaries.' : ' trophies bring better odds.'));
@@ -413,7 +428,7 @@ const boot = async () => {
       put($('goalSum'), won.length + ' of ' + q.list.length + ' done. Each one makes sales pay ' + q.percent + '% more, for good.');
       put($('cupSum'), 'Cups: ' + s.cup.won + ' of ' + CUPS.length + '. Each one makes sales pay 10% more, for good. ' + (s.fame ? 'Send golfers to play from their cards.' : 'Your first trophy lets golfers play in cups.'));
       CUPS.forEach((c, i) => { const d = $('cupShelf').children[i]; d.className = i < s.cup.won ? 'won' : ''; put(d, c); });
-      const met = (w, t) => Math.floor(s.album[t] / 2 ** w) % 2, all = PEOPLE.length * 4; let n = 0;
+      const met = (w, t) => Math.floor(s.album[t + Math.floor(w / 53) * 4] / 2 ** (w % 53)) % 2, all = PEOPLE.length * 4; let n = 0;
       BY_NAME.forEach((w, at) => TIERS.forEach((t, j) => { const d = $('album').children[at].lastChild.children[j], on = met(w, j); n += on; d.style.background = on ? t[1] : ''; d.style.borderColor = on ? t[1] : ''; }));
       put($('albumSum'), 'Golfer collection: ' + n + ' of ' + all + '. Each one you scout or hire makes sales pay 1% more, for good.');
       q.list.forEach((x, i) => {
@@ -422,7 +437,6 @@ const boot = async () => {
       });
     }
     put($('money'), cash(s.money)); put($('held'), s.held + ' / ' + s.room); put($('load'), s.held ? 'Worth ' + cash(s.load) : ''); $('fill').style.width = s.held / s.room * 100 + '%';
-    put($('total'), s.collected.toLocaleString('en-US') + ' balls collected so far');
     SHOP.forEach((u, i) => {
       const b = $('up' + i), l = s.up[i], done = l.cost < 0, can = !done && !l.need && s.money >= l.cost && !(i === 5 && !s.up[4].level) && !(i === 7 && !s.up[6].level) && !(i === 8 && l.level >= s.up[4].level);
       put(b.children[0], u.name(l.level, l.max)); put(b.children[1], u.text(l.level, l.max, s)); price(b.children[2], done ? 'Done' : cash(l.cost), done ? 0 : l.need);
@@ -538,13 +552,6 @@ const boot = async () => {
   };
   TOUR.forEach((_, i) => $('tour' + i).onclick = () => { wake(); if (e.g_buy_tour(h, i)) { play(fx[2]); save(); hud(); } });
   $('agent').onclick = () => { wake(); e.g_agent(h); save(); hud(); };
-  let sure = 0;
-  $('reset').onclick = v => {
-    const b = v.currentTarget;
-    if (performance.now() < sure) { e.g_free(h); h = e.g_new(seed()); sure = 0; b.textContent = 'Erase this save'; save(); sing(); show(0); hud(); return; }
-    sure = performance.now() + 4000; b.textContent = 'Erase everything?';
-    setTimeout(() => { if (performance.now() >= sure) b.textContent = 'Erase this save'; }, 4100);
-  };
 
   const move = v => { const r = cv.getBoundingClientRect(); mx = v.clientX - r.left; my = v.clientY - r.top; };
   // Fast tapping must not zoom the page: there is no way back out from the grass. iPhones ignore the
@@ -591,25 +598,91 @@ const boot = async () => {
     const pay = e.g_away(h, (Date.now() - t) / 1000);
     if (pay > 0) { dialog('Welcome back', 'Your crew kept working and earned', cash(pay), 'Nice'); save(); }
   };
-  $('newsList').innerHTML = VERSIONS.map(([n, name, list]) => `<h2>${n}: ${name}</h2><ul>${list.map(x => `<li>${x}</li>`).join('')}</ul>`).join('');
-  for (const b of document.querySelectorAll('.news')) {
-    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 8h6M9 12h6M9 16h3"/></svg>';
-    b.title = `What's new in ${VERSIONS[0][0]}`; b.setAttribute('aria-label', b.title);
+  $('newsList').innerHTML = VERSIONS.map(([n, name, list]) => `<h3>${n}: ${name}</h3><ul>${list.map(x => `<li>${x}</li>`).join('')}</ul>`).join('');
+  // A gear with eight teeth.
+  const teeth = Array.from({ length: 32 }, (_, i) => { const a = (i - .5) * Math.PI / 16, d = i % 4 < 2 ? 11 : 8; return (12 + d * Math.cos(a)).toFixed(1) + ' ' + (12 + d * Math.sin(a)).toFixed(1); }).join('L');
+  for (const b of document.querySelectorAll('.gear')) {
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M${teeth}ZM12 8.4a3.6 3.6 0 1 0 0 7.2a3.6 3.6 0 1 0 0-7.2Z"/></svg>`;
+    b.title = 'Settings'; b.setAttribute('aria-label', 'Settings');
+    b.onclick = () => { wake(); play(fx[1]); keys.clear(); fresh(); $('settings').showModal(); $('settingsBody').scrollTop = 0; };
+  }
+  for (const b of document.querySelectorAll('.version')) {
+    b.textContent = VERSIONS[0][0]; b.title = "What's new"; b.setAttribute('aria-label', 'Version ' + VERSIONS[0][0] + ", see what's new");
     b.onclick = () => { wake(); play(fx[1]); keys.clear(); $('news').showModal(); $('newsList').scrollTop = 0; };
   }
-  $('newsOk').onclick = () => $('news').close();
-  // A click beside the list closes it too.
-  $('news').onclick = v => { if (v.target === $('news')) { const q = $('news').getBoundingClientRect(); if (v.clientX < q.left || v.clientX > q.right || v.clientY < q.top || v.clientY > q.bottom) $('news').close(); } };
+  for (const x of [$('settings'), $('news')]) {
+    x.lastElementChild.onclick = () => x.close();
+    // A click beside the page closes it too.
+    x.onclick = v => { if (v.target === x) { const q = x.getBoundingClientRect(); if (v.clientX < q.left || v.clientX > q.right || v.clientY < q.top || v.clientY > q.bottom) x.close(); } };
+  }
+
+  // A save as text: every number in bytes of 7 bits, two bytes that check the rest, then letters and digits.
+  const sum = bytes => { let a = 1, b = 0; for (const x of bytes) { a = (a + x) % 251; b = (b + a) % 251; } return [a, b]; };
+  const encode = list => {
+    const bytes = [];
+    for (let n of list) { n = Math.max(0, Math.floor(n)); while (n > 127) { bytes.push(n % 128 + 128); n = Math.floor(n / 128); } bytes.push(n); }
+    return 'BOB' + btoa(String.fromCharCode(...bytes, ...sum(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+  };
+  const decode = text => {
+    // Messages may wrap the code or put words around it.
+    for (const t of [text, text.replace(/\s/g, '')]) for (const [m] of t.matchAll(/BOB[\w-]{40,4000}/g)) {
+      try {
+        const bytes = [...atob(m.slice(3).replace(/-/g, '+').replace(/_/g, '/'))].map(c => c.charCodeAt(0)), check = bytes.splice(-2), want = sum(bytes);
+        if (check[0] !== want[0] || check[1] !== want[1]) continue;
+        const list = []; let n = 0, place = 1;
+        for (const x of bytes) { n += x % 128 * place; if (x > 127) place *= 128; else { list.push(n); n = 0; place = 1; } }
+        if (list.length >= 10 && list.length <= 400 && list[0] >= 1) return list;
+      } catch { }
+    }
+    return null;
+  };
+  const KEPT = SAVE + '-before';
+  const kept = () => { try { const v = JSON.parse(localStorage.getItem(KEPT)); return Array.isArray(v) ? v : null; } catch { return null; } };
+  const open = list => { new Float64Array(e.memory.buffer, ptr, list.length).set(list); return e.g_load(seed(), ptr, list.length); };
+  const about = list => { const now = h; h = open(list); const s = info(); e.g_free(h); h = now; return s.cups.toLocaleString('en-US') + (s.cups === 1 ? ' trophy, ' : ' trophies, ') + cash(s.money) + ' and ' + s.collected.toLocaleString('en-US') + ' balls collected'; };
+  const note = m => { $('moveText').textContent = m; $('moveText').hidden = !m; };
+  let coming = null;
+  const RECORDS = [['Balls collected', 0], ['Most balls sold in one trip', 1], ['Golden balls', 2], ['Holes in one', 3], ['Golfers collected', 4, 5], ['Golfers at top level', 6], ['Shiny golfers', 7], ['Prestiges', 8], ['Cups won', 9, 10], ['Pro tours', 11], ['Trophies now', 12], ['Goals done', 13, 14]];
+  $('records').innerHTML = RECORDS.map(x => `<div><dt>${x[0]}</dt><dd></dd></div>`).join('');
+  const fresh = () => {
+    e.g_records(h, ptr, 15); const v = [...f64(15)], n = i => v[i].toLocaleString('en-US');
+    RECORDS.forEach((x, i) => { $('records').children[i].lastChild.textContent = n(x[1]) + (x[2] ? ' of ' + n(x[2]) : ''); });
+    calm(); coming = null; $('paste').value = ''; $('code').hidden = true; $('take').hidden = true; $('undo').hidden = !kept(); note(''); };
+  const swap = (list, m) => {
+    save(); let now = null; try { now = localStorage.getItem(SAVE); localStorage.setItem(KEPT, now); } catch { }
+    e.g_free(h); h = list ? open(list) : e.g_new(seed()); save(); picking = -1; picked = -1; opened.clear();
+    // Goals and levels from before are no news.
+    won = goals().list.filter(x => x.done).map(x => x.name); golfers().list.forEach(x => opened.set(x.who, x.level));
+    sing(); hud(); fresh(); $('settings').close(); say(m);
+  };
+  $('copy').onclick = async () => {
+    save(); const box = $('code'); box.value = encode([...f64(e.g_save(h, ptr, 400))]); box.hidden = false; box.focus(); box.select();
+    let ok = false; try { await navigator.clipboard.writeText(box.value); ok = true; } catch { try { box.select(); ok = document.execCommand('copy'); } catch { } }
+    note(ok ? 'Copied. Send it to your other device, and paste it there.' : 'Select the whole code above and copy it.');
+  };
+  $('paste').oninput = () => {
+    const text = $('paste').value; coming = text.trim() ? decode(text) : null; $('take').hidden = !coming;
+    note(!text.trim() ? '' : coming ? 'This game has ' + about(coming) + '. The one on this device has ' + about([...f64(e.g_save(h, ptr, 400))]) + '.' : 'That is not a whole save code. Copy it again and paste all of it.');
+  };
+  $('take').onclick = () => { if (coming) { play(fx[4]); swap(coming, 'Your game is here. Welcome back!'); } };
+  let sure = 0;
+  const calm = () => { sure = 0; $('reset').textContent = 'Erase this game'; $('reset').className = ''; };
+  $('reset').onclick = () => {
+    if (performance.now() < sure) { swap(null, 'A new game begins.'); show(0); return; }
+    sure = performance.now() + 4000; $('reset').textContent = 'Sure? Click again to erase it'; $('reset').className = 'sure';
+    setTimeout(() => { if (sure && performance.now() >= sure) calm(); }, 4100);
+  };
+  $('undo').onclick = () => { const v = kept(); if (v) { play(fx[4]); swap(v, 'The game from before is back.'); } };
   $('backOk').onclick = () => { wake(); play(fx[1]); $('back').hidden = true; };
   welcome(); setInterval(() => { if (!document.hidden) seen(); }, 5000);
   addEventListener('pagehide', seen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { down = 0; seen(); } else welcome(); });
 
   const DIR = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
-  addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !$('news').open && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
+  addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !$('settings').open && !$('news').open && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
   addEventListener('keyup', v => keys.delete(DIR[v.code]));
   addEventListener('blur', () => keys.clear());
-const label = () => { $('mute').textContent = muted.sound ? 'Sound off' : 'Sound on'; $('music').textContent = muted.music ? 'Music off' : 'Music on'; };
+const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], ['music', 'music', 'Music']]) { $(id).textContent = name + (muted[k] ? ' off' : ' on'); $(id).className = muted[k] ? 'off' : ''; } };
   const flip = k => { muted[k] = !muted[k]; label(); wake(); sing(); try { localStorage.setItem(SAVE + '-quiet', JSON.stringify(muted)); } catch { } };
   $('mute').onclick = () => flip('sound'); $('music').onclick = () => flip('music'); label();
   document.addEventListener('visibilitychange', sing);

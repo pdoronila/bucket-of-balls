@@ -271,6 +271,18 @@ pub fn g_away(h: u64, seconds: f32) -> f64 {
     pay.to_f64()
 }
 
+/// What the player has done in all, for the records in the settings: balls collected, the most sold in one
+/// trip, golden balls, holes in one, golfers met and how many there are to meet, golfers who reached their
+/// last level, shiny ones, prestiges, cups won and how many there are, tours, trophies, goals done and all goals.
+@export("g_records")
+pub fn g_records(h: u64, mut out: [f64]) {
+    let g = std.hot.box_take<Game>(h)
+    let v: [u64; 15] = [g.collected, g.best_load, g.gold_found, g.aces, g.album_size(), 4 * PEOPLE, g.maxed, g.shinies,
+        g.prestiges, g.cups, CUPS, g.tour.count, g.trophies, g.goals_done(), GOALS]
+    std.hot.box_put<Game>(h, move g)
+    for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i].to_f64() }
+}
+
 /// Seconds of rush hour left, percent per goal, then done (0 or 1), progress and target for each goal.
 @export("g_goals")
 pub fn g_goals(h: u64, mut out: [f64]) -> u32 {
@@ -344,7 +356,7 @@ pub fn g_restart(h: u64) -> u32 {
 /// from 64 the zone of each robot, at 70 one more upgrade, the helpers' carts,
 /// and from 73 the trophies that must be won first for the next tool, robots and each of the staff (0 when enough).
 /// From 77 a dare: seconds left, balls to go and who asks. From 80 the favorites (who plus 1), at 82 how
-/// many there can be, and from 83 the album: one number for each tier, with a bit for each person.
+/// many there can be, and from 83 the album: one number for each tier, with a bit for each of the first 53 people. The next people are in 8 more from 119.
 /// From 87: cups won, seconds left of the one being played, who plays it and the next fee. From 91: tours,
 /// points to spend, points for going on tour now and the trophies that takes. From 95 the level, last level
 /// and next price of each of the 4 tour upgrades, and at 107 whether the agent is on a break. At 108 the trophies that count for unlocking,
@@ -399,7 +411,7 @@ pub fn g_info(h: u64, mut out: [f64]) {
     v.push(g.skills[g.favor.golfer].who.to_f64())
     for i in 0..2u64 { v.push(g.stars[i].to_f64()) }
     v.push(g.star_places().to_f64())
-    for one in g.album { v.push(one.to_f64()) }
+    for i in 0..4u64 { v.push(g.album[i].to_f64()) }
     v.push(g.cups.to_f64())
     v.push(g.cup_left.to_f64())
     v.push(g.skills[g.cup_golfer].who.to_f64())
@@ -425,6 +437,7 @@ pub fn g_info(h: u64, mut out: [f64]) {
     v.push(max_level(.Funnels).to_f64())
     v.push(match g.cost(.Funnels) { .Some(c) => c.to_f64(), .None => -1.0 })
     v.push(if g.fame() < g.trophies_for(.Funnels) { 1.0 } else { 0.0 })
+    for i in 4..12u64 { v.push(g.album[i].to_f64()) }
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
 }
@@ -573,6 +586,7 @@ pub fn root(flag: u32) -> u32 {
         g_walk(h, 0.0, 0.0)
         g_perks(h, mut save)
         g_golfers(h, mut save)
+        g_records(h, mut save)
         g_pass(h)
         let _ = g_club(h, 0, 1) + g_teach(h, 0) + g_scout(h) + g_swap(h, 0) + g_employ(h, 0) + g_zone(h, 0, 0) + g_star(h, 0) + g_enter(h, 0) + g_tour(h) + g_buy_tour(h, 0) + g_train(h, 0, 0) + g_prestige(h, 0, 0)
         g_agent(h)

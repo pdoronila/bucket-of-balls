@@ -154,7 +154,8 @@ test "a save brings everything back" {
     g.zones = [1, 1, 0, 2, 0, 0]
     g.carts = 1
     g.stars = [10, 0, 0, 0, 0]
-    g.album = [5, 0, 1, 0]
+    g.album[0] = 5
+    g.album[2] = 1
     let s = g.save()
     let .Some(b) = Game.load(8, s) else { assert false; return }
     assert b.save() == s
@@ -912,7 +913,7 @@ test "the pro tour trades trophies and perks for lasting points" {
     g.perks[0] = 2
     g.cups = 3
     g.goals = 7
-    g.album = [3, 0, 0, 0]
+    g.album[0] = 3
     assert g.star(0)
     let who = g.skills[0].who
     assert g.go_on_tour()
@@ -1082,7 +1083,7 @@ test "goals count golfers at their last level, shinies and prestiges for good" {
     let .Some(b) = Game.load(3, s) else { assert false; return }
     assert b.maxed == 1 && b.shinies == 1 && b.prestiges == 1 && b.goals == g.goals
     // An older save counts the golfers that it holds.
-    for i in 0..5u64 { let _ = s.pop() ?? 0.0 }
+    for i in 0..13u64 { let _ = s.pop() ?? 0.0 }
     let .Some(c) = Game.load(3, s) else { assert false; return }
     assert c.maxed == 1 && c.shinies == 1 && c.prestiges == 1
     g.earned = 25_000
@@ -1092,7 +1093,9 @@ test "goals count golfers at their last level, shinies and prestiges for good" {
 test "the last people in the album count and come back from a save" {
     let g = Game.new(4)
     let last = PEOPLE - 1
-    g.album = [1 << last, 0, 0, (1 << PEOPLE) - 1]
+    g.album[4 + 0] = 1 << (last - ALBUM_BITS)
+    g.album[3] = (1 << ALBUM_BITS) - 1
+    g.album[4 + 3] = (1 << (PEOPLE - ALBUM_BITS)) - 1
     g.skills[0] = Skill { who: last, tier: LEGENDARY, born: [6; 4] }
     assert g.has_met(last, 0) && !g.has_met(last, 1) && g.album_size() == 1 + PEOPLE
     let .Some(b) = Game.load(5, g.save()) else { assert false; return }
@@ -1107,10 +1110,12 @@ test "golfers from the longer list of people keep their new names, and nobody is
     for i in 0..5u64 { g.skills[i] = Skill { who: old[i], tier: 1, born: [3; 4], xp: (100 * (i + 1)).to_u32() } }
     for i in 5..MOST_GOLFERS { g.skills[i].who = i + 7 }
     g.stars = [25, 45, 0, 0, 0]
-    g.album = [(1 << 0) | (1 << 24) | (1 << 23), 0, 1 << 44, (1 << 24) - 1]
+    g.album[0] = (1 << 0) | (1 << 24) | (1 << 23)
+    g.album[2] = 1 << 44
+    g.album[3] = (1 << 24) - 1
     // That version did not say which list it used.
     let s = g.save()
-    for i in 0..2u64 { let _ = s.pop() ?? 0.0 }
+    for i in 0..10u64 { let _ = s.pop() ?? 0.0 }
     let .Some(b) = Game.load(3, s) else { assert false; return }
     assert b.skills[0].who == 0 && b.skills[3].who == 21 && b.skills[4].who == 11
     for i in 0..MOST_GOLFERS {
@@ -1135,12 +1140,14 @@ test "the newest people keep their places in a save" {
     for i in 0..MOST_GOLFERS { g.skills[i].who = 23 + i }
     g.guest = .Some(Skill { who: PEOPLE - 1, tier: 2 })
     g.stars = [24, 38, 0, 0, 0]
-    g.album = [1 << 23, 1 << (PEOPLE - 1), 0, (1 << PEOPLE) - 1]
+    g.album[0] = 1 << 23
+    g.album[1] = 1 << (ALBUM_BITS - 1)
+    g.album[4 + 2] = 1
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     for i in 0..MOST_GOLFERS { assert b.skills[i].who == 23 + i }
     let .Some(new) = b.guest else { assert false; return }
     assert new.who == PEOPLE - 1 && b.stars[0] == 24 && b.stars[1] == 38
-    assert b.has_met(23, 0) && b.has_met(PEOPLE - 1, 1) && b.album[3] == g.album[3] && b.album_size() == 2 + PEOPLE
+    assert b.has_met(23, 0) && b.has_met(ALBUM_BITS - 1, 1) && b.has_met(ALBUM_BITS, 2) && b.album_size() == 3
 }
 
 test "older saves keep the stats that a prestige gave" {
@@ -1149,7 +1156,7 @@ test "older saves keep the stats that a prestige gave" {
     let s = g.save()
     let .Some(b) = Game.load(3, s) else { assert false; return }
     assert b.skills[0].born == [5u8, 9, 4, 6]
-    s[s.len() - 2] = 1.0
+    s[s.len() - 10] = 1.0
     let .Some(c) = Game.load(3, s) else { assert false; return }
     assert c.skills[0].born == [7u8, 10, 6, 8] && c.skills[0].prestige == 2
     // Only once.
