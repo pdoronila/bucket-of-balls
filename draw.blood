@@ -666,7 +666,7 @@ priv fn look_of(who: u64) -> Look {
         6 => (0x58c4e8, 0x86d8f2, 0x2f9cc2),
         _ => (0x8bc34a, 0xa9d873, 0x689a2e),
     }
-    let skin: u32 = match who * 5 % 4 { 0 => 0xf0c19a, 1 => 0x7a4a2e, 2 => 0xd9a06f, _ => 0x9a623c }
+    let skin: u32 = match (who * 5 + who / 40) % 4 { 0 => 0xf0c19a, 1 => 0x7a4a2e, 2 => 0xd9a06f, _ => 0x9a623c }
     let (cap, brim): (u32, u32) = match who * 7 % 5 {
         0 => (0xfff8e7, 0xd9e2dc),
         1 => (0x24324a, 0x31435f),

@@ -14,6 +14,10 @@ Balance: `node tools/balance-bot.js 1` plays over two simulated hours of the bui
 
 `node tools/compare-tools.js` shows what each tool earns in ten minutes.
 
+## Changelog
+
+The game shows what changed in each version. Add an entry at the top of `VERSIONS` in `web/page.html` with every new version.
+
 ## Deploying
 
 `dist/index.html` is the whole game and is committed, so a static host only has to serve the `dist` folder. `vercel.json` tells Vercel to do that without a build step. Run `./build.sh` and commit `dist` after a change.

@@ -344,7 +344,7 @@ pub fn g_restart(h: u64) -> u32 {
 /// from 64 the zone of each robot, at 70 one more upgrade, the helpers' carts,
 /// and from 73 the trophies that must be won first for the next tool, robots and each of the staff (0 when enough).
 /// From 77 a dare: seconds left, balls to go and who asks. From 80 the favorites (who plus 1), at 82 how
-/// many there can be, and from 83 the album: one number of 24 bits for each tier.
+/// many there can be, and from 83 the album: one number for each tier, with a bit for each person.
 /// From 87: cups won, seconds left of the one being played, who plays it and the next fee. From 91: tours,
 /// points to spend, points for going on tour now and the trophies that takes. From 95 the level, last level
 /// and next price of each of the 4 tour upgrades, and at 107 whether the agent is on a break. At 108 the trophies that count for unlocking,

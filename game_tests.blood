@@ -1024,9 +1024,9 @@ test "stat points come with levels, and each tier trains one more stat" {
 
 test "a legend at the last level can prestige, and keeps it" {
     let g = Game.new(2)
-    g.skills[0] = Skill { who: 5, tier: 2, xp: 9_000_000 }
+    g.skills[0] = Skill { who: g.skills[0].who, tier: 2, xp: 9_000_000 }
     assert !g.prestige(0)
-    g.skills[0] = Skill { who: 5, tier: LEGENDARY, born: [8, 7, 6, 5] }
+    g.skills[0] = Skill { who: g.skills[0].who, tier: LEGENDARY, born: [8, 7, 6, 5] }
     assert !g.prestige(0)
     for n in 0..MOST_PRESTIGE {
         g.learn(0, 1_000_000)
@@ -1049,4 +1049,90 @@ test "some legends are shiny" {
     for i in 0..1500u64 { if g.meet(.Some(LEGENDARY)).perfect() { shiny += 1 } }
     assert shiny > 10 && shiny < 60
     for i in 0..200u64 { assert !g.meet(.Some(2)).perfect() }
+}
+
+test "goals count golfers at their last level, shinies and prestiges for good" {
+    let g = Game.new(2)
+    g.learn(0, 100)
+    assert g.maxed == 0
+    g.learn(0, 1_000_000)
+    g.learn(0, 1_000_000)
+    assert g.maxed == 1
+    g.skills[1] = Skill { who: g.skills[1].who, tier: LEGENDARY, born: [10; 4], xp: xp_for(30) }
+    assert g.prestige(1) && g.prestiges == 1
+    // Scouting until a shiny one turns up counts it once.
+    g.trophies = 40
+    while g.shinies == 0 {
+        g.scouted = 0
+        g.money = 1_000
+        assert g.scout()
+    }
+    let .Some(new) = g.guest else { assert false; return }
+    assert new.perfect() && g.shinies == 1
+    run(mut g, 0.1)
+    for i in [21u64, 24, 27] { assert g.goal_done(i) }
+    assert !g.goal_done(22) && !g.goal_done(18)
+    let s = g.save()
+    let .Some(b) = Game.load(3, s) else { assert false; return }
+    assert b.maxed == 1 && b.shinies == 1 && b.prestiges == 1 && b.goals == g.goals
+    // An older save counts the golfers that it holds.
+    for i in 0..4u64 { let _ = s.pop() ?? 0.0 }
+    let .Some(c) = Game.load(3, s) else { assert false; return }
+    assert c.maxed == 1 && c.shinies == 1 && c.prestiges == 1
+    g.earned = 25_000
+    assert g.restart() && g.maxed == 1 && g.shinies == 1 && g.prestiges == 1
+}
+
+test "the last people in the album count and come back from a save" {
+    let g = Game.new(4)
+    let last = PEOPLE - 1
+    g.album = [1 << last, 0, 0, (1 << PEOPLE) - 1]
+    g.skills[0] = Skill { who: last, tier: LEGENDARY, born: [6; 4] }
+    assert g.has_met(last, 0) && !g.has_met(last, 1) && g.album_size() == 1 + PEOPLE
+    let .Some(b) = Game.load(5, g.save()) else { assert false; return }
+    assert b.album_size() == 1 + PEOPLE && b.has_met(last, 0) && b.skills[0].who == last
+}
+
+test "golfers from the longer list of people keep their new names, and nobody is there twice" {
+    let g = Game.new(6)
+    g.extra_golfers = 3
+    // Rosa and Thor, who both stand at 0 now, then Kit, Rory and Tim.
+    let old = [0u64, 24, 23, 44, 34]
+    for i in 0..5u64 { g.skills[i] = Skill { who: old[i], tier: 1, born: [3; 4], xp: (100 * (i + 1)).to_u32() } }
+    for i in 5..MOST_GOLFERS { g.skills[i].who = i + 7 }
+    g.stars = [25, 45, 0, 0, 0]
+    g.album = [(1 << 0) | (1 << 24) | (1 << 23), 0, 1 << 44, (1 << 24) - 1]
+    // That version did not say which list it used.
+    let s = g.save()
+    let _ = s.pop() ?? 0.0
+    let .Some(b) = Game.load(3, s) else { assert false; return }
+    assert b.skills[0].who == 0 && b.skills[3].who == 21 && b.skills[4].who == 11
+    for i in 0..MOST_GOLFERS {
+        assert b.skills[i].who < FIRST_PEOPLE
+        for j in 0..i { assert b.skills[i].who != b.skills[j].who }
+    }
+    for i in 0..5u64 { assert b.skills[i].xp == (100 * (i + 1)).to_u32() }
+    // The stars follow the golfers who had them.
+    assert b.stars[0] == b.skills[1].who + 1 && b.stars[1] == 22 && b.star_count() == 2
+    // The collection keeps its count, up to everyone there is.
+    let n: u64 = 0
+    for who in 0..PEOPLE { if b.has_met(who, 0) { n += 1 } }
+    assert n == 3 && b.has_met(0, 0) && b.has_met(21, 2) && b.album[3] == (1 << 24) - 1
+    // Once moved, a save stays as it is.
+    let .Some(c) = Game.load(4, b.save()) else { assert false; return }
+    for i in 0..MOST_GOLFERS { assert c.skills[i].who == b.skills[i].who }
+    assert c.album_size() == b.album_size() && c.stars[0] == b.stars[0]
+}
+
+test "the newest people keep their places in a save" {
+    let g = Game.new(6)
+    for i in 0..MOST_GOLFERS { g.skills[i].who = 23 + i }
+    g.guest = .Some(Skill { who: 48, tier: 2 })
+    g.stars = [24, 38, 0, 0, 0]
+    g.album = [1 << 23, 1 << 48, 0, 0]
+    let .Some(b) = Game.load(3, g.save()) else { assert false; return }
+    for i in 0..MOST_GOLFERS { assert b.skills[i].who == 23 + i }
+    let .Some(new) = b.guest else { assert false; return }
+    assert new.who == 48 && b.stars[0] == 24 && b.stars[1] == 38
+    assert b.has_met(23, 0) && b.has_met(48, 1) && b.album_size() == 2
 }

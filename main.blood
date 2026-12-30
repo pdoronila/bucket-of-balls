@@ -190,6 +190,10 @@ pub struct Game {
     pub trophies: u64
     /// Finished goals, one bit each, and what some of them count. All kept through a restart.
     pub goals: u64
+    /// Golfers who reached their last level, shiny golfers found, and times that a legend began again.
+    pub maxed: u64
+    pub shinies: u64
+    pub prestiges: u64
     pub gold_found: u64
     pub best_load: u64
     pub aces: u64
@@ -240,7 +244,7 @@ pub fn Game.new(seed: u64) -> Game {
         held: 0, held_worth: 0, money: 0, collected: 0, tool: 0, shoes: 0, washer: 0, extra_golfers: 0, skills: [Skill {}; 15], guest: .None, scouted: 0, stars: [0; 5], album: [0, 0, 0, 0],
         wallet: .None, lost: 45.0, found: false, favor: Favor {}, quiet: 100.0, cups: 0, cup_left: 0.0, cup_golfer: 0, tour: Tour {}, new_levels: 0,
         help: 0, training: 0, area: 0, open: 0, trophies: 0, earned: 0,
-        goals: 0, gold_found: 0, best_load: 0, aces: 0, perks: [0; 10], staff: [0; 2], robots: 0, carts: 0, software: 0, zones: [2, 1, 0, 2, 1, 0], idle: 0.0, auto: false, think: 0.0, office: 0.0, rush: 0.0, calm: 150.0,
+        goals: 0, maxed: 0, shinies: 0, prestiges: 0, gold_found: 0, best_load: 0, aces: 0, perks: [0; 10], staff: [0; 2], robots: 0, carts: 0, software: 0, zones: [2, 1, 0, 2, 1, 0], idle: 0.0, auto: false, think: 0.0, office: 0.0, rush: 0.0, calm: 150.0,
         seed: if seed == 0 { 1 } else { seed }, time: 0.0,
     }
     g.meet_everyone()
@@ -483,6 +487,9 @@ pub fn Game.restart(mut g: Game) -> bool {
 /// Start a new run, keeping only what lasts.
 priv fn Game.begin(mut g: Game, trophies: u64, perks: [u64; 10]) {
     let goals = g.goals
+    let maxed = g.maxed
+    let shinies = g.shinies
+    let prestiges = g.prestiges
     let gold_found = g.gold_found
     let best_load = g.best_load
     let aces = g.aces
@@ -495,6 +502,9 @@ priv fn Game.begin(mut g: Game, trophies: u64, perks: [u64; 10]) {
     g = Game.new(seed)
     g.trophies = trophies
     g.goals = goals
+    g.maxed = maxed
+    g.shinies = shinies
+    g.prestiges = prestiges
     g.gold_found = gold_found
     g.best_load = best_load
     g.perks = perks
@@ -815,7 +825,7 @@ priv fn Game.run_office(mut g: Game, dt: f32) -> bool {
 
 /// Each finished goal adds this many percent to every sale.
 pub const GOAL_BONUS: u64 = 3
-pub const GOALS: u64 = 18
+pub const GOALS: u64 = 38
 
 /// How far along goal `i` is, and what it needs.
 pub fn Game.goal(g: Game, i: u64) -> (u64, u64) {
@@ -837,7 +847,27 @@ pub fn Game.goal(g: Game, i: u64) -> (u64, u64) {
         14 => (g.aces, 1),
         15 => (g.aces, 50),
         16 => (if g.top_tier() == LEGENDARY { 1 } else { 0 }, 1),
-        _ => (g.open, TOWER),
+        17 => (g.open, TOWER),
+        18 => (g.trophies, 50),
+        19 => (g.trophies, 150),
+        20 => (g.trophies, 500),
+        21 => (g.maxed, 1),
+        22 => (g.maxed, 10),
+        23 => (g.maxed, 50),
+        24 => (g.shinies, 1),
+        25 => (g.shinies, 3),
+        26 => (g.shinies, 10),
+        27 => (g.prestiges, 1),
+        28 => (g.prestiges, 5),
+        29 => (g.cups, 1),
+        30 => (g.cups, CUPS),
+        31 => (g.tour.count, 1),
+        32 => (g.tour.count, 5),
+        33 => (g.album_size(), 25),
+        34 => (g.album_size(), 50),
+        35 => (g.album_size(), 4 * PEOPLE),
+        36 => (g.funnels, HOLES),
+        _ => (g.album_size(), 100),
     }
 }
 
@@ -991,7 +1021,11 @@ pub fn Game.buy(mut g: Game, u: Upgrade) -> bool {
 pub const MOST_GOLFERS: u64 = 15
 pub const LEGENDARY: u64 = 3
 /// How many different golfers there are to meet.
-pub const PEOPLE: u64 = 24
+pub const PEOPLE: u64 = 49
+/// Saves say which list of people they use. Before list 1 there were 23, and for a short while 45.
+pub const PEOPLE_LIST: u64 = 1
+pub const FIRST_PEOPLE: u64 = 23
+pub const PAST_PEOPLE: u64 = 45
 /// How many clubs and lessons a golfer can take in all. Only a legend can master everything.
 pub fn limit_of(tier: u64) -> u64 { match tier { 0 => 4, 1 => 5, 2 => 6, _ => 8 } }
 pub fn Skill.can_learn(s: Skill) -> bool { s.used.to_u64() < s.slots() }
@@ -1043,6 +1077,7 @@ pub fn Game.prestige(mut g: Game, golfer: u64) -> bool {
     if golfer >= g.golfer_count() || !g.skills[golfer].can_prestige() { return false }
     let one = g.skills[golfer]
     one.prestige += 1
+    g.prestiges += 1
     one.xp = 0
     one.trained = [0, 0, 0, 0]
     g.skills[golfer] = one
@@ -1089,6 +1124,7 @@ pub fn Game.learn(mut g: Game, golfer: u64, xp: u32) {
     g.skills[golfer] = one
     let now = one.level()
     if now > before {
+        if now == level_cap(one.tier) { g.maxed += 1 }
         g.new_levels += (now - before).to_u32()
         if golfer < g.golfers.len() { g.golfers[golfer].glow = 1.0 }
     }
@@ -1215,7 +1251,10 @@ priv fn Game.bring_back(mut g: Game, kept: Vec<Skill>) {
 }
 
 pub fn Game.has_met(g: Game, who: u64, tier: u64) -> bool { (g.album[tier] >> who) & 1 == 1 }
-priv fn Game.remember(mut g: Game, one: Skill) { g.album[one.tier] = g.album[one.tier] | (1 << one.who) }
+priv fn Game.remember(mut g: Game, one: Skill) { 
+    g.album[one.tier] = g.album[one.tier] | (1 << one.who)
+    if one.perfect() { g.shinies += 1 }
+}
 /// Each different golfer in the album adds 1 percent to every sale. The same person in another tier counts again.
 pub fn Game.album_size(g: Game) -> u64 {
     let n: u64 = 0
@@ -1865,6 +1904,10 @@ pub fn Game.save(g: Game) -> Vec<f64> {
     v.push(g.funnels.to_f64())
     for one in g.skills { push_stats(mut v, one) }
     push_stats(mut v, g.guest ?? Skill {})
+    v.push(g.maxed.to_f64())
+    v.push(g.shinies.to_f64())
+    v.push(g.prestiges.to_f64())
+    v.push(PEOPLE_LIST.to_f64())
     v
 }
 
@@ -1942,6 +1985,59 @@ priv fn whole(xs: [f64], i: u64, hi: u64) -> u64 {
     if x >= 1.0 { x.to_u64() } else { 0 }
 }
 
+/// The place in today's list of a person from an older one. For a while the new names came after 24 others,
+/// at 24 to 44. They now stand in for those, around Lola at 10 and Ryan at 22. Kit, at 23, has no place.
+priv fn place_of(who: u64) -> u64 {
+    if who < FIRST_PEOPLE { who } else if who == FIRST_PEOPLE || who >= PAST_PEOPLE { 0 } else if who < 34 { who - 24 } else { who - 23 }
+}
+priv fn free_place(taken: u64, old: u64) -> u64 {
+    let who = place_of(old)
+    while (taken >> who) & 1 == 1 { who = (who + 1) % PEOPLE }
+    who
+}
+/// Move golfers, stars and the album from an older list of people to today's, with nobody there twice.
+priv fn Game.settle_names(mut g: Game) {
+    let before: Vec<u64> = []
+    for one in g.skills { before.push(one.who) }
+    // The hired golfers choose first, then the one who waits, then those nobody has met.
+    let hired = 2 + g.extra_golfers
+    let taken: u64 = 0
+    for i in 0..hired {
+        g.skills[i].who = free_place(taken, before[i])
+        taken = taken | (1 << g.skills[i].who)
+    }
+    if g.guest is .Some(one) {
+        let new = one
+        new.who = free_place(taken, one.who)
+        taken = taken | (1 << new.who)
+        g.guest = .Some(new)
+    }
+    for i in hired..MOST_GOLFERS {
+        g.skills[i].who = free_place(taken, before[i])
+        taken = taken | (1 << g.skills[i].who)
+    }
+    for s in 0..MOST_STARS {
+        if g.stars[s] == 0 { continue }
+        let old = g.stars[s] - 1
+        let who = place_of(old)
+        for i in 0..MOST_GOLFERS { if before[i] == old { who = g.skills[i].who; break } }
+        g.stars[s] = who + 1
+    }
+    for t in 0..4u64 {
+        let met: u64 = 0
+        let extra: u64 = 0
+        for who in 0..PAST_PEOPLE {
+            if !g.has_met(who, t) { continue }
+            let bit: u64 = 1 << place_of(who)
+            // Two people who became one still count as two, while there is someone left to meet.
+            if who == FIRST_PEOPLE || met & bit != 0 { extra += 1 } else { met = met | bit }
+        }
+        for who in 0..PEOPLE { if extra > 0 && (met >> who) & 1 == 0 { met = met | (1 << who); extra -= 1 } }
+        g.album[t] = met
+    }
+    // Whoever is hired has been met, under the name they have now.
+    for i in 0..2 + g.extra_golfers { if before[i] != g.skills[i].who { g.album[g.skills[i].tier] = g.album[g.skills[i].tier] | (1 << g.skills[i].who) } }
+}
 pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
     if xs.len() < 10 || !(xs[0] == 1.0 || xs[0] == 2.0 || xs[0] == 3.0 || xs[0] == 4.0 || xs[0] == 5.0 || xs[0] == SAVE_VERSION) { return .None }
     let g = Game.new(seed)
@@ -2017,6 +2113,21 @@ pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
         let new = one
         new.xp = read_xp(xs, MOST_GOLFERS, one)
         g.guest = .Some(read_stats(xs, MOST_GOLFERS, new))
+    }
+    let at = STAFF_AT + 48 + (MOST_GOLFERS + 1) * 3
+    if whole(xs, at + 3, PEOPLE_LIST) == 0 { g.settle_names() }
+    if xs.len() > at {
+        g.maxed = whole(xs, at, most)
+        g.shinies = whole(xs, at + 1, most)
+        g.prestiges = whole(xs, at + 2, most)
+    } else {
+        // These counts came later: begin with the golfers who are here now.
+        for i in 0..2 + g.extra_golfers {
+            let one = g.skills[i]
+            if one.level() == level_cap(one.tier) { g.maxed += 1 }
+            if one.perfect() { g.shinies += 1 }
+            g.prestiges += one.prestige.to_u64()
+        }
     }
     g.balls.clear()
     g.scatter(whole(xs, 4, full_at(g.area)))

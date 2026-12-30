@@ -2,11 +2,12 @@
 <html lang="en"><head><meta charset="utf-8">
 <title>Bucket of Balls</title>
 <meta name="claude:search" content="A browser incremental game set on a golf driving range. Golfers hit balls onto the grass; you walk around, click balls to pick them up, sell them at the hut, buy upgrades from a basket to a cart, hire helpers, lease a lakeside, a night range, a two story range and a neon golf tower, and restart for trophies. Bright top-down cartoon look with a shop beside the field. An idle or clicker style game.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700&display=swap">
 <style>
 *{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
-body{display:grid;grid-template-columns:minmax(0,1fr) 336px;background:#1d3a2a;color:#1d3a2a;color-scheme:light;font:700 16px/1.3 Nunito,system-ui,sans-serif;overflow:hidden}
+*{touch-action:pan-x pan-y}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:grid;grid-template-columns:minmax(0,1fr) 336px;background:#1d3a2a;color:#1d3a2a;color-scheme:light;font:700 16px/1.3 Nunito,system-ui,sans-serif;overflow:hidden}
 h1,h2,.big,.cost{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;margin:0}
 #stage{position:relative;overflow:hidden;background:#57a845}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;display:block}
@@ -20,7 +21,7 @@ button:focus-visible{outline:4px solid #2f6fed;outline-offset:2px}
 #tip{position:absolute;top:140px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);margin:0;background:#1d3a2a;color:#fff8e7;border-radius:12px;padding:8px 16px;text-align:center;pointer-events:none}
 aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:column;gap:10px;overflow:auto}
 #shop,#areas,#prize,#perks,#tourUps,#golfers,#team{display:grid;gap:10px}[hidden]{display:none!important}
-#name{color:#ffc928;font-size:28px;line-height:1;text-align:center}
+.title{display:flex;align-items:center;justify-content:center;gap:2px;color:#ffc928;line-height:1}.title h1,.title h2{margin:0;font-size:28px;line-height:1}
 #tabs{display:grid;grid-template-columns:repeat(5,auto);gap:4px}
 #tabs button{position:relative;border:0;border-radius:10px;background:#31533f;color:#fff8e7;padding:0 4px;font-size:14px}
 #tabs [aria-selected=true]{background:#fff8e7;color:#1d3a2a}
@@ -28,6 +29,11 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 #goals p{margin:0 0 8px}#goals #albumSum{margin-top:14px}#album{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#album div{background:#31533f;border-radius:9px;padding:5px 8px;font-size:14px}#album span{display:flex;gap:4px;margin-top:3px}#album i{width:13px;height:13px;border-radius:50%;border:2px solid #6f9079}#goalList{display:grid;gap:7px}
 .goal{background:#31533f;border-radius:10px;padding:7px 11px;font-size:15px}.goal span{float:right;margin-left:8px;color:#cfdccf}.goal .bar{width:100%;background:#1d3a2a;clear:both}.goal .bar i{background:#ffc928}
 .goal.done{order:1;background:#ffc928;color:#1d3a2a}.goal.done span{color:#1d3a2a}.goal.done .bar{display:none}
+.news{display:grid;place-items:center;width:44px;height:44px;flex:none;margin:-6px 0;padding:0;border:0;background:none;color:#fff8e7}.news svg{width:22px;height:22px}.news:hover{color:#ffc928}.title.inside{display:none}
+#news{width:min(460px,calc(100% - 24px));max-height:min(640px,calc(100% - 32px));padding:0;border:4px solid #1d3a2a;border-radius:16px;background:#fff8e7;color:#1d3a2a}
+#news[open]{display:flex;flex-direction:column}#news::backdrop{background:#1d3a2ab3}
+#news h1{font-size:28px;padding:16px 18px 8px}#news button{margin:10px 18px 16px;border:0;border-radius:12px;background:#ffc928;flex:none}
+#newsList{overflow-y:auto;overscroll-behavior:contain;padding:0 18px;min-height:0}#newsList h2{font-size:18px;margin:12px 0 4px}#newsList ul{margin:0;padding-left:20px}#newsList li{margin:4px 0}
 #back{position:absolute;inset:0;margin:auto;width:min(300px,calc(100% - 32px));height:max-content;background:#fff8e7;border:4px solid #1d3a2a;border-radius:16px;padding:18px;text-align:center}
 #back h1{font-size:28px}#back p{margin:6px 0}#back .big{margin-bottom:14px}#back button{width:100%;border:0;border-radius:12px;background:#ffc928}
 #scout{border:0;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:8px 12px}#scout[aria-disabled=true]{background:#31533f;color:#cfdccf;cursor:default}
@@ -71,7 +77,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 @media(max-width:799px){
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
  aside{padding:8px 12px 10px;gap:8px;overflow:visible}
- #total,#name{display:none}
+ #total,aside>.title{display:none}.title.inside{display:flex;margin:0 0 8px}
  .cards{grid-auto-flow:column;grid-auto-columns:158px;overflow-x:auto;padding:3px}
  #zones{grid-column:span 2}.cards button{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:start;padding:8px 10px;min-height:112px}.cards .cost{grid-area:auto;font-size:18px;padding:4px 8px;text-align:center;align-self:end}
  #team{grid-auto-flow:column;grid-auto-columns:262px;overflow-x:auto;padding:4px}.pro{padding:8px;gap:5px}.pro p{font-size:13px}#team:has(#guest:not([hidden])){grid-template-columns:340px}.out{grid-template-columns:repeat(3,1fr)}
@@ -89,29 +95,45 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 <div id="back" role="dialog" aria-labelledby="backT" hidden><h1 id="backT">Welcome back</h1><p id="backP"></p><div class="big" id="backN"></div><button type="button" id="backOk">Nice</button></div>
 </main>
 <aside>
-<h1 id="name">Bucket of Balls</h1>
+<div class="title"><h1>Bucket of Balls</h1><button type="button" class="news"></button></div>
 <div id="tabs" role="tablist"><button type="button" role="tab" id="t0" aria-controls="shop">Shop</button><button type="button" role="tab" id="t4" aria-controls="golfers">Golfers</button><button type="button" role="tab" id="t1" aria-controls="areas">Areas</button><button type="button" role="tab" id="t3" aria-controls="goals">Goals</button><button type="button" role="tab" id="t2" aria-controls="prize">Trophies</button></div>
 <div id="shop" class="cards" role="tabpanel" aria-labelledby="t0"></div>
 <div id="golfers" role="tabpanel" aria-labelledby="t4" hidden><button id="scout" type="button"></button><p id="scoutTip"></p><p id="cupTip"></p><div id="floors" role="group" aria-label="Floor"></div><div id="team"></div></div>
 <div id="areas" class="cards" role="tabpanel" aria-labelledby="t1" hidden></div>
-<div id="goals" role="tabpanel" aria-labelledby="t3" hidden><p id="goalSum"></p><div id="goalList"></div><p id="cupSum"></p><div id="cupShelf"></div><p id="albumSum"></p><div id="album"></div></div>
+<div id="goals" role="tabpanel" aria-labelledby="t3" hidden><div class="title inside"><h2>Bucket of Balls</h2><button type="button" class="news"></button></div><p id="goalSum"></p><div id="goalList"></div><p id="cupSum"></p><div id="cupShelf"></div><p id="albumSum"></p><div id="album"></div></div>
 <div id="prize" role="tabpanel" aria-labelledby="t2" hidden>
 <div class="big" id="cups"></div><p id="bonus"></p><div class="bar"><i id="near"></i></div><p id="nearText"></p>
 <button id="go" type="button"></button><p id="scouts"></p><p id="left"></p><div id="perks" class="cards"></div><p id="rule"></p>
 <div id="tour"><h2>Pro tour</h2><p id="tourText"></p><button id="onTour" type="button"></button><p id="tourLeft"></p><div id="tourUps" class="cards"></div><button id="agent" type="button"></button></div>
 <button id="reset" type="button">Erase this save</button></div>
 <p id="total"></p></aside>
+<dialog id="news" aria-labelledby="newsT"><h1 id="newsT">What's new</h1><div id="newsList" tabindex="0"></div><button type="button" id="newsOk">Close</button></dialog>
 <script>
 {
 const WASM = "%%WASM%%";
 const SAVE = 'range-picker-save';
+// What changed, newest first. Every new version adds its own entry at the top.
+const VERSIONS = [
+  ['0.9', 'New faces', ['49 golfers with new names, listed from A to Z in the collection', '20 more goals, for trophies, top levels, shinies, prestige, cups and tours', 'The screen no longer zooms in when you tap fast on a phone', 'This list of what changed']],
+  ['0.8', 'Golfers with character', ['The game is now called Bucket of Balls', 'Four stats for every golfer: pace, aim, power and luck', 'Legendary golfers can prestige', 'Shiny golfers with perfect stats and a rainbow border', 'Funnels that roll nearby balls into the hole']],
+  ['0.7', 'Levels and stars', ['Golfers earn experience and level up, further for rarer ones', 'Up to five stars to keep golfers through restarts']],
+  ['0.6', 'Cups and pro tours', ['Eight cups, up to the World Championship', 'Pro tours, a bigger restart with its own upgrades', 'The golfer collection, lost wallets and dares']],
+  ['0.5', 'The range runs itself', ['The auto cart, and range robots you set to a distance', 'Helpers who drive carts', 'A coach and a manager who spend money for you']],
+  ['0.4', 'New venues', ['The Double decker and the Golf tower', 'Trophies unlock epic and legendary golfers', 'Perks you buy with trophies']],
+  ['0.3', 'Golfers of your own', ['Scout golfers of four rarities, and pick who they replace', 'Clubs and lessons for each golfer', 'A long range to travel down']],
+  ['0.2', 'A real job', ['The rolling picker, the ball cart and helpers', 'Lakeside and the Night range', 'Restart for trophies']],
+  ['0.1', 'First bucket', ['Walk the range, pick up balls and sell them at the hut']],
+];
 const $ = id => document.getElementById(id), cv = $('c'), cx = cv.getContext('2d'), tip = $('tip'), stage = $('stage');
 const cash = n => '$' + (n < 1e6 ? n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) : n < 1e9 ? (n / 1e6).toFixed(2) + 'M' : n < 1e12 ? (n / 1e9).toFixed(2) + 'B' : (n / 1e12).toFixed(2) + 'T');
 // Names and descriptions only: every number comes from the game itself.
 const TOOLS = ['Bare hands', 'Basket', 'Tube picker', 'Rolling picker', 'Ball cart', 'Auto cart'];
 const CLUBS = ['9-iron', '5-iron', '3-wood', 'Driver'];
 const TIERS = [['Common', '#cfd8c4', '#1d3a2a'], ['Rare', '#2f6fed', '#fff'], ['Epic', '#7b46c9', '#fff'], ['Legendary', '#ffc928', '#1d3a2a']];
-const PEOPLE = ['Rosa', 'Theo', 'June', 'Hank', 'Mei', 'Omar', 'Pia', 'Gus', 'Nell', 'Raj', 'Lola', 'Finn', 'Ada', 'Bo', 'Ines', 'Walt', 'Suki', 'Ned', 'Zola', 'Cy', 'Marta', 'Dev', 'Opal', 'Kit'];
+const PEOPLE = ['Thor', 'Burt', 'Sara', 'Nema', 'Chester', 'Chatch', 'Glenn', 'Taylor', 'Vince', 'Jezmin', 'Lola', 'Tim', 'Zac', 'Phu', 'Jeff', 'Josh', 'Fred', 'Fiona', 'Chiq', 'Tre', 'Joe', 'Rory', 'Ryan',
+  'Kyle', 'Mike', 'Lloyd', 'Cindy', 'Ian', 'Iain', 'Spencer', 'Vinnie', 'Micah', 'Chase', 'Metodi', 'Jarrod', 'Bruno', 'Maryam', 'Andy', 'Aimee', 'Rob', 'Amine', 'Adam', 'Kevin', 'Lari', 'Joan', 'Kristin', 'Jack', 'Nat', 'Marissa'];
+// The collection lists everyone from A to Z. Saves go by the order above, so that one must stay.
+const BY_NAME = PEOPLE.map((_, w) => w).sort((a, b) => PEOPLE[a] < PEOPLE[b] ? -1 : 1);
 const SHOP = [
   { name: (l, m) => TOOLS[Math.min(l + 1, m)], text: (l, m, s) => l >= m ? 'Best tool on the range' : ['', 'Holds ' + s.next, 'Sweeps up groups, holds ' + s.next, 'Walk over balls to collect them, holds ' + s.next, 'Drive over balls, holds ' + s.next, 'Drives itself when you stop, holds ' + s.next][l + 1] },
   { name: () => 'Better shoes', text: () => 'Move 10% faster' },
@@ -158,7 +180,12 @@ const TOUR = [
   ['Star signing', () => 'One more star, to keep another golfer through restarts and tours'],
 ];
 const GOALS = ['Collect 100 balls', 'Collect 1,000 balls', 'Collect 10,000 balls', 'Collect 100,000 balls', 'Clear every ball off the range', 'Sell 40 balls in one trip', 'Sell 150 balls in one trip',
-  'Drive the ball cart', 'Hire 4 helpers', 'Find a golden ball', 'Find 100 golden balls', 'Lease the Night range', 'Win a trophy', 'Win 10 trophies', 'See a hole in one', 'See 50 holes in one', 'Sign a legendary golfer', 'Open the Golf tower'];
+  'Drive the ball cart', 'Hire 4 helpers', 'Find a golden ball', 'Find 100 golden balls', 'Lease the Night range', 'Win a trophy', 'Win 10 trophies', 'See a hole in one', 'See 50 holes in one', 'Sign a legendary golfer', 'Open the Golf tower',
+  'Hold 50 trophies', 'Hold 150 trophies', 'Hold 500 trophies', 'Raise a golfer to their top level', 'Raise 10 golfers to their top level', 'Raise 50 golfers to their top level', 'Find a shiny golfer', 'Find 3 shiny golfers', 'Find 10 shiny golfers',
+  'Prestige a legendary golfer', 'Prestige 5 times', 'Win a cup', 'Win every cup', 'Go on a pro tour', 'Go on 5 pro tours', 'Collect 25 different golfers', 'Collect 50 different golfers', 'Collect every golfer in every tier', 'Turn every hole into a funnel', 'Collect 100 different golfers'];
+// Goals that go on from one another: each shows once the one before it is done.
+const CHAINS = [[0, 1, 2, 3], [5, 6], [9, 10], [12, 13, 18, 19, 20], [14, 15], [21, 22, 23], [24, 25, 26], [27, 28], [29, 30], [31, 32], [33, 34, 37, 35]];
+const BEFORE = new Map(CHAINS.flatMap(c => c.slice(1).map((g, i) => [g, c[i]])));
 const boot = async () => {
   const { instance } = await WebAssembly.instantiate(Uint8Array.from(atob(WASM), c => c.charCodeAt(0)));
   const e = instance.exports;
@@ -182,7 +209,7 @@ const boot = async () => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
   const goals = () => {
-    const n = e.g_goals(h, ptr, 60), v = f64(60);
+    const n = e.g_goals(h, ptr, 130), v = f64(130);
     return { rush: v[0], percent: v[1], list: GOALS.slice(0, n).map((name, i) => ({ name, done: v[2 + i * 3] === 1, have: v[3 + i * 3], need: v[4 + i * 3] })) };
   };
   const perks = () => {
@@ -307,7 +334,7 @@ const boot = async () => {
   $('areas').innerHTML = AREAS.map((_, i) => card('area' + i)).join('');
   $('perks').innerHTML = PERKS.map((_, i) => card('perk' + i)).join('');
   $('goalList').innerHTML = GOALS.map(() => '<div class="goal"><span></span><b></b><div class="bar"><i></i></div></div>').join('');
-  $('album').innerHTML = PEOPLE.map(n => `<div>${n}<span>${TIERS.map(t => `<i title="${t[0]}"></i>`).join('')}</span></div>`).join('');
+  $('album').innerHTML = BY_NAME.map(w => `<div>${PEOPLE[w]}<span>${TIERS.map(t => `<i title="${t[0]}"></i>`).join('')}</span></div>`).join('');
   $('cupShelf').innerHTML = CUPS.map(() => '<div></div>').join('');
   $('tourUps').innerHTML = TOUR.map((_, i) => card('tour' + i)).join('');
   const PANELS = ['shop', 'areas', 'prize', 'goals', 'golfers'], ORDER = [0, 4, 1, 3, 2];
@@ -381,11 +408,11 @@ const boot = async () => {
       put($('goalSum'), won.length + ' of ' + q.list.length + ' done. Each one makes sales pay ' + q.percent + '% more, for good.');
       put($('cupSum'), 'Cups: ' + s.cup.won + ' of ' + CUPS.length + '. Each one makes sales pay 10% more, for good. ' + (s.fame ? 'Send golfers to play from their cards.' : 'Your first trophy lets golfers play in cups.'));
       CUPS.forEach((c, i) => { const d = $('cupShelf').children[i]; d.className = i < s.cup.won ? 'won' : ''; put(d, c); });
-      const met = (w, t) => (s.album[t] >> w) & 1, all = PEOPLE.length * 4; let n = 0;
-      PEOPLE.forEach((_, w) => TIERS.forEach((t, j) => { const d = $('album').children[w].lastChild.children[j], on = met(w, j); n += on; d.style.background = on ? t[1] : ''; d.style.borderColor = on ? t[1] : ''; }));
+      const met = (w, t) => Math.floor(s.album[t] / 2 ** w) % 2, all = PEOPLE.length * 4; let n = 0;
+      BY_NAME.forEach((w, at) => TIERS.forEach((t, j) => { const d = $('album').children[at].lastChild.children[j], on = met(w, j); n += on; d.style.background = on ? t[1] : ''; d.style.borderColor = on ? t[1] : ''; }));
       put($('albumSum'), 'Golfer collection: ' + n + ' of ' + all + '. Each one you scout or hire makes sales pay 1% more, for good.');
       q.list.forEach((x, i) => {
-        const g = $('goalList').children[i]; g.className = x.done ? 'goal done' : 'goal'; put(g.children[1], x.name);
+        const g = $('goalList').children[i]; g.hidden = !x.done && BEFORE.has(i) && !q.list[BEFORE.get(i)].done; g.className = x.done ? 'goal done' : 'goal'; put(g.children[1], x.name);
         put(g.children[0], x.done ? 'Done' : x.need > 1 ? x.have.toLocaleString('en-US') + ' / ' + x.need.toLocaleString('en-US') : ''); g.children[2].firstChild.style.width = x.have / x.need * 100 + '%';
       });
     }
@@ -505,6 +532,10 @@ const boot = async () => {
   };
 
   const move = v => { const r = cv.getBoundingClientRect(); mx = v.clientX - r.left; my = v.clientY - r.top; };
+  // Fast tapping must not zoom the page: there is no way back out from the grass. iPhones ignore the
+  // viewport's limit, so the pinch itself is stopped too.
+  for (const x of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(x, v => v.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', v => { if (v.touches.length > 1 && v.cancelable) v.preventDefault(); }, { passive: false });
   cv.addEventListener('pointermove', move);
   cv.addEventListener('pointerleave', () => { mx = my = -9999; });
   cv.addEventListener('pointerdown', v => {
@@ -545,13 +576,22 @@ const boot = async () => {
     const pay = e.g_away(h, (Date.now() - t) / 1000);
     if (pay > 0) { dialog('Welcome back', 'Your crew kept working and earned', cash(pay), 'Nice'); save(); }
   };
+  $('newsList').innerHTML = VERSIONS.map(([n, name, list]) => `<h2>${n}: ${name}</h2><ul>${list.map(x => `<li>${x}</li>`).join('')}</ul>`).join('');
+  for (const b of document.querySelectorAll('.news')) {
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 8h6M9 12h6M9 16h3"/></svg>';
+    b.title = `What's new in ${VERSIONS[0][0]}`; b.setAttribute('aria-label', b.title);
+    b.onclick = () => { wake(); play(fx[1]); keys.clear(); $('news').showModal(); $('newsList').scrollTop = 0; };
+  }
+  $('newsOk').onclick = () => $('news').close();
+  // A click beside the list closes it too.
+  $('news').onclick = v => { if (v.target === $('news')) { const q = $('news').getBoundingClientRect(); if (v.clientX < q.left || v.clientX > q.right || v.clientY < q.top || v.clientY > q.bottom) $('news').close(); } };
   $('backOk').onclick = () => { wake(); play(fx[1]); $('back').hidden = true; };
   welcome(); setInterval(() => { if (!document.hidden) seen(); }, 5000);
   addEventListener('pagehide', seen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { down = 0; seen(); } else welcome(); });
 
   const DIR = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
-  addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
+  addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !$('news').open && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
   addEventListener('keyup', v => keys.delete(DIR[v.code]));
   addEventListener('blur', () => keys.clear());
 const label = () => { $('mute').textContent = muted.sound ? 'Sound off' : 'Sound on'; $('music').textContent = muted.music ? 'Music off' : 'Music on'; };
