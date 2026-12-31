@@ -1,0 +1,34 @@
+/// The road trip: numbered stops without end, and a rival range at every tenth.
+namespace range.road
+
+/// Sales that the first stop asks for, and how much more each one asks for and pays.
+pub const FIRST: f64 = 100_000_000.0
+pub const GROW: f64 = 1.5
+pub const PAY: f64 = 1.05
+/// Every tenth stop is a rival range, which sells more than a stop asks for and does it in this many seconds.
+pub const LEG: u64 = 10
+pub const RACE_TIME: f32 = 30.0
+pub const RACE_MORE: f64 = 3.0
+/// What the picker brings in by hand counts this many times against a rival.
+pub const BY_HAND: f64 = 3.0
+/// The most money that a save holds. Nobody gets there, but nothing breaks if they do.
+pub const MOST: f64 = 1.0e300
+/// The most trophies that one trip can win.
+pub const MOST_WON: f64 = 1.0e14
+
+pub fn is_rival(stop: u64) -> bool { stop > 0 && stop % LEG == 0 }
+/// Sales needed at a stop, counted from 1.
+pub fn need(stop: u64) -> f64 {
+    let n = FIRST * std.f64.pow(GROW, (stop - std.num.min(stop, 1)).to_f64()) * (if is_rival(stop) { RACE_MORE } else { 1.0 })
+    std.f64.floor(std.f64.min(n, MOST))
+}
+/// How much more a ball sells for once `done` stops are behind you.
+pub fn worth(done: u64) -> f64 { std.f64.min(std.f64.pow(PAY, done.to_f64()), MOST) }
+/// Trophies for a trip: one for each stop, and for each rival more than for the one before.
+pub fn trophies(done: u64) -> u64 {
+    let rivals: f64 = 120.0 * (std.f64.pow(1.35, (done / LEG).to_f64()) - 1.0)
+    std.num.min(done, 1_000_000) + std.f64.min(rivals, MOST_WON).to_u64()
+}
+/// How the road looks: a new landscape after every rival, and then the first one again.
+pub const LOOKS: u64 = 5
+pub fn look(done: u64) -> u64 { done / LEG % LOOKS }

@@ -30,7 +30,8 @@ pub fn g_save(h: u64, mut out: [f64]) -> u32 {
 /// 128 a hole in one, 256 the cart is driving itself,
 /// 512 a wallet was found, 1024 a golfer's dare began, 2048 one was won,
 /// 4096 a cup was won, 8192 a cup was lost, 16384 the agent began a new run, 32768 a golfer reached a level,
-/// 65536 a ball dropped into a funnel.
+/// 65536 a ball dropped into a funnel. On the road, 1048576 a stop is done, 2097152 a race begins,
+/// 4194304 it is won and 8388608 it is lost.
 @export("g_step")
 pub fn g_step(h: u64, dt: f32, ix: f32, iy: f32) -> u32 {
     let g = std.hot.box_take<Game>(h)
@@ -57,6 +58,7 @@ pub fn g_step(h: u64, dt: f32, ix: f32, iy: f32) -> u32 {
     if e.caddie == 1 { r += 131072 }
     if e.caddie == 2 { r += 262144 }
     if e.buddies { r += 524288 }
+    if e.road > 0 { r += 1048576 << (e.road - 1) }
     r
 }
 
@@ -71,7 +73,7 @@ pub fn g_click(h: u64, x: f32, y: f32) -> u32 {
 }
 
 priv fn upgrade_of(i: u32) -> Upgrade {
-    match i { 0 => .Tool, 1 => .Shoes, 2 => .Washer, 3 => .Golfers, 4 => .Helpers, 5 => .Training, 6 => .Robots, 7 => .Software, 8 => .Carts, _ => .Funnels }
+    match i { 0 => .Tool, 1 => .Shoes, 2 => .Washer, 3 => .Golfers, 4 => .Helpers, 5 => .Training, 6 => .Robots, 7 => .Software, 8 => .Carts, 9 => .Funnels, _ => .Balls }
 }
 
 @export("g_buy")
@@ -89,7 +91,7 @@ pub fn g_buy(h: u64, i: u32) -> u32 {
 /// lesson, upgrades used, upgrade limit, the money back if they leave
 /// the chance in percent of winning the next cup, level, last level, XP since that level, XP that the
 /// next one takes (0 at the last), and the level that opens the next place for an upgrade (0 when a place is free or none is left),
-/// the 4 stats (100 more when a point can go there, and 1000 for each time that a prestige raised it), points to spend, prestige (and 10 times the caddie's plan), whether every stat is
+/// the 4 stats (1000 more when a point can go there, and 10000 for each time that a prestige raised it), points to spend, prestige (and 1000 times the caddie's plan), whether every stat is
 /// 10 or more, and whether they can prestige now.
 @export("g_golfers")
 pub fn g_golfers(h: u64, mut out: [f64]) {
@@ -97,7 +99,7 @@ pub fn g_golfers(h: u64, mut out: [f64]) {
     let v: Vec<f64> = [g.golfer_count().to_f64(), MOST_LESSONS.to_f64()]
     for c in 0..LAST_CLUB + 1 { v.push(hole_at(g.area, c + 1).yards.to_f64()) }
     for c in 0..LAST_CLUB + 1 { v.push(club_cost(c).to_f64()) }
-    v.push(g.scout_cost().to_f64())
+    v.push(g.scout_cost())
     describe(mut v, g, g.guest is .Some(_), 0.0, g.guest ?? Skill {})
     for i in 0..g.golfer_count() { describe(mut v, g, true, mat_x(mat_of(i)), g.skills[i]) }
     std.hot.box_put<Game>(h, move g)
@@ -127,9 +129,9 @@ priv fn describe(mut v: Vec<f64>, g: Game, here: bool, x: f32, one: Skill) {
     v.push((one.xp - std.num.min(one.xp, xp_for(level))).to_f64())
     v.push(if level < cap { (xp_for(level + 1) - xp_for(level)).to_f64() } else { 0.0 })
     v.push(if one.can_learn() || one.used.to_u64() >= limit_of(one.tier) { 0.0 } else { slot_level(one.used.to_u64()).to_f64() })
-    for i in 0..STATS { v.push(one.stat(i).to_f64() + if one.can_train(i) { 100.0 } else { 0.0 } + 1000.0 * one.raised[i].to_f64()) }
+    for i in 0..STATS { v.push(one.stat(i).to_f64() + if one.can_train(i) { 1000.0 } else { 0.0 } + 10000.0 * one.raised[i].to_f64()) }
     v.push(one.points().to_f64())
-    v.push(one.prestige.to_f64() + 10.0 * one.plan.to_f64())
+    v.push(one.prestige.to_f64() + 1000.0 * one.plan.to_f64())
     v.push(if one.perfect() { 1.0 } else { 0.0 })
     v.push(if one.can_prestige() { 1.0 } else { 0.0 })
 }
@@ -323,6 +325,14 @@ pub fn g_plan(h: u64, golfer: u32) {
     if i < g.golfer_count() { g.skills[i].plan = ((g.skills[i].plan.to_u64() + 1) % 6).to_u8() }
     std.hot.box_put<Game>(h, move g)
 }
+/// Race the rival on the road again.
+@export("g_race")
+pub fn g_race(h: u64) -> u32 {
+    let g = std.hot.box_take<Game>(h)
+    let ok = g.start_race()
+    std.hot.box_put<Game>(h, move g)
+    if ok { 1 } else { 0 }
+}
 @export("g_agent")
 pub fn g_agent(h: u64) {
     let g = std.hot.box_take<Game>(h)
@@ -362,7 +372,7 @@ pub fn g_away(h: u64, seconds: f32) -> f64 {
     let g = std.hot.box_take<Game>(h)
     let pay = g.away(seconds)
     std.hot.box_put<Game>(h, move g)
-    pay.to_f64()
+    pay
 }
 
 /// What the player has done in all, for the records in the settings: balls collected, the most sold in one
@@ -372,8 +382,8 @@ pub fn g_away(h: u64, seconds: f32) -> f64 {
 @export("g_records")
 pub fn g_records(h: u64, mut out: [f64]) {
     let g = std.hot.box_take<Game>(h)
-    let v: [u64; 16] = [g.collected, g.best_load, g.gold_found, g.aces, g.album_size(), 5 * PEOPLE, g.maxed, g.shinies,
-        g.prestiges, g.cups_won(), g.seasons, g.tour.count, g.trophies, g.goals_done(), GOALS, g.cup_bonus()]
+    let v: [u64; 17] = [g.collected, g.best_load, g.gold_found, g.aces, g.album_size(), 5 * PEOPLE, g.maxed, g.shinies,
+        g.prestiges, g.cups_won(), g.seasons, g.tour.count, g.trophies, g.goals_done(), GOALS, g.cup_bonus(), g.best_stop]
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i].to_f64() }
 }
@@ -394,7 +404,8 @@ pub fn g_goals(h: u64, mut out: [f64]) -> u32 {
     GOALS.to_u32()
 }
 
-/// Trophies left to spend, then the level, last level and next price (-1 when finished) of each perk.
+/// Trophies left to spend, then for each perk the level, last level, price of the next purchase (-1 when
+/// finished), how many levels that buys, and whether the perk shows yet.
 @export("g_perks")
 pub fn g_perks(h: u64, mut out: [f64]) {
     let g = std.hot.box_take<Game>(h)
@@ -404,7 +415,10 @@ pub fn g_perks(h: u64, mut out: [f64]) {
         let n = g.perk(p)
         v.push(n.to_f64())
         v.push(perk_max(p).to_f64())
-        v.push(if n < perk_max(p) { perk_cost(p, n).to_f64() } else { -1.0 })
+        let (more, cost) = g.perk_batch(p)
+        v.push(if n < perk_max(p) { cost.to_f64() } else { -1.0 })
+        v.push(more.to_f64())
+        v.push(if g.perk_open(p) { 1.0 } else { 0.0 })
     }
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
@@ -463,25 +477,25 @@ pub fn g_info(h: u64, mut out: [f64]) {
     let ready = g.trophies_ready()
     let now = g.value(100)
     let v: Vec<f64> = [
-        g.money.to_f64(), g.held.to_f64(), g.capacity().to_f64(), g.collected.to_f64(),
-        now.to_f64(), (now * (2 + g.washer) / (1 + g.washer)).to_f64(),
+        g.money, g.held.to_f64(), g.capacity().to_f64(), g.collected.to_f64(),
+        now, now * (2 + g.washer).to_f64() / (1 + g.washer).to_f64(),
         g.room_of(g.tool + 1).to_f64(), helper_room(g.training).to_f64(), helper_room(g.training + 1).to_f64(),
         g.area.to_f64(), g.open.to_f64(), area_lease(1).to_f64(), area_lease(2).to_f64(),
-        g.trophies.to_f64(), ready.to_f64(), g.earned.to_f64(), trophy_goal(ready + 1).to_f64(), TROPHY_BONUS.to_f64(),
+        g.trophies.to_f64(), ready.to_f64(), g.earned, trophy_goal(std.num.min(HOME_MOST, g.trophies_home() + 1)).to_f64(), TROPHY_BONUS.to_f64(),
         area_worth(0).to_f64(), area_worth(1).to_f64(), area_worth(2).to_f64(),
     ]
     for i in 0..6u32 {
         let u = upgrade_of(i)
         v.push(g.level(u).to_f64())
         v.push(max_level(u).to_f64())
-        v.push(match g.cost(u) { .Some(c) => c.to_f64(), .None => -1.0 })
+        v.push(match g.cost(u) { .Some(c) => c, .None => -1.0 })
     }
-    v.push(g.value(g.held_worth).to_f64())
+    v.push(g.value(g.held_worth))
     for chance in tier_odds(g.fame()) { v.push(chance.to_f64()) }
     v.push(next_odds(g.fame()).to_f64())
-    for a in 3..LAST_AREA + 1 { v.push(area_lease(a).to_f64()) }
-    for a in 3..LAST_AREA + 1 { v.push(area_worth(a).to_f64()) }
-    for a in 3..LAST_AREA + 1 { v.push(area_trophies(a).to_f64()) }
+    for a in 3..ROAD { v.push(area_lease(a).to_f64()) }
+    for a in 3..ROAD { v.push(area_worth(a).to_f64()) }
+    for a in 3..ROAD { v.push(area_trophies(a).to_f64()) }
     v.push(floors_at(g.area).to_f64())
     for i in 0..JOBS {
         v.push(g.staff[i].to_f64())
@@ -491,14 +505,14 @@ pub fn g_info(h: u64, mut out: [f64]) {
         let u = upgrade_of(i)
         v.push(g.level(u).to_f64())
         v.push(max_level(u).to_f64())
-        v.push(match g.cost(u) { .Some(c) => c.to_f64(), .None => -1.0 })
+        v.push(match g.cost(u) { .Some(c) => c, .None => -1.0 })
     }
     v.push(robot_room(g.software).to_f64())
     v.push(robot_room(g.software + 1).to_f64())
     for one in g.zones { v.push(one.to_f64()) }
     v.push(g.carts.to_f64())
     v.push(max_level(.Carts).to_f64())
-    v.push(match g.cost(.Carts) { .Some(c) => c.to_f64(), .None => -1.0 })
+    v.push(match g.cost(.Carts) { .Some(c) => c, .None => -1.0 })
     let needs: [u64; 4] = [g.trophies_for(.Tool), g.trophies_for(.Robots), job_trophies(.Coach), job_trophies(.Manager)]
     for n in needs { v.push(if g.fame() < n { n.to_f64() } else { 0.0 }) }
     v.push(g.favor.left.to_f64())
@@ -530,7 +544,7 @@ pub fn g_info(h: u64, mut out: [f64]) {
     v.push(if more < tour_max(4) { tour_cost(4, more).to_f64() } else { -1.0 })
     v.push(g.funnels.to_f64())
     v.push(max_level(.Funnels).to_f64())
-    v.push(match g.cost(.Funnels) { .Some(c) => c.to_f64(), .None => -1.0 })
+    v.push(match g.cost(.Funnels) { .Some(c) => c, .None => -1.0 })
     v.push(if g.fame() < g.trophies_for(.Funnels) { 1.0 } else { 0.0 })
     for i in 4..12u64 { v.push(g.album[i].to_f64()) }
     // From 127: seasons finished, the caddie's level, last level and next price, whether they rest, and
@@ -546,6 +560,15 @@ pub fn g_info(h: u64, mut out: [f64]) {
     v.push(g.cup_bonus().to_f64())
     for n in g.rainbow { v.push(n.to_f64()) }
     v.push(g.buddy_news.to_f64())
+    // From 138 the road trip: stops done now and at best, sales at this stop and what it asks for, seconds left
+    // in a race and in all, races lost here, level of the balls, how many the next purchase buys and its price,
+    // trophies won on the road and at home, whether a rival is next, seconds until the manager tries again, and
+    // the lease and trophies that the road takes. At 154 how far one run's trophies from home can go.
+    let (more, cost) = g.ball_batch()
+    let road: [f64; 17] = [g.done.to_f64(), g.best_stop.to_f64(), g.sold, range.road.need(g.done + 1), g.race.to_f64(), g.race_time().to_f64(), g.losses.to_f64(),
+        g.balls_level.to_f64(), more.to_f64(), cost, range.road.trophies(g.done).to_f64(), g.trophies_home().to_f64(), if range.road.is_rival(g.done + 1) { 1.0 } else { 0.0 },
+        g.breather.to_f64(), area_lease(ROAD).to_f64(), area_trophies(ROAD).to_f64(), HOME_MOST.to_f64()]
+    for n in road { v.push(n) }
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
 }
@@ -644,6 +667,7 @@ priv fn chord(area: u32, bar: u64) -> [f32; 3] {
     match area {
         0 => match bar % 4 { 0 => [3.0, 7.0, 10.0], 1 => [0.0, 3.0, 7.0], 2 => [-4.0, 0.0, 3.0], _ => [-2.0, 2.0, 5.0] },
         1 => match bar % 4 { 0 => [-4.0, 0.0, 7.0], 1 => [3.0, 7.0, 14.0], 2 => [-2.0, 5.0, 9.0], _ => [0.0, 3.0, 10.0] },
+        5 => match bar % 4 { 0 => [3.0, 10.0, 14.0], 1 => [-2.0, 5.0, 14.0], 2 => [-4.0, 3.0, 12.0], _ => [3.0, 7.0, 10.0] },
         3 => match bar % 4 { 0 => [3.0, 7.0, 14.0], 1 => [-2.0, 5.0, 10.0], 2 => [0.0, 7.0, 10.0], _ => [-4.0, 3.0, 8.0] },
         4 => match bar % 4 { 0 => [0.0, 7.0, 14.0], 1 => [-4.0, 3.0, 10.0], 2 => [3.0, 10.0, 14.0], _ => [-2.0, 5.0, 12.0] },
         _ => match bar % 4 { 0 => [0.0, 3.0, 10.0], 1 => [-4.0, 3.0, 7.0], 2 => [-7.0, 0.0, 8.0], _ => [-2.0, 2.0, 7.0] },
@@ -698,6 +722,7 @@ pub fn root(flag: u32) -> u32 {
         g_pass(h)
         let _ = g_club(h, 0, 1) + g_teach(h, 0) + g_scout(h) + g_swap(h, 0) + g_employ(h, 0) + g_zone(h, 0, 0) + g_star(h, 0) + g_enter(h, 0) + g_tour(h) + g_buy_tour(h, 0) + g_train(h, 0, 0) + g_prestige(h, 0, 0)
         g_agent(h)
+        let _ = g_race(h)
         g_caddie(h)
         g_plan(h, 0)
         g_round(h, mut save)

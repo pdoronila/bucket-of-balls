@@ -50,6 +50,12 @@ priv fn paint_of(area: u64) -> Paint {
         1 => Paint { grass: 0x8fbf4a, stripe: 0x9ac956, fringe: 0x5f9a3f, green: 0xc3e572, shine: 0xd6f08c, pole: 0xfff8e7, tee: 0xf0d9a0, tee_edge: 0xd1b36f, tuft: 0x79ab3d },
         range.DECKER => Paint { grass: 0x36a06b, stripe: 0x3fac75, fringe: 0x24784f, green: 0xa6e07a, shine: 0xc0ee94, pole: 0xfff8e7, tee: 0xdcd5cb, tee_edge: 0xb8aea2, tuft: 0x2b8a5a },
         range.TOWER => Paint { grass: 0x2b2f6b, stripe: 0x313678, fringe: 0x1d2050, green: 0x3b4192, shine: 0x4a51ab, pole: 0xe8f4ff, tee: 0x3a3560, tee_edge: 0x28244a, tuft: 0x3b4085 },
+        // The road: desert, autumn woods, snow, a beach and a red canyon
+        5 => Paint { grass: 0xd9b36a, stripe: 0xe0bd77, fringe: 0xb98d4a, green: 0x8fc45a, shine: 0xa9d672, pole: 0xfff8e7, tee: 0xc9a27a, tee_edge: 0xa37d57, tuft: 0xb58f4e },
+        6 => Paint { grass: 0xb9a03f, stripe: 0xc3ab4a, fringe: 0x8a6b2c, green: 0xa9cf5c, shine: 0xc2e07a, pole: 0xfff8e7, tee: 0xb98f63, tee_edge: 0x8f6a45, tuft: 0x9a7f30 },
+        7 => Paint { grass: 0xcfe0ea, stripe: 0xdbe9f1, fringe: 0xa3bccb, green: 0x7fc4a0, shine: 0x9cd8b6, pole: 0x24324a, tee: 0x9db0bf, tee_edge: 0x7c909f, tuft: 0xb3c8d6 },
+        8 => Paint { grass: 0xeed9a0, stripe: 0xf4e2b0, fringe: 0x4fb7c4, green: 0x7ccf6a, shine: 0x9be085, pole: 0xfff8e7, tee: 0xd9b98a, tee_edge: 0xb39464, tuft: 0xd6be82 },
+        9 => Paint { grass: 0xb5583a, stripe: 0xbf6343, fringe: 0x7e3527, green: 0x86b552, shine: 0xa0c96a, pole: 0xfff8e7, tee: 0x8f5a44, tee_edge: 0x6b4132, tuft: 0x984630 },
         _ => Paint { grass: 0x1b4a52, stripe: 0x1f535a, fringe: 0x12363f, green: 0x2f8f78, shine: 0x46b08f, pole: 0xe8f4ff, tee: 0x4a4668, tee_edge: 0x37334f, tuft: 0x286069 },
     }
 }
@@ -203,6 +209,41 @@ priv fn funnel(mut p: Pen, k: Paint, one: range.Hole, neon: bool, time: f32) {
     p.number(x, y + r * 0.62 + 20.0, 15.0, one.yards, 0x1d3a2a)
 }
 
+priv fn cactus(mut p: Pen, x: f32, y: f32, s: f32) {
+    p.oval(x + 10.0 * s, y + 5.0 * s, 24.0 * s, 8.0 * s, SHADE, 0.3)
+    p.line(x, y, x, y - 58.0 * s, 15.0 * s, 0x2f7d4f)
+    p.line(x, y - 20.0 * s, x - 19.0 * s, y - 20.0 * s, 9.0 * s, 0x2f7d4f)
+    p.line(x - 19.0 * s, y - 20.0 * s, x - 19.0 * s, y - 38.0 * s, 9.0 * s, 0x2f7d4f)
+    p.line(x, y - 28.0 * s, x + 18.0 * s, y - 28.0 * s, 9.0 * s, 0x2f7d4f)
+    p.line(x + 18.0 * s, y - 28.0 * s, x + 18.0 * s, y - 48.0 * s, 9.0 * s, 0x2f7d4f)
+    p.line(x - 3.0 * s, y - 4.0 * s, x - 3.0 * s, y - 56.0 * s, 3.0 * s, 0x54a86c)
+    p.oval(x, y - 65.0 * s, 6.0 * s, 5.0 * s, 0xf26fa8, 1.0)
+}
+/// A tree in autumn, in one of three colours.
+priv fn leaves(mut p: Pen, x: f32, y: f32, s: f32, i: u64) {
+    let c: u32 = match i % 3 { 0 => 0xd9622b, 1 => 0xe39a2d, _ => 0xb8402f }
+    p.oval(x + 13.0 * s, y + 9.0 * s, 28.0 * s, 14.0 * s, SHADE, 0.3)
+    p.line(x, y + 6.0 * s, x, y - 14.0 * s, 9.0 * s, 0x6b4128)
+    p.oval(x, y - 26.0 * s, 27.0 * s, 25.0 * s, c, 1.0)
+    p.oval(x - 7.0 * s, y - 33.0 * s, 16.0 * s, 13.0 * s, 0xffd27a, 0.45)
+}
+priv fn pine(mut p: Pen, x: f32, y: f32, s: f32) {
+    p.oval(x + 10.0 * s, y + 6.0 * s, 28.0 * s, 10.0 * s, SHADE, 0.22)
+    for k in 0..3u64 {
+        let up = k.to_f32() * 19.0 * s
+        let w = (28.0 - k.to_f32() * 6.0) * s
+        p.tri(x - w, y - up, x + w, y - up, x, y - up - 34.0 * s, 0x2c6b57)
+        p.tri(x - w * 0.5, y - up - 17.0 * s, x + w * 0.5, y - up - 17.0 * s, x, y - up - 34.0 * s, 0xf6fbff)
+    }
+}
+priv fn rock(mut p: Pen, x: f32, y: f32, s: f32) {
+    p.oval(x + 8.0 * s, y + 5.0 * s, 38.0 * s, 13.0 * s, SHADE, 0.35)
+    p.rect(x - 27.0 * s, y - 52.0 * s, 54.0 * s, 56.0 * s, 9.0 * s, 0x8c3f2c)
+    p.rect(x - 27.0 * s, y - 52.0 * s, 54.0 * s, 15.0 * s, 8.0 * s, 0xd98055)
+    p.rect(x - 27.0 * s, y - 28.0 * s, 54.0 * s, 6.0 * s, 0.0, 0xa9523a)
+    p.rect(x + 10.0 * s, y - 18.0 * s, 30.0 * s, 24.0 * s, 7.0 * s, 0xa9523a)
+}
+
 /// A ball circling down to the cup, faster and smaller as it goes.
 priv fn rolling(mut p: Pen, area: u64, one: range.Roll) {
     let hole = range.hole_at(area, one.hole)
@@ -268,6 +309,11 @@ priv fn edges(mut p: Pen, area: u64, time: f32) {
             0 => tree(mut p, x, y, s),
             1 => palm(mut p, x, y, s, time),
             range.DECKER => { if i % 3 == 1 { tree(mut p, x, y, s) } else { post(mut p, if left { 12.0 } else { range.WORLD_W - 12.0 }, y, false, i) } }
+            5 => cactus(mut p, x + (if left { 14.0 } else { -14.0 }), y, s),
+            6 => leaves(mut p, x, y, s, i),
+            7 => pine(mut p, x, y, s),
+            8 => palm(mut p, x, y, s, time),
+            9 => rock(mut p, x, y, s),
             range.TOWER => post(mut p, if left { 12.0 } else { range.WORLD_W - 12.0 }, y, true, i),
             _ => { if i % 3 != 2 { mast(mut p, if left { 14.0 } else { range.WORLD_W - 14.0 }, y) } }
         }
@@ -893,7 +939,8 @@ priv fn shot(mut p: Pen, s: range.Shot) {
 /// Draw a whole frame. `hx`/`hy` is the pointer, or a point off the field.
 pub fn frame(g: range.Game, hx: f32, hy: f32, top: f32, bottom: f32) -> Vec<f32> {
     let p = Pen { out: Vec.with_capacity<f32>(8192), top: top, bottom: bottom }
-    field(mut p, g.area, g.funnels, g.time)
+    let scene = if g.area == range.ROAD { range.ROAD + range.road.look(g.done) } else { g.area }
+    field(mut p, scene, g.funnels, g.time)
     for one in g.rolls { rolling(mut p, g.area, one) }
     hut(mut p, g)
     let room = g.held < g.capacity()
@@ -926,7 +973,11 @@ pub fn frame(g: range.Game, hx: f32, hy: f32, top: f32, bottom: f32) -> Vec<f32>
     if g.rush > 0.0 { bunting(mut p, g.time) }
     way_to_hut(mut p, g)
     for n in g.notes {
-        p.put(7.0, n.x, n.y - n.age * 34.0, if n.small { 20.0 } else { 30.0 }, n.amount.to_f32(), 0.0, 0.0, 0xfff27a, std.f32.min(1.0, (1.6 - n.age) * 2.5))
+        // These shapes hold small numbers only, so big amounts come with how many thousands to multiply by.
+        let shown = n.amount
+        let thousands: u64 = 0
+        while shown >= 1.0e9 { shown = shown / 1000.0; thousands += 1 }
+        p.put(7.0, n.x, n.y - n.age * 34.0, if n.small { 20.0 } else { 30.0 }, shown.to_f32(), thousands.to_f32(), 0.0, 0xfff27a, std.f32.min(1.0, (1.6 - n.age) * 2.5))
     }
     p.out
 }

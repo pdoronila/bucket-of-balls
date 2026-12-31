@@ -2,7 +2,7 @@
 
 A golf ball picking game written in Blood 0.0.27 (pinned: Blood breaks compatibility between versions).
 
-- `main.blood`: the rules. `course.blood`: the nine holes and how a cup is dealt and played. `draw.blood`: the frame as a list of shapes. `web.blood`: functions the page calls. `game_tests.blood`: tests.
+- `main.blood`: the rules. `course.blood`: the nine holes and how a cup is dealt and played. `road.blood`: what each stop of the road trip asks for and pays. `draw.blood`: the frame as a list of shapes. `web.blood`: functions the page calls. `game_tests.blood`: tests.
 - `web/page.html`: canvas, input, sound. `build.sh`: makes `dist/index.html`, one self-contained page.
 
 `draw.blood` shape kinds and the numbers in `g_info` must match `web/page.html`. Saves are a versioned list of numbers in the browser's localStorage: only add new ones at the end.

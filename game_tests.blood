@@ -51,7 +51,7 @@ test "the hut pays the ball price for everything carried" {
     assert g.click(HUT_X, HUT_Y + 40.0) == .Walk
     run(mut g, 5.0)
     assert g.held == 0
-    assert g.money == 12
+    assert g.money == 12.0
 }
 
 test "the tube picker sweeps up a cluster but never past its limit" {
@@ -76,11 +76,11 @@ test "buying takes the money once and stops at the last level" {
     let g = Game.new(3)
     g.trophies = 1
     assert !g.buy(.Tool)
-    g.money = 25
+    g.money = 25.0
     assert g.buy(.Tool)
-    assert g.money == 5
+    assert g.money == 5.0
     assert g.tool == 1
-    g.money = 1_000_000
+    g.money = 1_000_000.0
     assert g.buy(.Tool)
     assert g.buy(.Tool)
     assert g.buy(.Tool)
@@ -126,7 +126,7 @@ test "balls land on the grass" (seed: u64) {
 
 test "a save brings everything back" {
     let g = Game.new(4)
-    g.money = 1234
+    g.money = 1234.0
     g.collected = 99
     g.tool = 1
     g.held = 17
@@ -141,13 +141,13 @@ test "a save brings everything back" {
     g.open = 2
     g.area = 1
     g.trophies = 6
-    g.earned = 9000
+    g.earned = 9000.0
     g.held_worth = 40
     g.goals = 5
     g.gold_found = 12
     g.best_load = 33
     g.aces = 7
-    g.perks = [1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0]
+    g.perks = [1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     g.staff = [1, 2]
     g.robots = 2
     g.software = 3
@@ -168,7 +168,7 @@ test "a damaged save is refused or made safe" {
     let nan: f64 = 0.0 / 0.0
     let bad: Vec<f64> = [1.0, nan, -5.0, 1.0e300, 1.0e300, 99.0, nan, 99.0, 99.0, -1.0]
     let .Some(g) = Game.load(1, bad) else { assert false; return }
-    assert g.money == 0
+    assert g.money == 0.0
     assert g.tool == CART
     assert g.held == g.capacity()
     assert g.balls.len() == RANGE_FULL
@@ -178,7 +178,7 @@ test "a damaged save is refused or made safe" {
 test "older saves still load" {
     let old: Vec<f64> = [1.0, 500.0, 900.0, 3.0, 40.0, 2.0, 4.0, 3.0, 1.0, 2.0]
     let .Some(g) = Game.load(1, old) else { assert false; return }
-    assert g.money == 500 && g.tool == 2 && g.washer == 3
+    assert g.money == 500.0 && g.tool == 2 && g.washer == 3
     assert g.area == 0 && g.trophies == 0 && g.helpers.len() == 0
 }
 
@@ -190,7 +190,7 @@ test "a helper collects and sells without the player" {
     for i in 0..3u64 { g.balls.push(Ball { x: 640.0 + i.to_f32() * 30.0, y: 2060.0 }) }
     run(mut g, 40.0)
     assert g.balls.len() == 0
-    assert g.money == 4
+    assert g.money == 4.0
     assert g.held == 0
 }
 
@@ -204,24 +204,24 @@ test "helpers never lose or invent a ball" (seed: u64) {
     let carried: u64 = 0
     for one in g.helpers { carried += one.held }
     assert g.balls.len() + g.collected == START_BALLS
-    assert g.money + carried >= START_BALLS
+    assert g.money + carried.to_f64() >= START_BALLS.to_f64()
 }
 
 test "areas open in order, cost once and raise the price" {
     let g = Game.new(2)
-    g.money = 100_000
+    g.money = 100_000.0
     assert !g.go(2)
     g.held = 5
     g.held_worth = 5
     assert g.go(1)
-    assert g.money == 94_005
+    assert g.money == 94_005.0
     assert g.held == 0
-    assert g.value(10) == 30
+    assert g.value(10) == 30.0
     assert g.go(2)
-    assert g.money == 4_005
+    assert g.money == 4_005.0
     assert g.go(0)
     assert g.go(2)
-    assert g.money == 4_005
+    assert g.money == 4_005.0
 }
 
 test "golden balls pay ten times" {
@@ -229,7 +229,7 @@ test "golden balls pay ten times" {
     g.balls = [Ball { x: 430.0, y: 2000.0, gold: true }]
     assert g.click(430.0, 2000.0) == .Picked
     assert g.gold_found == 1
-    assert g.value(g.held_worth) == 10
+    assert g.value(g.held_worth) == 10.0
 }
 
 test "wading is slower" {
@@ -243,24 +243,24 @@ test "wading is slower" {
 
 test "a restart trades the run for trophies" {
     let g = Game.new(2)
-    g.earned = 24_999
+    g.earned = 24_999.0
     assert !g.restart()
-    g.earned = 130_000
-    g.money = 500
+    g.earned = 130_000.0
+    g.money = 500.0
     g.washer = 4
     g.open = 1
     g.collected = 777
     assert g.trophies_ready() == 2
     assert g.restart()
     assert g.trophies == 2 && g.collected == 777
-    assert g.money == 0 && g.washer == 0 && g.open == 0 && g.earned == 0
+    assert g.money == 0.0 && g.washer == 0 && g.open == 0 && g.earned == 0.0
     assert g.tool == 1
-    assert g.value(100) == 150
+    assert g.value(100) == 150.0
 }
 
 test "training waits for the first helper" {
     let g = Game.new(2)
-    g.money = 5000
+    g.money = 5000.0
     assert !g.buy(.Training)
     assert g.buy(.Helpers) && g.buy(.Training)
 }
@@ -295,23 +295,23 @@ test "a goal pays once and survives a restart" {
     assert e.goal && g.goals_done() == 1
     let again = g.step(0.02, 0.0, 0.0)
     assert !again.goal
-    assert g.value(100) == 103
-    g.earned = 25_000
+    assert g.value(100) == 103.0
+    g.earned = 25_000.0
     assert g.restart()
     assert g.goal_done(0)
-    assert g.value(100) == 128
+    assert g.value(100) == 128.0
 }
 
 test "helpers earn while the player is away, up to four hours" {
     let g = Game.new(3)
-    assert g.away(3600.0) == 0
+    assert g.away(3600.0) == 0.0
     g.help = 2
     // Everyone knows it all already, so nobody learns in between.
     for i in 0..MOST_GOLFERS { g.learn(i, 1_000_000) }
-    assert g.away(30.0) == 0
-    assert g.away(0.0 / 0.0) == 0
+    assert g.away(30.0) == 0.0
+    assert g.away(0.0 / 0.0) == 0.0
     let hour = g.away(3600.0)
-    assert hour > 500
+    assert hour > 500.0
     assert g.money == hour && g.earned == hour
     assert g.away(14_400.0) == g.away(1.0e9)
 }
@@ -354,20 +354,20 @@ test "perks survive a restart and shape the new run" {
     g.trophies = 20
     assert g.buy_perk(.Start) && g.buy_perk(.Crew) && g.buy_perk(.Pockets)
     assert g.help == 1 && g.helpers.len() == 1
-    g.earned = 25_000
+    g.earned = 25_000.0
     assert g.restart()
-    assert g.money == 250 && g.earned == 0
+    assert g.money == 250.0 && g.earned == 0.0
     assert g.help == 1 && g.helpers.len() == 1
     assert g.perk(.Pockets) == 1
     let s = g.save()
     let .Some(b) = Game.load(3, s) else { assert false; return }
-    assert b.earned == 0 && b.save() == s
+    assert b.earned == 0.0 && b.save() == s
 }
 
 test "perks stop at their last level" {
     let g = Game.new(2)
     g.trophies = 100_000
-    for i in 0..PERKS {
+    for i in 0..10u64 {
         for n in 0..perk_max(perk_at(i)) { assert g.buy_perk(perk_at(i)) }
         assert !g.buy_perk(perk_at(i))
     }
@@ -378,7 +378,7 @@ test "perks stop at their last level" {
 test "a save that spent more trophies than it has loses its perks" {
     let g = Game.new(2)
     g.trophies = 1
-    g.perks = [3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0]
+    g.perks = [3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     assert b.spent() == 0 && b.unspent() == 1
 }
@@ -394,8 +394,8 @@ test "the nights perk doubles the hours, then the pace" {
     let eight = g.away(1.0e6)
     g.perks[6] = 2
     let full = g.away(1.0e6)
-    assert eight >= four * 2 - 2 && eight <= four * 2 + 2
-    assert full >= eight * 2 - 2 && full <= eight * 2 + 2
+    assert eight >= four * 2.0 - 2.0 && eight <= four * 2.0 + 2.0
+    assert full >= eight * 2.0 - 2.0 && full <= eight * 2.0 + 2.0
 }
 
 test "balls further out are worth more" {
@@ -426,10 +426,10 @@ test "each golfer hits as far as their own club" (seed: u64) {
     let g = Game.new(seed)
     g.skills[0] = Skill { who: 0, xp: xp_for(10) }
     g.skills[1] = Skill { who: 1 }
-    g.money = 10_000
+    g.money = 10_000.0
     assert !g.use_club(0, 2)
     assert g.use_club(0, 1) && g.use_club(0, 2) && g.use_club(0, 3)
-    assert g.money == 10_000 - 45 - 300 - 1_800
+    assert g.money == 10_000.0 - 45.0 - 300.0 - 1_800.0
     let (far, _) = practise(mut g, 0, 300)
     let (near, _) = practise(mut g, 1, 300)
     assert far > near + 40.0
@@ -443,7 +443,7 @@ test "lessons bring only that golfer closer to the holes" (seed: u64) {
     let g = Game.new(seed)
     g.skills[0] = Skill { who: 0 }
     g.skills[1] = Skill { who: 1, tier: LEGENDARY, xp: xp_for(30) }
-    g.money = 100_000
+    g.money = 100_000.0
     for i in 0..MOST_LESSONS { assert g.teach(1) }
     assert !g.teach(1)
     let (_, wild) = practise(mut g, 0, 300)
@@ -453,7 +453,7 @@ test "lessons bring only that golfer closer to the holes" (seed: u64) {
 
 test "golfers must be hired before they can be upgraded" {
     let g = Game.new(2)
-    g.money = 10_000
+    g.money = 10_000.0
     assert !g.use_club(2, 1) && !g.teach(2)
     assert g.buy(.Golfers)
     g.learn(2, xp_for(3))
@@ -467,7 +467,7 @@ test "a hole in one pays at once and leaves no ball" {
     g.shots.push(Shot { x0: 200.0, y0: TEE_Y, x1: hole.x, y1: y, t: 0.0, time: 0.1, gold: false, ace: true })
     let e = g.step(0.2, 0.0, 0.0)
     assert e.aces == 1 && g.aces == 1
-    assert g.money == ACE_WORTH * 2
+    assert g.money == (ACE_WORTH * 2).to_f64()
     assert g.balls.len() == 1
 }
 
@@ -483,7 +483,7 @@ test "club regulars begin each run already able to hit further" {
     assert g.buy_perk(.Regulars) && g.buy_perk(.Regulars)
     assert g.skills[0].lessons == 2 && g.skills[0].club == 2
     g.skills[0].lessons = 5
-    g.earned = 25_000
+    g.earned = 25_000.0
     assert g.restart()
     for one in g.skills { assert one.best == 2 && one.club == 2 && one.lessons == 2 && one.used == 0 }
 }
@@ -519,7 +519,7 @@ test "a save from when golfers shared upgrades gives them to everyone" {
 
 test "a golfer's tier limits how many upgrades they can take" {
     let g = Game.new(2)
-    g.money = 1_000_000
+    g.money = 1_000_000.0
     g.skills[0] = Skill { who: 0, xp: xp_for(10) }
     assert g.use_club(0, 1) && g.use_club(0, 2) && g.teach(0) && g.teach(0)
     let money = g.money
@@ -540,7 +540,7 @@ test "each level takes more XP than the last, up to the tier's cap" {
         last = step
     }
     let g = Game.new(2)
-    g.money = 1_000_000
+    g.money = 1_000_000.0
     for t in 0..4u64 {
         g.skills[0] = Skill { who: 0, tier: t }
         assert g.skills[0].level() == 1 && g.skills[0].slots() == 1
@@ -582,16 +582,16 @@ test "scouting finds every tier, commons most often" {
 
 test "a scouted golfer takes over a mat and half the money comes back" {
     let g = Game.new(7)
-    g.money = 200
+    g.money = 200.0
     assert !g.swap(0)
     assert g.teach(0)
-    assert g.scout() && g.money == 60
+    assert g.scout() && g.money == 60.0
     let .Some(new) = g.guest else { assert false; return }
     assert !g.swap(4)
     assert g.swap(0)
     assert g.skills[0] == new && g.guest is .None
-    assert g.money == 80
-    assert g.scout_cost() == 140 && g.album_size() == 1
+    assert g.money == 80.0
+    assert g.scout_cost() == 140.0 && g.album_size() == 1
 }
 
 test "trophies unlock better golfers" (seed: u64) {
@@ -622,7 +622,7 @@ test "golfers already signed stay when their tier is still locked" {
 
 test "taller venues need trophies and hold more golfers" {
     let g = Game.new(2)
-    g.money = 100_000_000
+    g.money = 100_000_000.0
     for i in 0..3u64 { assert g.buy(.Golfers) }
     assert !g.buy(.Golfers)
     assert g.go(1) && g.go(2)
@@ -684,10 +684,10 @@ test "the auto cart collects and sells once the player stops" {
     g.balls.push(Ball { x: 300.0, y: 1900.0 })
     g.tool = CART
     run(mut g, 20.0)
-    assert g.money == 0
+    assert g.money == 0.0
     g.tool = AUTO
     run(mut g, 40.0)
-    assert g.balls.len() == 0 && g.money == 2 && g.held == 0
+    assert g.balls.len() == 0 && g.money == 2.0 && g.held == 0
 }
 
 test "the player always takes back control from the auto cart" {
@@ -708,7 +708,7 @@ test "a robot works only the zone that it is given" {
     let g = alone(300.0, TEE_Y - 50.0 * YARD)
     g.balls.push(Ball { x: 400.0, y: TEE_Y - 150.0 * YARD })
     g.balls.push(Ball { x: 500.0, y: TEE_Y - 250.0 * YARD })
-    g.money = 12_000
+    g.money = 12_000.0
     g.trophies = 1
     assert !g.buy(.Software)
     assert g.buy(.Robots) && g.helpers.len() == 1
@@ -716,14 +716,14 @@ test "a robot works only the zone that it is given" {
     assert g.set_zone(0, 1) && !g.set_zone(0, 3) && !g.set_zone(1, 0)
     run(mut g, 60.0)
     g.golfers.clear()
-    assert g.balls.len() == 2 && g.money == 2
+    assert g.balls.len() == 2 && g.money == 2.0
     for b in g.balls { assert zone_of(b.y) != 1 }
 }
 
 test "helpers and robots can be hired in any order" {
     let g = Game.new(2)
     g.trophies = 1
-    g.money = 1_000_000
+    g.money = 1_000_000.0
     assert g.buy(.Robots) && g.buy(.Helpers) && g.buy(.Robots) && g.buy(.Helpers)
     let people: u64 = 0
     for one in g.helpers { if one.robot == 0 { people += 1 } }
@@ -737,26 +737,26 @@ test "staff are hired once, then take breaks for free" {
     let g = Game.new(2)
     g.trophies = 1
     assert !g.employ(.Coach)
-    g.money = 8_000
-    assert g.employ(.Coach) && g.money == 0 && g.at_work(.Coach)
+    g.money = 8_000.0
+    assert g.employ(.Coach) && g.money == 0.0 && g.at_work(.Coach)
     assert g.employ(.Coach) && !g.at_work(.Coach)
-    assert g.employ(.Coach) && g.at_work(.Coach) && g.money == 0
+    assert g.employ(.Coach) && g.at_work(.Coach) && g.money == 0.0
 }
 
 test "the coach and the manager buy things, but never most of the money" {
     let g = alone(100.0, 100.0)
-    g.money = 10_000
+    g.money = 10_000.0
     g.staff = [1, 1]
     let _ = g.step(0.02, 0.0, 0.0)
-    assert g.money < 10_000 && g.money > 6_000
+    assert g.money < 10_000.0 && g.money > 6_000.0
     run(mut g, 200.0)
     assert g.skills[0].used == 4 && g.skills[1].used == 4
     assert g.tool > 0 && g.washer > 0
     let poor = alone(100.0, 100.0)
-    poor.money = 30
+    poor.money = 30.0
     poor.staff = [1, 1]
     run(mut poor, 5.0)
-    assert poor.money == 30
+    assert poor.money == 30.0
 }
 
 test "loyal staff are back at work after a restart" {
@@ -764,9 +764,9 @@ test "loyal staff are back at work after a restart" {
     g.trophies = 5
     assert g.buy_perk(.Staff)
     assert g.at_work(.Coach) && !g.at_work(.Manager)
-    g.money = 20_000
+    g.money = 20_000.0
     assert g.employ(.Manager)
-    g.earned = 25_000
+    g.earned = 25_000.0
     assert g.restart()
     assert g.at_work(.Coach) && !g.at_work(.Manager)
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
@@ -775,23 +775,23 @@ test "loyal staff are back at work after a restart" {
 
 test "a helper in a cart carries more and sweeps up what they pass" {
     let g = alone(100.0, 2000.0)
-    g.money = 100_000
+    g.money = 100_000.0
     assert !g.buy(.Carts)
     assert g.buy(.Helpers) && g.buy(.Carts)
     // One cart for each helper.
     assert !g.buy(.Carts)
     assert g.room_for(0) == helper_room(0) * CART_ROOM
     g.golfers.clear()
-    g.money = 0
+    g.money = 0.0
     for i in 0..20u64 { g.balls.push(Ball { x: 110.0 + i.to_f32() * 20.0, y: 2010.0 }) }
     run(mut g, 12.0)
-    assert g.balls.len() == 0 && g.collected == 21 && g.helpers[0].held + g.money == 21
+    assert g.balls.len() == 0 && g.collected == 21 && g.helpers[0].held.to_f64() + g.money == 21.0
 }
 
 test "carts go to people, never to robots" {
     let g = Game.new(2)
     g.trophies = 1
-    g.money = 1_000_000
+    g.money = 1_000_000.0
     assert g.buy(.Robots) && g.buy(.Helpers) && g.buy(.Helpers) && g.buy(.Carts)
     assert !g.drives(0) && g.drives(1) && !g.drives(2)
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
@@ -800,7 +800,7 @@ test "carts go to people, never to robots" {
 
 test "the first run is played by hand, and trophies unlock what works by itself" {
     let g = Game.new(2)
-    g.money = 10_000_000
+    g.money = 10_000_000.0
     g.tool = CART
     assert !g.buy(.Tool) && !g.buy(.Robots) && !g.employ(.Coach) && !g.employ(.Manager)
     g.trophies = 1
@@ -818,7 +818,7 @@ test "a favorite stays through a restart and trains again" (seed: u64) {
     g.skills[1] = Skill { who: who, tier: 2, born: [7, 9, 4, 5], trained: [1, 0, 2, 0], best: 3, club: 3, lessons: 3, used: 6, spent: 3000, xp: 4000 }
     g.skills[9] = Skill { who: who }
     assert g.star(1) && g.is_star(who)
-    g.earned = 25_000
+    g.earned = 25_000.0
     assert g.restart()
     assert g.skills[0] == Skill { who: who, tier: 2, born: [7, 9, 4, 5], trained: [1, 0, 2, 0], xp: 4000 }
     assert g.is_star(who)
@@ -835,22 +835,22 @@ test "favorites have one place, then two" {
     g.trophies = 15
     assert g.star(0) && g.star(1) && g.is_star(a) && g.is_star(b)
     // Someone who is swapped out is no longer a favorite.
-    g.money = 1_000
+    g.money = 1_000.0
     assert g.scout() && g.swap(0)
     assert !g.is_star(a) && g.is_star(b)
-    g.earned = 25_000
+    g.earned = 25_000.0
     assert g.restart()
     assert g.skills[0].who == b
 }
 
 test "the album counts each golfer once per tier and pays for good" {
     let g = Game.new(2)
-    assert g.album_size() == 0 && g.value(100) == 100
-    g.money = 1_000_000
+    assert g.album_size() == 0 && g.value(100) == 100.0
+    g.money = 1_000_000.0
     for i in 0..10u64 { assert g.scout() }
     let n = g.album_size()
-    assert n > 5 && n <= 10 && g.value(100) == 100 + n
-    g.earned = 25_000
+    assert n > 5 && n <= 10 && g.value(100) == (100 + n).to_f64()
+    g.earned = 25_000.0
     assert g.restart()
     assert g.album_size() == n
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
@@ -863,7 +863,7 @@ test "a lost wallet pays whoever walks up to it" {
     let .Some(b) = g.wallet else { assert false; return }
     g.walk_to(b.x, b.y)
     run(mut g, 8.0)
-    assert g.wallet is .None && g.money == WALLET_WORTH
+    assert g.wallet is .None && g.money == WALLET_WORTH.to_f64()
 }
 
 test "a golfer's dare pays when enough balls are picked up in time" {
@@ -873,15 +873,15 @@ test "a golfer's dare pays when enough balls are picked up in time" {
     g.balls.push(Ball { x: 440.0, y: 2030.0 })
     assert g.click(430.0, 2000.0) == .Picked && g.click(440.0, 2030.0) == .Picked
     let e = g.step(0.02, 0.0, 0.0)
-    assert e.favor == 2 && g.money == 4 && g.favor.left == 0.0
+    assert e.favor == 2 && g.money == 4.0 && g.favor.left == 0.0
     g.favor = Favor { need: 2, left: 1.0 }
     run(mut g, 2.0)
-    assert g.money == 4 && g.favor.left == 0.0
+    assert g.money == 4.0 && g.favor.left == 0.0
 }
 
 test "cups are won by strong golfers, one after another, and pay for good" {
     let g = Game.new(2)
-    g.money = 100_000
+    g.money = 100_000.0
     assert !g.enter_cup(0)
     g.trophies = 1
     let before = g.value(1000)
@@ -895,7 +895,7 @@ test "cups are won by strong golfers, one after another, and pay for good" {
         assert !g.is_playing(0)
         tries += 1
     }
-    assert g.cups == 1 && g.value(1000) >= before * 109 / 100
+    assert g.cups == 1 && g.value(1000) >= before * 109.0 / 100.0
     assert g.cups_won() == 1
     g.cups = 7
     assert g.cup_chance(g.skills[0]) == 0
@@ -912,7 +912,7 @@ fn master(who: u64) -> Skill { Skill { who: who, tier: LEGENDARY, born: [10; 4],
 test "the last cup begins a tougher season with bigger prizes, and the bonus stays" {
     let g = Game.new(2)
     g.trophies = 1
-    g.money = 1_000_000_000
+    g.money = 1_000_000_000.0
     g.cups = 7
     g.tour.levels[2] = 9
     g.skills[0] = master(5)
@@ -930,7 +930,7 @@ test "the last cup begins a tougher season with bigger prizes, and the bonus sta
     assert fee == 100_000_000 && cup_fee(7, 1) == 200_000_000
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     assert b.seasons == 1 && b.save() == g.save()
-    g.earned = 25_000
+    g.earned = 25_000.0
     assert g.restart() && g.seasons == 1
 }
 
@@ -946,7 +946,7 @@ test "a world champion from before the seasons starts the second one" {
 test "the caddie enters the best golfer when the odds are good" {
     let g = Game.new(2)
     g.trophies = 1
-    g.money = 100_000
+    g.money = 100_000.0
     g.skills[1] = master(5)
     g.rainbow[0] = 1 << 5
     run(mut g, 3.0)
@@ -965,12 +965,12 @@ test "the caddie enters the best golfer when the odds are good" {
     g.cup_left = 0.0
     g.cups = 7
     g.seasons = 3
-    g.money = 100_000_000_000
+    g.money = 100_000_000_000.0
     run(mut g, 3.0)
     assert g.cup_left == 0.0
     g.cups = 0
     g.seasons = 0
-    g.money = 3_000
+    g.money = 3_000.0
     run(mut g, 1.2)
     assert g.cup_left == 0.0
 }
@@ -1001,7 +1001,7 @@ test "the caddie scouts better golfers, but keeps stars and the player's own fin
     let kept = g.skills[0].who
     assert g.star(0)
     g.skills[1] = Skill { who: 9, tier: 0, born: [1; 4] }
-    g.money = 1_000_000
+    g.money = 1_000_000.0
     assert g.scout()
     let found = g.guest
     g.tour.resting = false
@@ -1009,7 +1009,7 @@ test "the caddie scouts better golfers, but keeps stars and the player's own fin
     assert g.guest == found && g.skills[1].who == 9
     run(mut g, 90.0)
     assert g.guest is .None && g.skills[1].standing() > 100 && g.skills[0].who == kept
-    assert g.scout_cost() > g.money / 50
+    assert g.scout_cost() > g.money / 50.0
 }
 
 test "the pro tour trades trophies and perks for lasting points" {
@@ -1028,7 +1028,7 @@ test "the pro tour trades trophies and perks for lasting points" {
     assert g.cups == 3 && g.goals == 7 && g.album_size() == 2 && g.skills[0].who == who
     let before = g.value(100)
     assert g.buy_tour(0) && g.buy_tour(0) && !g.buy_tour(0)
-    assert g.tour_left() == 2 && g.value(100) / 4 == before
+    assert g.tour_left() == 2 && std.f64.floor(g.value(100) / 4.0) == before
     assert g.buy_tour(3) && g.trophies == 5
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     assert b.tour == g.tour && b.save() == g.save()
@@ -1037,14 +1037,14 @@ test "the pro tour trades trophies and perks for lasting points" {
 test "the agent leases venues and restarts, unless on a break" {
     let g = alone(100.0, 100.0)
     g.tour = Tour { count: 1, points: 6, levels: [0, 2, 0, 0, 0], paused: true }
-    g.money = 7_500
-    g.earned = 700_000
+    g.money = 7_500.0
+    g.earned = 700_000.0
     run(mut g, 2.0)
     assert g.open == 0 && g.trophies == 0
     g.tour.paused = false
     run(mut g, 1.5)
     assert g.trophies == 5 && g.open == 0 && g.tour.levels[1] == 2
-    g.money = 7_500
+    g.money = 7_500.0
     run(mut g, 1.5)
     assert g.open == 1 && g.area == 1
 }
@@ -1062,7 +1062,7 @@ test "the perk and the tour add stars, up to a whole floor" {
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     assert b.stars == g.stars && b.star_places() == 5 && b.save() == g.save()
     // Everyone comes along, and has a mat right away.
-    g.earned = 25_000
+    g.earned = 25_000.0
     assert g.restart() && g.golfer_count() == 5
     for i in 0..5u64 { assert g.skills[i].who == who[i] && g.skills[i].xp > 0 && g.is_star(who[i]) }
     // The tour takes the perk, but nobody loses their star.
@@ -1074,7 +1074,7 @@ test "the perk and the tour add stars, up to a whole floor" {
 test "a funnel rolls nearby balls in and sells them" {
     let g = Game.new(5)
     g.trophies = 1
-    g.money = 8_000
+    g.money = 8_000.0
     let hole = hole_at(0, 0)
     let near = Ball { x: hole.x + hole.r, y: TEE_Y - YARD * hole.yards }
     let far = Ball { x: hole.x + hole.r * 2.0, y: near.y }
@@ -1082,7 +1082,7 @@ test "a funnel rolls nearby balls in and sells them" {
     g.balls = [near, far]
     assert g.funnel_at(near) is .None
     // A ball that already lies there rolls in too.
-    assert g.buy(.Funnels) && g.money == 0
+    assert g.buy(.Funnels) && g.money == 0.0
     assert g.balls.len() == 1 && g.rolls.len() == 1
     run(mut g, 1.0)
     assert g.money == g.value(1) && g.collected == 1 && g.rolls.len() == 0
@@ -1097,17 +1097,17 @@ test "a funnel rolls nearby balls in and sells them" {
     run(mut g, 0.2)
     assert g.money == due && g.aces == 1
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
-    assert b.funnels == 1 && b.away(3600.0) > 0
+    assert b.funnels == 1 && b.away(3600.0) > 0.0
 }
 
 test "funnels need a trophy, and a restart takes them away" {
     let g = Game.new(5)
-    g.money = 10_000_000
+    g.money = 10_000_000.0
     assert !g.buy(.Funnels)
     g.trophies = 1
     for i in 0..HOLES { assert g.buy(.Funnels) }
     assert !g.buy(.Funnels)
-    g.earned = 25_000
+    g.earned = 25_000.0
     assert g.restart() && g.funnels == 0
 }
 
@@ -1136,7 +1136,7 @@ test "a legend at the last level can prestige, and keeps it" {
     assert !g.prestige(0, 0)
     g.skills[0] = Skill { who: g.skills[0].who, tier: LEGENDARY, born: [8, 7, 6, 5] }
     assert !g.prestige(0, 0)
-    for n in 0..MOST_PRESTIGE {
+    for n in 0..5u8 {
         g.learn(0, 1_000_000)
         assert g.train(0, 3) && !g.prestige(0, 9)
         // Luck once, then pace each time.
@@ -1144,7 +1144,6 @@ test "a legend at the last level can prestige, and keeps it" {
         assert g.skills[0].level() == 1 && g.skills[0].prestige == n + 1 && g.skills[0].points() == 0
     }
     g.learn(0, 1_000_000)
-    assert !g.prestige(0, 0)
     // Pace was 8 and went up 4 times. Its limit did too, and training can fill the rest.
     assert g.skills[0].stat(0) == 12 && g.skills[0].stat_cap(0) == 14 && g.skills[0].stat(3) == 6 && g.skills[0].stat_cap(3) == 11
     assert g.train(0, 0) && g.train(0, 0) && !g.train(0, 0) && g.skills[0].stat(0) == 14
@@ -1153,8 +1152,8 @@ test "a legend at the last level can prestige, and keeps it" {
     assert Skill { born: [10; 4], raised: [0, 5, 0, 0] }.wildness() > 0.0
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     assert b.skills[0] == g.skills[0] && b.save() == g.save()
-    g.earned = 25_000
-    assert g.restart() && g.skills[0].prestige == MOST_PRESTIGE && g.skills[0].stat(0) == 14
+    g.earned = 25_000.0
+    assert g.restart() && g.skills[0].prestige == 5 && g.skills[0].stat(0) == 14
 }
 
 test "some legends are shiny" {
@@ -1179,7 +1178,7 @@ test "goals count golfers at their last level, shinies and prestiges for good" {
     while g.shinies == 0 {
         g.scouted = 0
         g.album = [0; 12]
-        g.money = 1_000
+        g.money = 1_000.0
         assert g.scout()
     }
     let .Some(new) = g.guest else { assert false; return }
@@ -1194,7 +1193,7 @@ test "goals count golfers at their last level, shinies and prestiges for good" {
     while s.len() > 272 { let _ = s.pop() ?? 0.0 }
     let .Some(c) = Game.load(3, s) else { assert false; return }
     assert c.maxed == 1 && c.shinies == 1 && c.prestiges == 1
-    g.earned = 25_000
+    g.earned = 25_000.0
     assert g.restart() && g.maxed == 1 && g.shinies == 1 && g.prestiges == 1
 }
 
@@ -1278,7 +1277,7 @@ test "the fame perk can be bought again and again, for more each time" {
     let before = g.value(1000)
     assert g.buy_perk(.Fame) && g.buy_perk(.Fame) && g.buy_perk(.Fame) && !g.buy_perk(.Fame)
     // It took 10, 15 and 20 trophies, and each level adds 10 percent.
-    assert g.unspent() == 0 && g.value(1000) == before * 130 / 100
+    assert g.unspent() == 0 && g.value(1000) == before * 130.0 / 100.0
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     assert b.perk(.Fame) == 3 && b.value(1000) == g.value(1000)
     // Spending trophies takes nothing from the tour.
@@ -1304,7 +1303,7 @@ test "the album remembers who was shiny" {
     // Training or a prestige can make someone shiny too, and it stays when they lose it or leave.
     assert b.train(1, 3) && b.was_shiny(5) && b.album_size() == n + 1
     b.skills[1] = Skill { who: 6, tier: 0 }
-    b.earned = 25_000
+    b.earned = 25_000.0
     assert b.restart() && b.was_shiny(5) && b.was_shiny(last) && !b.was_shiny(6)
     let .Some(c) = Game.load(4, b.save()) else { assert false; return }
     assert c.was_shiny(5) && c.save() == b.save()
@@ -1330,17 +1329,17 @@ test "the collection goals count people, rarities and shinies" {
 
 test "scouting costs more as the collection grows, but climbs gently" {
     let g = Game.new(2)
-    assert g.scout_cost() == 100
+    assert g.scout_cost() == 100.0
     g.scouted = 10
-    assert g.scout_cost() == 200
+    assert g.scout_cost() == 200.0
     g.scouted = 0
-    let last: u64 = 0
+    let last: f64 = 0.0
     for t in 0..4u64 { for who in 0..PEOPLE {
         g.album[t + who / ALBUM_BITS * 4] = g.album[t + who / ALBUM_BITS * 4] | (1 << (who % ALBUM_BITS))
-        assert g.scout_cost() >= last && (last == 0 || g.scout_cost() <= last * 3 / 2)
+        assert g.scout_cost() >= last && (last == 0.0 || g.scout_cost() <= last * 1.5)
         last = g.scout_cost()
     } }
-    assert last > 2_000_000 && last < 3_000_000
+    assert last > 2_000_000.0 && last < 3_000_000.0
     g.scouted = 150
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     assert b.scouted == 150 && b.scout_cost() == g.scout_cost()
@@ -1349,7 +1348,7 @@ test "scouting costs more as the collection grows, but climbs gently" {
 test "every golfer has a career that lasts through restarts and saves" {
     let g = Game.new(2)
     g.trophies = 1
-    g.money = 1_000_000_000
+    g.money = 1_000_000_000.0
     g.cups = 7
     g.tour.levels[2] = 9
     g.skills[0] = master(5)
@@ -1360,7 +1359,7 @@ test "every golfer has a career that lasts through restarts and saves" {
     assert c.titles == 1 && c.cups == 1 && c.played >= 1 && c.hits > 5 && c.best_level == 30 && c.restarts == 0
     assert g.careers[g.skills[1].who].hits > 5 && g.careers[g.skills[1].who].played == 0
     assert g.prestige(0, 1) && g.careers[5].prestiges == 1
-    g.earned = 25_000
+    g.earned = 25_000.0
     assert g.restart() && g.careers[5].restarts == 1 && g.careers[5].hits == c.hits && g.careers[5].best_level == 30
     // Counts that are too big for a save stop at the most that fits.
     g.careers[PEOPLE - 1] = Career { hits: 4_000_000_000, aces: 1_000_000, played: 9_999, cups: 77, titles: 900, prestiges: 3, restarts: 5_000, best_level: 30 }
@@ -1386,10 +1385,10 @@ test "every rarity and the shiny one make a full set, which pays like a goal" {
     let bit: u64 = 1 << (at % ALBUM_BITS)
     for t in 0..4u64 { assert g.full_sets() == 0; g.album[4 + t] = bit }
     let before = g.value(10_000)
-    assert before == 10_400 && !g.has_full_set(at)
+    assert before == 10_400.0 && !g.has_full_set(at)
     g.rainbow[1] = bit
     assert g.has_full_set(at) && !g.has_full_set(0) && g.full_sets() == 1
-    assert g.value(10_000) == 10_000 * (100 + 5 + GOAL_BONUS) / 100
+    assert g.value(10_000) == (10_000 * (100 + 5 + GOAL_BONUS) / 100).to_f64()
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     assert b.full_sets() == 1
 }
@@ -1411,7 +1410,7 @@ test "goals for teams and for what one golfer can do" {
     run(mut g, 0.1)
     assert g.goal_done(49) && g.goal_done(50) && g.goal_done(51)
     // Only a win by a common golfer makes an underdog.
-    g.money = 1_000_000
+    g.money = 1_000_000.0
     g.tour.levels[2] = 9
     while g.cups == 0 { assert g.enter_cup(0); run(mut g, 45.5) }
     assert !g.goal_done(52)
@@ -1507,7 +1506,7 @@ test "Jeff and Phu are better together, once both are at the range" {
     run(mut g, 1.2)
     assert g.buddies == 1 && g.with_buddy(0) && g.with_buddy(2) && !g.with_buddy(1)
     assert std.f32.abs(g.swing_time(0) - alone * BUDDY_PACE) < 0.001
-    g.earned = 25_000
+    g.earned = 25_000.0
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     assert b.buddies == 1 && b.save() == g.save()
     assert g.restart() && g.buddies == 1
@@ -1521,11 +1520,167 @@ test "goals unlock styles, which last" {
     for k in 0..STYLE_KINDS { for i in 1..STYLES { assert STYLE_GOALS[k][i] < GOALS } }
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     assert b.style == g.style && b.save() == g.save()
-    g.earned = 25_000
+    g.earned = 25_000.0
     assert g.restart() && g.style[1] == 7
     // Something that is not unlocked does not come back from a save.
     let s = g.save()
-    s[s.len() - 1] = 5.0
+    s[s.len() - 26] = 5.0
     let .Some(c) = Game.load(3, s) else { assert false; return }
     assert c.style[2] == 0 && c.style[0] == 1
+}
+
+/// Everything open and the road ahead.
+fn on_the_road() -> Game {
+    let g = Game.new(5)
+    g.trophies = 30
+    g.open = TOWER
+    g.money = 100_000_000.0
+    assert g.go(ROAD) && g.money == 0.0 && g.area == ROAD
+    g.balls.clear()
+    g.breather = 0.0
+    g
+}
+fn wait_for(mut g: Game, seconds: f32) -> u32 {
+    let n = (seconds * 20.0).to_u64()
+    for i in 0..n { let e = g.step(0.05, 0.0, 0.0); if e.road > 0 { return e.road } }
+    0
+}
+
+test "stops on the road ask for more, pay more and win more trophies, without end" {
+    for s in 1..700u64 {
+        assert range.road.worth(s) > range.road.worth(s - 1)
+        assert range.road.need(s + 10) > range.road.need(s) && range.road.trophies(s) >= range.road.trophies(s - 1)
+    }
+    assert range.road.need(9) < range.road.need(10) && range.road.need(1) == range.road.FIRST
+    assert range.road.trophies(0) == 0 && range.road.trophies(9) == 9 && range.road.trophies(10) == 52
+    assert range.road.need(1_000_000) <= range.road.MOST && range.road.trophies(1_000_000) < MOST_TROPHIES
+}
+
+test "sales move the road trip on, and a rival has to be outsold in time" {
+    let g = on_the_road()
+    let earned = g.earned
+    for s in 1..10u64 {
+        g.sold = range.road.need(s)
+        assert wait_for(mut g, 2.0) == 1 && g.done == s && g.best_stop == s
+    }
+    assert g.earned == earned && g.trophies_ready() == 9
+    // The first race starts by itself. Losing it leaves you where you are.
+    assert wait_for(mut g, 3.0) == 2 && g.race > 29.0 && !g.start_race()
+    assert wait_for(mut g, 31.0) == 4 && g.done == 9 && g.losses == 1
+    assert wait_for(mut g, 40.0) == 0
+    assert g.start_race() && g.race > 29.0
+    g.sold = range.road.need(10)
+    assert wait_for(mut g, 1.0) == 3 && g.done == 10 && g.losses == 0 && g.trophies_ready() == 52
+    // A restart takes the trophies along, and the best stop stays on record.
+    assert g.restart() && g.trophies == 82 && g.done == 0 && g.best_stop == 10 && g.area == 0
+}
+
+test "the manager asks a rival for another try" {
+    let g = on_the_road()
+    g.done = 9
+    g.best_stop = 9
+    g.losses = 1
+    g.staff = [0, 1]
+    assert wait_for(mut g, 1.0) == 2
+}
+
+test "what the picker sells in person counts three times against a rival" {
+    let g = on_the_road()
+    g.done = 9
+    assert g.start_race()
+    g.held = 5
+    g.held_worth = 5
+    g.px = HUT_X
+    g.py = HUT_Y
+    let pay = g.value(5)
+    let before = g.money
+    let _ = g.step(0.01, 0.0, 0.0)
+    assert g.money == before + pay && g.sold == pay * 3.0
+}
+
+test "better balls are bought as many at a time as half the money pays for" {
+    let g = on_the_road()
+    g.money = 20_000_000.0
+    let before = g.value(1000)
+    assert g.buy(.Balls) && g.balls_level == 1 && g.money == 0.0 && g.value(1000) >= before * 1.19
+    g.money = 1.0e30
+    let (n, cost) = g.ball_batch()
+    assert n > 50 && cost <= 5.0e29 && g.buy(.Balls) && g.balls_level == 1 + n && g.money == 1.0e30 - cost
+    // They are only for the road.
+    assert g.go(TOWER) && g.value(1000) <= before
+}
+
+test "perks for the road wait for the road, never run out and add up" {
+    let g = Game.new(3)
+    g.trophies = 5_000
+    assert !g.buy_perk(.Hands) && !g.buy_perk(.Road) && !g.buy_perk(.Clock)
+    g.best_stop = 1
+    let left = g.unspent()
+    let (n, cost) = g.perk_batch(.Hands)
+    assert n > 1 && cost <= 500 && g.buy_perk(.Hands) && g.perk(.Hands) == n && g.unspent() == left - cost
+    assert g.buy_perk(.Clock) && g.race_time() > range.road.RACE_TIME
+    assert g.buy_perk(.Road)
+    let sum: u64 = 0
+    for i in 0..PERKS { for k in 0..g.perks[i] { sum += perk_cost(perk_at(i), k) } }
+    assert g.spent() == sum
+    let s = g.save()
+    let b = Game.load(9, s) ?? Game.new(1)
+    assert b.perks == g.perks && b.save() == s
+}
+
+test "a pace that nobody can swing makes balls worth more" {
+    let g = Game.new(3)
+    assert g.flow() == 1.0
+    g.best_stop = 1
+    let before = g.value(10_000)
+    g.perks[12] = 1000
+    assert g.swing_time(0) == QUICKEST && g.flow() > 5.0 && g.value(10_000) > before * 5.0
+}
+
+test "a road trip, huge money and many prestiges survive a save" {
+    let g = on_the_road()
+    g.done = 137
+    g.best_stop = 140
+    g.balls_level = 90
+    g.money = 1.5e60
+    g.sold = 3.0e29
+    g.losses = 1
+    g.trophies = 123_456_789_012
+    let one = g.skills[0]
+    one.tier = LEGENDARY
+    one.prestige = 40
+    one.raised = [20, 3, 9, 8]
+    g.skills[0] = one
+    g.goals = (1 << 53) + (1 << 57) + 5
+    let s = g.save()
+    let b = Game.load(9, s) ?? Game.new(1)
+    assert b.done == 137 && b.best_stop == 140 && b.balls_level == 90 && b.money == 1.5e60 && b.sold == 3.0e29 && b.trophies == g.trophies
+    assert b.skills[0].prestige == 40 && b.skills[0].raised == one.raised && b.goals == g.goals && b.area == ROAD
+    assert b.save() == s
+}
+
+test "the agent gives up on a run once a rival has won twice" {
+    let g = on_the_road()
+    g.tour.levels[1] = 2
+    g.done = 9
+    g.best_stop = 9
+    g.losses = 1
+    let _ = wait_for(mut g, 0.0)
+    let e = g.step(1.1, 0.0, 0.0)
+    assert !e.renewed
+    g.losses = 2
+    let e = g.step(1.1, 0.0, 0.0)
+    assert e.renewed && g.done == 0 && g.trophies == 39
+}
+
+test "home sales win a limited number of trophies in one run" {
+    let g = Game.new(3)
+    for n in 1..60u64 {
+        g.earned = trophy_goal(n).to_f64()
+        assert g.trophies_ready() == n
+        g.earned -= 1.0
+        assert g.trophies_ready() == n - 1
+    }
+    g.earned = 1.0e200
+    assert g.trophies_ready() == HOME_MOST
 }
