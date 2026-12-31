@@ -56,6 +56,7 @@ pub fn g_step(h: u64, dt: f32, ix: f32, iy: f32) -> u32 {
     if e.sunk > 0 { r += 65536 }
     if e.caddie == 1 { r += 131072 }
     if e.caddie == 2 { r += 262144 }
+    if e.buddies { r += 524288 }
     r
 }
 
@@ -232,19 +233,78 @@ pub fn g_buy_tour(h: u64, i: u32) -> u32 {
 
 /// Send the agent on a break, or back to work.
 /// A person's career: balls hit, holes in one, cups played and won, world titles, prestiges, restarts they
-/// came along for, and their best level.
+/// came along for, their best level, and their buddy plus 1 once that is known.
 @export("g_career")
 pub fn g_career(h: u64, who: u32, mut out: [f64]) {
     let g = std.hot.box_take<Game>(h)
     let c = g.careers[std.num.min(who.to_u64(), PEOPLE - 1)]
+    let pal: f64 = match buddy_of(who.to_u64()) { .Some((b, i)) => if (g.buddies >> i) & 1 == 1 { b.to_f64() + 1.0 } else { 0.0 }, .None => 0.0 }
     std.hot.box_put<Game>(h, move g)
     let v: [u32; 8] = [c.hits, c.aces, c.played, c.cups, c.titles, c.prestiges, c.restarts, c.best_level]
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i].to_f64() }
+    if out.len() > 8 { out[8] = pal }
 }
 /// The shapes of one golfer, for their card.
 @export("g_portrait")
 pub fn g_portrait(who: u32, club: u32, tier: u32, shiny: u32, mut out: [f32]) -> u32 {
     let v = range.draw.portrait(who.to_u64(), club.to_u64(), tier.to_u64(), shiny == 1)
+    let n = std.num.min(v.len(), out.len())
+    for i in 0..n { out[i] = v[i] }
+    n.to_u32()
+}
+/// The hole that the cup is on.
+@export("g_course")
+pub fn g_course(h: u64, top: f32, bottom: f32, mut out: [f32]) -> u32 {
+    let g = std.hot.box_take<Game>(h)
+    let v = range.draw.course(g, top, bottom)
+    std.hot.box_put<Game>(h, move g)
+    let n = std.num.min(v.len(), out.len())
+    for i in 0..n { out[i] = v[i] }
+    n.to_u32()
+}
+/// The cup so far: hole from 0, par, yards, shots taken, whether this hole is over, the ball's place on
+/// it, holes finished, which cup, three rivals, then 9 scores against par for our golfer and for each rival.
+@export("g_round")
+pub fn g_round(h: u64, mut out: [f64]) {
+    let g = std.hot.box_take<Game>(h)
+    let r = g.round
+    let m = range.course.moment(r, CUP_TIME - g.cup_left)
+    std.hot.box_put<Game>(h, move g)
+    let one = range.course.hole(m.hole)
+    let (x, y, _) = range.course.ball(r, m)
+    let v: Vec<f64> = [m.hole.to_f64(), one.par.to_f64(), one.yards.to_f64(), m.shots.to_f64(), if m.shots == m.need { 1.0 } else { 0.0 }, x.to_f64(), y.to_f64(), m.done.to_f64(), r.cup.to_f64()]
+    for who in r.rivals { v.push(who.to_f64()) }
+    for line in r.scores { for one in line { v.push(one.to_f64() - 2.0) } }
+    for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
+}
+/// For each shirt, then cap, then cart: its colour, the goal that unlocks it (99 for none) and whether it
+/// is unlocked. At the end, the three that are worn.
+@export("g_styles")
+pub fn g_styles(h: u64, mut out: [f64]) {
+    let g = std.hot.box_take<Game>(h)
+    let v: Vec<f64> = []
+    for k in 0..STYLE_KINDS { for i in 0..STYLES {
+        v.push(range.draw.style_colour(k, i).to_f64())
+        v.push(STYLE_GOALS[k][i].to_f64())
+        v.push(if g.has_style(k, i) { 1.0 } else { 0.0 })
+    } }
+    for n in g.style { v.push(n.to_f64()) }
+    std.hot.box_put<Game>(h, move g)
+    for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
+}
+@export("g_wear")
+pub fn g_wear(h: u64, kind: u32, i: u32) -> u32 {
+    let g = std.hot.box_take<Game>(h)
+    let ok = g.wear(kind.to_u64(), i.to_u64())
+    std.hot.box_put<Game>(h, move g)
+    if ok { 1 } else { 0 }
+}
+/// The picker and the cart in the colours they wear.
+@export("g_wardrobe")
+pub fn g_wardrobe(h: u64, mut out: [f32]) -> u32 {
+    let g = std.hot.box_take<Game>(h)
+    let v = range.draw.wardrobe(g)
+    std.hot.box_put<Game>(h, move g)
     let n = std.num.min(v.len(), out.len())
     for i in 0..n { out[i] = v[i] }
     n.to_u32()
@@ -474,7 +534,8 @@ pub fn g_info(h: u64, mut out: [f64]) {
     v.push(if g.fame() < g.trophies_for(.Funnels) { 1.0 } else { 0.0 })
     for i in 4..12u64 { v.push(g.album[i].to_f64()) }
     // From 127: seasons finished, the caddie's level, last level and next price, whether they rest, and
-    // whom they last did something for, what cups add to sales, and from 134 who has been shiny.
+    // whom they last did something for, what cups add to sales, from 134 who has been shiny, and
+    // at 137 one of two buddies who were just found, plus 1.
     v.push(g.seasons.to_f64())
     let caddie = g.tour.level(5)
     v.push(caddie.to_f64())
@@ -484,6 +545,7 @@ pub fn g_info(h: u64, mut out: [f64]) {
     v.push(g.caddie_who.to_f64())
     v.push(g.cup_bonus().to_f64())
     for n in g.rainbow { v.push(n.to_f64()) }
+    v.push(g.buddy_news.to_f64())
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
 }
@@ -638,6 +700,9 @@ pub fn root(flag: u32) -> u32 {
         g_agent(h)
         g_caddie(h)
         g_plan(h, 0)
+        g_round(h, mut save)
+        g_styles(h, mut save)
+        let _ = g_course(h, 0.0, 0.0, mut buf) + g_wear(h, 0, 0) + g_wardrobe(h, mut buf)
         g_career(h, 0, mut save)
         let _ = g_portrait(0, 0, 0, 0, mut buf)
         let _ = g_buy_perk(h, 0)

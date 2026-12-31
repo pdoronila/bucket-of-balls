@@ -452,7 +452,31 @@ priv fn heap(mut p: Pen, x: f32, y: f32, w: f32, share: f32) {
     }
 }
 
-const PICKER: Look = Look { shirt: 0xff5a3c, sleeve: 0xff7a5e, dark: 0xd8432a, skin: 0xb87a52, cap: 0xffc928, brim: 0xe0a80f }
+/// Shirts with their light and dark side, caps with their brim, and carts. 1 stands for all colours in turn.
+const SHIRTS: [(u32, u32, u32); 8] = [(0xff5a3c, 0xff7a5e, 0xd8432a), (0x4db8f0, 0x7accf5, 0x2b92c9), (0x3fae62, 0x66c383, 0x2b8548), (0xffc928, 0xffd95e, 0xe0a80f),
+    (0x2b3f73, 0x455b94, 0x1c2b54), (0xf58ac0, 0xf9acd2, 0xd4629d), (0x7b46c9, 0x986bdb, 0x5a2ea0), (0xe6b422, 0xffe27a, 0xa87b0c)]
+const CAPS: [(u32, u32); 8] = [(0xffc928, 0xe0a80f), (0xfff8e7, 0xd9e2dc), (0xff7a5e, 0xd8432a), (0x2bbfb2, 0x0f7f76), (0x2b3f73, 0x1c2b54), (0xc5d0da, 0x8b98a5), (0xe6b422, 0xa87b0c), (1, 1)]
+const CARTS: [u32; 8] = [0x2f6fed, 0xff5a3c, 0xf58ac0, 0x3fae62, 0x24324a, 0x7b46c9, 0xe6b422, 1]
+
+priv fn turning(c: u32, time: f32) -> u32 { if c == 1 { rainbow(time * 0.25 - std.f32.floor(time * 0.25)) } else { c } }
+/// The colour of a style for its button: 1 is every colour.
+pub fn style_colour(kind: u64, i: u64) -> u32 { if kind == 0 { let (c, _, _) = SHIRTS[i]; c } else if kind == 1 { let (c, _) = CAPS[i]; c } else { CARTS[i] } }
+priv fn picker_look(g: range.Game) -> Look {
+    let (shirt, sleeve, dark) = SHIRTS[g.style[0]]
+    let (cap, brim) = CAPS[g.style[1]]
+    Look { shirt: shirt, sleeve: sleeve, dark: dark, skin: 0xb87a52, cap: turning(cap, g.time), brim: turning(brim, g.time + 0.4) }
+}
+/// The picker and the cart in their colours, for the page where they are chosen.
+pub fn wardrobe(g: range.Game) -> Vec<f32> {
+    let p = Pen { out: Vec.with_capacity<f32>(1024), top: -500.0, bottom: 500.0 }
+    let k = picker_look(g)
+    p.line(-59.0, -36.0, -63.0, -22.0, 6.0, k.dark)
+    person(mut p, -50.0, 0.0, 1.0, 0.0, 0.0, k)
+    p.line(-41.0, -36.0, -36.0, -22.0, 6.0, k.sleeve)
+    p.oval(-36.0, -20.0, 3.8, 3.8, k.skin, 1.0)
+    cart(mut p, Ride { x: 36.0, y: 0.0, f: 1.0, moving: false, stride: 0.0, share: 0.6, stripe: turning(CARTS[g.style[2]], g.time), driver: k, sensor: false, alone: true }, g.time)
+    p.out
+}
 
 /// Who drives a cart, and how it looks.
 @derive(Copy)
@@ -492,10 +516,11 @@ priv fn cart(mut p: Pen, r: Ride, time: f32) {
 }
 
 priv fn picker(mut p: Pen, g: range.Game) {
+    let k = picker_look(g)
     if g.tool >= range.CART {
         cart(mut p, Ride {
             x: g.px, y: g.py, f: g.facing, moving: g.moving, stride: g.stride, share: g.held.to_f32() / g.capacity().to_f32(),
-            stripe: 0x2f6fed, driver: PICKER, sensor: g.tool >= range.AUTO, alone: g.auto,
+            stripe: turning(CARTS[g.style[2]], g.time), driver: k, sensor: g.tool >= range.AUTO, alone: g.auto,
         }, g.time)
         return
     }
@@ -505,8 +530,8 @@ priv fn picker(mut p: Pen, g: range.Game) {
     let swing = std.f32.sin(g.stride) * 6.0
     let up = std.f32.abs(std.f32.sin(g.stride)) * 3.0
     let share = g.held.to_f32() / g.capacity().to_f32()
-    p.line(x - 9.0 * f, y - 36.0 - up, x - 13.0 * f - swing * 0.6, y - 22.0 - up, 6.0, PICKER.dark)
-    person(mut p, x, y, f, swing, up, PICKER)
+    p.line(x - 9.0 * f, y - 36.0 - up, x - 13.0 * f - swing * 0.6, y - 22.0 - up, 6.0, k.dark)
+    person(mut p, x, y, f, swing, up, k)
     let hx = x + 14.0 * f + swing * 0.6
     let hy = y - 20.0 - up
     if g.tool == range.ROLLER {
@@ -546,8 +571,8 @@ priv fn picker(mut p: Pen, g: range.Game) {
         p.line(hx + 3.0 * f - 11.0, hy + 7.0, hx, hy, 2.0, 0xa56d2a)
         p.line(hx + 3.0 * f + 11.0, hy + 7.0, hx, hy, 2.0, 0xa56d2a)
     }
-    p.line(x + 9.0 * f, y - 36.0 - up, hx, y - 22.0 - up, 6.0, PICKER.sleeve)
-    p.oval(hx, hy, 3.8, 3.8, PICKER.skin, 1.0)
+    p.line(x + 9.0 * f, y - 36.0 - up, hx, y - 22.0 - up, 6.0, k.sleeve)
+    p.oval(hx, hy, 3.8, 3.8, k.skin, 1.0)
     if g.tool == 0 {
         for i in 0..g.held {
             let c = i.to_f32()
@@ -727,6 +752,86 @@ pub fn portrait(who: u64, club: u64, tier: u64, shiny: bool) -> Vec<f32> {
     p.out
 }
 
+// ── The course ─────────────────────────────────────────────────────────────────────────────────
+
+/// The hole that a cup is on: fairway, hazards, green, our golfer and the ball.
+pub fn course(g: range.Game, top: f32, bottom: f32) -> Vec<f32> {
+    let p = Pen { out: Vec.with_capacity<f32>(8192), top: top, bottom: bottom }
+    let m = range.course.moment(g.round, range.CUP_TIME - g.cup_left)
+    let n = m.hole
+    let one = range.course.hole(n)
+    let k = paint_of(match g.round.cup { 1 => 1, 3 => 2, _ => 0 })
+    let end = one.yards * range.course.YARD
+    // Rough, with stripes, then the fairway from the tee to the green.
+    let y = 420.0
+    let i: u64 = 0
+    while y > 0.0 - end - 520.0 {
+        p.rect(-2400.0, y - 60.0, 5560.0, 61.0, 0.0, if i % 2 == 0 { k.fringe } else { k.tuft })
+        y -= 60.0
+        i += 1
+    }
+    let steps = (end / 12.0).to_u64()
+    let from = if one.par == 3 { steps * 6 / 10 } else { steps / 9 }
+    for wide in 0..2u64 {
+        for s in from..steps + 1 {
+            let (x, y) = range.course.place(n, s.to_f32() / steps.to_f32(), 0.0)
+            if wide == 0 { p.oval(x, y, 92.0, 50.0, k.grass, 1.0) } else { p.oval(x, y, 80.0, 40.0, k.stripe, 1.0) }
+        }
+    }
+    for h in range.course.hazards(n) {
+        let (x, y) = range.course.place(n, h.t, h.side)
+        if h.sand { bunker(mut p, x, y, h.r) } else { pond(mut p, range.Pond { x: x, y: y, rx: h.r, ry: h.r * 0.55 }, g.time) }
+    }
+    p.rect(range.course.MIDDLE - 58.0, -22.0, 116.0, 52.0, 10.0, k.tee_edge)
+    p.rect(range.course.MIDDLE - 54.0, -19.0, 108.0, 44.0, 8.0, k.stripe)
+    p.oval(range.course.MIDDLE - 40.0, 0.0, 4.5, 4.0, 0xff5a3c, 1.0)
+    p.oval(range.course.MIDDLE + 40.0, 0.0, 4.5, 4.0, 0xff5a3c, 1.0)
+    let (cx, cy) = range.course.place(n, 1.0, 0.0)
+    p.oval(cx, cy + 4.0, 86.0, 53.0, k.fringe, 1.0)
+    p.oval(cx, cy, 78.0, 47.0, k.green, 1.0)
+    p.oval(cx - 10.0, cy - 5.0, 54.0, 30.0, k.shine, 1.0)
+    p.oval(cx, cy, 6.0, 3.6, 0x24401f, 1.0)
+    // Trees along both sides, further out than any shot goes.
+    for t in 0..(end / 120.0).to_u64() + 3 {
+        for side in 0..2u64 {
+            let c = (t * 7 + side * 5 + n * 3) % 11
+            let (x, y) = range.course.place(n, (t.to_f32() * 120.0 - 60.0) / end, 0.0)
+            let away = 245.0 + c.to_f32() * 13.0
+            tree(mut p, if side == 0 { x - away } else { x + away }, y - c.to_f32() * 6.0, 0.9 + (c % 4).to_f32() * 0.16)
+        }
+    }
+    let (bx, by, high) = range.course.ball(g.round, m)
+    let (x, y) = range.course.lie(g.round, n, m.shots)
+    let skill = g.skills[g.cup_golfer]
+    let putt = m.shots > 0 && range.dist(x, y, cx, cy) < 90.0
+    if m.shots < m.need {
+        // Back slowly, then through the ball. A putt is a small swing.
+        let a = if m.u < range.course.HIT * 0.75 { -2.1 * m.u / (range.course.HIT * 0.75) }
+            else if m.u < range.course.HIT { -2.1 * (range.course.HIT - m.u) / (range.course.HIT * 0.25) }
+            else { 2.5 * std.f32.min(1.0, (m.u - range.course.HIT) * 6.0) }
+        if skill.tier > 0 { p.ring(x - 25.0, y + 18.0, 21.0, 10.0, 3.0, match skill.tier { 1 => 0x4da3ff, 2 => 0xb57bff, _ => 0xffc928 }, 1.0) }
+        stance(mut p, x - 25.0, y + 17.0, if putt { a * 0.25 } else { a }, if putt { 1 } else { skill.club }, look_of(skill.who))
+    }
+    // The flag is out while they putt.
+    if !putt || m.shots == m.need {
+        p.line(cx, cy, cx, cy - 62.0, 3.0, k.pole)
+        p.tri(cx, cy - 62.0, cx + 33.0, cy - 51.0 + std.f32.sin(g.time * 3.0) * 3.0, cx, cy - 40.0, 0xff5a3c)
+    }
+    if m.shots < m.need {
+        p.oval(bx + high * 0.15, by + 2.0, 6.0, 3.6, SHADE, 0.35)
+        let r = 5.4 + high * 0.03
+        p.oval(bx, by - high, r, r, 0xffffff, 1.0)
+    }
+    p.out
+}
+
+/// Over the heads of buddies who stand at the range together.
+priv fn heart(mut p: Pen, x: f32, y: f32) {
+    p.oval(x - 3.6, y, 4.6, 4.6, 0xff4d7d, 1.0)
+    p.oval(x + 3.6, y, 4.6, 4.6, 0xff4d7d, 1.0)
+    p.tri(x - 7.6, y + 2.4, x + 7.6, y + 2.4, x, y + 10.5, 0xff4d7d)
+}
+
 /// A golfer beside their tee marker, with a dot in front of the mat for each lesson
 /// and a ring in the colour of their tier. The club goes back, whips through, then settles.
 priv fn golfer(mut p: Pen, i: u64, one: range.Golfer, skill: range.Skill, time: f32) {
@@ -815,6 +920,7 @@ pub fn frame(g: range.Game, hx: f32, hy: f32, top: f32, bottom: f32) -> Vec<f32>
     }
     for one in g.puffs { puff(mut p, one) }
     for i in 0..g.golfers.len() { if !g.is_playing(i) { golfer(mut p, i, g.golfers[i], g.skills[i], g.time) } }
+    for i in 0..g.golfers.len() { if !g.is_playing(i) && g.with_buddy(i) { heart(mut p, range.mat_x(range.mat_of(i)) - 25.0, range.TEE_Y + range.floor_of(i).to_f32() * range.FLOOR_H - 27.0 + std.f32.sin(g.time * 3.0 + i.to_f32()) * 2.0) } }
     for s in g.shots { shot(mut p, s) }
     if g.favor.left > 0.0 { bubble(mut p, g.favor) }
     if g.rush > 0.0 { bunting(mut p, g.time) }

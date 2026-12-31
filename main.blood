@@ -100,7 +100,7 @@ pub enum Upgrade { Tool, Shoes, Washer, Golfers, Helpers, Training, Robots, Soft
 
 /// What happened during a step, so that the page can play sounds.
 @derive(Copy)
-pub struct Events { pub hits: u32, pub picked: u32, pub auto: bool, pub gold: u32, pub sold: u32, pub helper_sold: u32, pub rush: bool, pub goal: bool, pub aces: u32, pub wallet: bool, pub favor: u32, pub cup: u32, pub renewed: bool, pub levels: u32, pub sunk: u32, pub caddie: u32 }
+pub struct Events { pub hits: u32, pub picked: u32, pub auto: bool, pub gold: u32, pub sold: u32, pub helper_sold: u32, pub rush: bool, pub goal: bool, pub aces: u32, pub wallet: bool, pub favor: u32, pub cup: u32, pub renewed: bool, pub levels: u32, pub sunk: u32, pub caddie: u32, pub buddies: bool }
 
 /// Who a golfer is and what they have learnt. Clubs: 0 nine-iron, 1 five-iron, 2 three-wood, 3 driver.
 @derive(Copy, Eq)
@@ -200,6 +200,8 @@ pub struct Game {
     pub seasons: u64
     pub cup_left: f32
     pub cup_golfer: u64
+    /// How the cup goes. It stays to look at after the last hole.
+    pub round: range.course.Round
     /// A common golfer won a cup in this run.
     pub underdog: bool
     pub tour: Tour
@@ -208,6 +210,11 @@ pub struct Game {
     pub caddie_did: u32
     pub caddie_who: u64
     pub waited: f32
+    /// Pairs of buddies who were found out, one bit each, and one of them plus 1 in the step that it happens.
+    pub buddies: u64
+    pub buddy_news: u64
+    /// The shirt, cap and cart that the picker chose.
+    pub style: [u64; 3]
     /// Levels that golfers reached in this step.
     pub new_levels: u32
     pub scouted: u64
@@ -272,7 +279,7 @@ pub fn Game.new(seed: u64) -> Game {
         px: WORLD_W / 2.0, py: TEE_Y - 50.0, facing: 1.0, stride: 0.0, moving: false,
         going: false, gx: 0.0, gy: 0.0, balls: [], shots: [], rolls: [], funnels: 0, golfers: [], notes: [], puffs: [], helpers: [],
         held: 0, held_worth: 0, money: 0, collected: 0, tool: 0, shoes: 0, washer: 0, extra_golfers: 0, skills: [Skill {}; 15], guest: .None, scouted: 0, stars: [0; 5], album: [0; 12], rainbow: [0; 3], careers: [Career {}; 69],
-        wallet: .None, lost: 45.0, found: false, favor: Favor {}, quiet: 100.0, cups: 0, seasons: 0, cup_left: 0.0, cup_golfer: 0, underdog: false, tour: Tour {}, caddie_did: 0, caddie_who: 0, waited: 0.0, new_levels: 0,
+        wallet: .None, lost: 45.0, found: false, favor: Favor {}, quiet: 100.0, cups: 0, seasons: 0, cup_left: 0.0, cup_golfer: 0, round: range.course.Round {}, buddies: 0, buddy_news: 0, style: [0; 3], underdog: false, tour: Tour {}, caddie_did: 0, caddie_who: 0, waited: 0.0, new_levels: 0,
         help: 0, training: 0, area: 0, open: 0, trophies: 0, earned: 0,
         goals: 0, maxed: 0, shinies: 0, prestiges: 0, gold_found: 0, best_load: 0, aces: 0, perks: [0; 11], staff: [0; 2], robots: 0, carts: 0, software: 0, zones: [2, 1, 0, 2, 1, 0], idle: 0.0, auto: false, think: 0.0, office: 0.0, rush: 0.0, calm: 150.0,
         seed: if seed == 0 { 1 } else { seed }, time: 0.0,
@@ -526,6 +533,8 @@ priv fn Game.begin(mut g: Game, trophies: u64, perks: [u64; 11]) {
     let album = g.album
     let rainbow = g.rainbow
     let careers = g.careers
+    let buddies = g.buddies
+    let style = g.style
     let cups = g.cups
     let seasons = g.seasons
     let tour = g.tour
@@ -547,6 +556,8 @@ priv fn Game.begin(mut g: Game, trophies: u64, perks: [u64; 11]) {
     g.album = album
     g.rainbow = rainbow
     g.careers = careers
+    g.buddies = buddies
+    g.style = style
     g.cups = cups
     g.seasons = seasons
     g.tour = tour
@@ -564,7 +575,7 @@ pub const CUPS: u64 = 8
 /// Each cup won makes every sale pay this many percent more, for good, and so does finishing a season.
 pub const CUP_BONUS: u64 = 10
 pub const SEASON_BONUS: u64 = 20
-pub const CUP_TIME: f32 = 20.0
+pub const CUP_TIME: f32 = range.course.ROUND_TIME
 /// How strong a golfer must be for an even chance. The last one takes more than any golfer has without
 /// coaching from the pro tour. Later seasons start tougher, and each one is harder than the one before.
 pub fn cup_level(cup: u64, season: u64) -> u64 {
@@ -601,6 +612,9 @@ pub fn Game.enter_cup(mut g: Game, golfer: u64) -> bool {
     if g.fame() == 0 || g.cup_left > 0.0 || golfer >= g.golfer_count() { return false }
     if g.money < g.entry_fee() || g.cup_chance(g.skills[golfer]) == 0 { return false }
     g.money -= g.entry_fee()
+    let won = (g.random() * 100.0).to_u64() < g.cup_chance(g.skills[golfer])
+    let _ = g.random()
+    g.round = range.course.deal(g.seed, won, g.cups)
     g.cup_left = CUP_TIME
     g.cup_golfer = golfer
     true
@@ -613,8 +627,7 @@ priv fn Game.play_cup(mut g: Game, dt: f32) -> u32 {
     g.cup_left -= dt
     if g.cup_left > 0.0 { return 0 }
     g.cup_left = 0.0
-    let luck = (g.random() * 100.0).to_u64()
-    let won = luck < g.cup_chance(g.skills[g.cup_golfer])
+    let won = g.round.won
     let who = g.skills[g.cup_golfer].who
     g.careers[who].played += 1
     if won && g.skills[g.cup_golfer].tier == 0 { g.underdog = true }
@@ -626,6 +639,53 @@ priv fn Game.play_cup(mut g: Game, dt: f32) -> u32 {
     // The world champion's range begins a new season.
     if g.cups == CUPS { g.cups = 0; g.seasons += 1 }
     1
+}
+
+// ── Buddies ─────────────────────────────────────────────────────────────────────────────────────
+
+/// Pairs who do better together, as places in the list of people. Only add new ones at the end.
+pub const PAIRS: u64 = 1
+pub const BUDDIES: [(u64, u64); 1] = [(14, 13)]
+/// How much of their usual time they take for a swing, side by side. They also learn twice as fast.
+pub const BUDDY_PACE: f32 = 0.8
+
+/// Someone's buddy and the pair they make.
+pub fn buddy_of(who: u64) -> Option<(u64, u64)> {
+    for i in 0..PAIRS {
+        let (a, b) = BUDDIES[i]
+        if who == a { return .Some((b, i)) }
+        if who == b { return .Some((a, i)) }
+    }
+    .None
+}
+pub fn Game.is_here(g: Game, who: u64) -> bool {
+    for i in 0..g.golfer_count() { if g.skills[i].who == who { return true } }
+    false
+}
+pub fn Game.with_buddy(g: Game, golfer: u64) -> bool {
+    match buddy_of(g.skills[golfer].who) { .Some((b, _)) => g.is_here(b), .None => false }
+}
+pub fn Game.swing_time(g: Game, golfer: u64) -> f32 { g.skills[golfer].swing_time() * (if g.with_buddy(golfer) { BUDDY_PACE } else { 1.0 }) }
+/// A pair stays a secret until both are at the range.
+priv fn Game.find_buddies(mut g: Game) {
+    for i in 0..PAIRS {
+        let (a, b) = BUDDIES[i]
+        if (g.buddies >> i) & 1 == 0 && g.is_here(a) && g.is_here(b) { g.buddies = g.buddies | (1 << i); g.buddy_news = a + 1 }
+    }
+}
+
+// ── Styles ──────────────────────────────────────────────────────────────────────────────────────
+
+/// Shirts, caps and carts: 8 of each, and the goal that unlocks each one. The first are free.
+pub const STYLE_KINDS: u64 = 3
+pub const STYLES: u64 = 8
+pub const FREE: u64 = 99
+pub const STYLE_GOALS: [[u64; 8]; 3] = [[99, 0, 1, 8, 11, 14, 16, 10], [99, 4, 6, 22, 29, 31, 30, 24], [99, 7, 13, 36, 17, 27, 19, 40]]
+pub fn Game.has_style(g: Game, kind: u64, i: u64) -> bool { STYLE_GOALS[kind][i] == FREE || g.goal_done(STYLE_GOALS[kind][i]) }
+pub fn Game.wear(mut g: Game, kind: u64, i: u64) -> bool {
+    if kind >= STYLE_KINDS || i >= STYLES || !g.has_style(kind, i) { return false }
+    g.style[kind] = i
+    true
 }
 
 // ── The pro tour ───────────────────────────────────────────────────────────────────────────────
@@ -746,7 +806,7 @@ priv fn Game.look_around(mut g: Game) {
     let least: u64 = 0
     for i in 0..g.golfer_count() {
         let one = g.skills[i]
-        if g.is_playing(i) || g.is_star(one.who) { continue }
+        if g.is_playing(i) || g.is_star(one.who) || g.with_buddy(i) { continue }
         if out is .None || one.standing() < least { least = one.standing(); out = .Some(i) }
     }
     let .Some(i) = out else { return }
@@ -937,6 +997,7 @@ priv fn Game.run_office(mut g: Game, dt: f32) -> bool {
     }
     let renewed = g.run_agent()
     g.run_caddie()
+    g.find_buddies()
     renewed
 }
 
@@ -1059,7 +1120,7 @@ pub fn Game.helper_rate(g: Game) -> f32 {
 /// Balls that all golfers together hit in a second.
 priv fn Game.hit_rate(g: Game) -> f32 {
     let hits: f32 = 0.0
-    for i in 0..g.golfer_count() { hits += 1.0 / g.skills[i].swing_time() }
+    for i in 0..g.golfer_count() { hits += 1.0 / g.swing_time(i) }
     hits
 }
 
@@ -1613,14 +1674,14 @@ priv fn Game.golf(mut g: Game, dt: f32) -> u32 {
             let far = dist(from, y0, to.x, to.y)
             g.shots.push(Shot { x0: from, y0: y0, x1: to.x, y1: to.y, t: 0.0, time: 0.7 + far / 900.0, gold: to.gold, ace: ace })
             let r = g.random()
-            one.wait = std.f32.max(BACKSWING, skill.swing_time() * (0.75 + 0.5 * r))
+            one.wait = std.f32.max(BACKSWING, g.swing_time(i) * (0.75 + 0.5 * r))
             one.since = 0.0
             hits += 1
             g.careers[skill.who].hits += 1
             if ace { g.careers[skill.who].aces += 1 }
             g.golfers[i] = one
             let close = std.f32.abs(to.x - hole.x) < hole.r && std.f32.abs(to.y - TEE_Y + YARD * hole.yards) < hole.r * 0.62
-            g.learn(i, (if ace { ACE_XP } else if close { HIT_XP * 2 } else { HIT_XP }) * (g.area + 1).to_u32())
+            g.learn(i, (if ace { ACE_XP } else if close { HIT_XP * 2 } else { HIT_XP }) * (g.area + 1).to_u32() * (if g.with_buddy(i) { 2 } else { 1 }))
         } else { g.golfers[i] = one }
     }
     let i: u64 = 0
@@ -1711,7 +1772,7 @@ priv fn Game.funnel_rate(mut g: Game) -> f32 {
             let (b, _) = g.landing(i)
             if g.funnel_at(b) is .Some(_) { caught += 1.0 }
         }
-        sum += caught / 40.0 / g.skills[i].swing_time()
+        sum += caught / 40.0 / g.swing_time(i)
     }
     sum
 }
@@ -1965,6 +2026,7 @@ pub fn Game.step(mut g: Game, dt: f32, ix: f32, iy: f32) -> Events {
     g.time += dt
     g.drive(dt, ix != 0.0 || iy != 0.0)
     g.caddie_did = 0
+    g.buddy_news = 0
     let renewed = g.run_office(dt)
     let cup = g.play_cup(dt)
     g.walk(dt, ix, iy)
@@ -2007,7 +2069,7 @@ pub fn Game.step(mut g: Game, dt: f32, ix: f32, iy: f32) -> Events {
         if g.puffs[i].age > 0.5 { let _ = g.puffs.swap_remove(i) ?? g.puffs[0] } else { i += 1 }
     }
     let goal = g.check_goals()
-    Events { hits: hits, picked: picked, auto: g.auto, gold: gold, sold: sold, helper_sold: helper_sold, rush: rush, goal: goal, aces: aces, wallet: wallet, favor: favor, cup: cup, renewed: renewed, levels: g.new_levels, sunk: sunk, caddie: g.caddie_did }
+    Events { hits: hits, picked: picked, auto: g.auto, gold: gold, sold: sold, helper_sold: helper_sold, rush: rush, goal: goal, aces: aces, wallet: wallet, favor: favor, cup: cup, renewed: renewed, levels: g.new_levels, sunk: sunk, caddie: g.caddie_did, buddies: g.buddy_news > 0 }
 }
 
 /// The ball nearest to a point, if one is close enough to count as clicked.
@@ -2136,6 +2198,9 @@ pub fn Game.save(g: Game) -> Vec<f64> {
     for one in g.careers { if one != (Career {}) { known += 1 } }
     v.push(known.to_f64())
     for who in 0..PEOPLE { if g.careers[who] != (Career {}) { push_career(mut v, who, g.careers[who]) } }
+    // What follows comes after however many careers there are.
+    v.push(g.buddies.to_f64())
+    for n in g.style { v.push(n.to_f64()) }
     v
 }
 
@@ -2421,6 +2486,9 @@ pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
             let b = unpack_parts(whole(xs, from + 2, (1 << 53) - 1), [12, 12, 12, 17])
             g.careers[whole(xs, from, PEOPLE - 1)] = Career { best_level: a[0], titles: a[1], restarts: a[2], hits: a[3], prestiges: b[0], played: b[1], cups: b[2], aces: b[3] }
         }
+        let next = late + 7 + 3 * whole(xs, late + 6, PEOPLE)
+        g.buddies = whole(xs, next, (1 << PAIRS) - 1)
+        for k in 0..STYLE_KINDS { let _ = g.wear(k, whole(xs, next + 1 + k, STYLES - 1)) }
     } else {
         // Careers came later: begin with what shows on the golfers who are here.
         for i in 0..2 + g.extra_golfers { let one = g.skills[i]; g.careers[one.who] = Career { best_level: one.level().to_u32(), prestiges: one.prestige.to_u32() } }

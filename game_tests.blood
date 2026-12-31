@@ -891,7 +891,7 @@ test "cups are won by strong golfers, one after another, and pay for good" {
     while g.cups == 0 && tries < 20 {
         assert g.enter_cup(0) && !g.enter_cup(1)
         assert g.is_playing(0)
-        run(mut g, 20.5)
+        run(mut g, 45.5)
         assert !g.is_playing(0)
         tries += 1
     }
@@ -920,7 +920,7 @@ test "the last cup begins a tougher season with bigger prizes, and the bonus sta
     let before = g.cup_bonus()
     let fee = g.entry_fee()
     let tries: u64 = 0
-    while g.seasons == 0 && tries < 20 { assert g.enter_cup(0); run(mut g, 20.5); tries += 1 }
+    while g.seasons == 0 && tries < 20 { assert g.enter_cup(0); run(mut g, 45.5); tries += 1 }
     assert g.seasons == 1 && g.cups == 0 && g.cups_won() == 8 && before == 70 && g.cup_bonus() == 100
     assert g.goal_done(29) && g.goal_done(30) && !g.goal_done(38)
     for s in 0..30u64 { for c in 0..CUPS {
@@ -1354,7 +1354,7 @@ test "every golfer has a career that lasts through restarts and saves" {
     g.tour.levels[2] = 9
     g.skills[0] = master(5)
     assert g.star(0)
-    while g.cups == 7 { assert g.enter_cup(0); run(mut g, 20.5) }
+    while g.cups == 7 { assert g.enter_cup(0); run(mut g, 45.5) }
     run(mut g, 60.0)
     let c = g.careers[5]
     assert c.titles == 1 && c.cups == 1 && c.played >= 1 && c.hits > 5 && c.best_level == 30 && c.restarts == 0
@@ -1413,11 +1413,11 @@ test "goals for teams and for what one golfer can do" {
     // Only a win by a common golfer makes an underdog.
     g.money = 1_000_000
     g.tour.levels[2] = 9
-    while g.cups == 0 { assert g.enter_cup(0); run(mut g, 20.5) }
+    while g.cups == 0 { assert g.enter_cup(0); run(mut g, 45.5) }
     assert !g.goal_done(52)
     g.skills[4].tier = 0
     let won = g.cups
-    while g.cups == won { assert g.enter_cup(4); run(mut g, 20.5) }
+    while g.cups == won { assert g.enter_cup(4); run(mut g, 45.5) }
     assert g.goal_done(52)
     g.goals = (1 << GOALS) - 1
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
@@ -1434,4 +1434,98 @@ test "a full tower is a goal" {
     g.area = TOWER
     run(mut g, 0.1)
     assert g.goal_done(46)
+}
+
+fn card_total(line: [u8; 9]) -> u64 { let n: u64 = 0; for one in line { n += one.to_u64() }; n }
+
+test "a round tells the same story as its result" (seed: u64) {
+    for k in 0..60u64 {
+        let won = k % 2 == 0
+        let r = range.course.deal(seed + k * 7_919, won, 3)
+        let ours = card_total(r.scores[0])
+        let ahead: u64 = 0
+        for who in 1..range.course.FIELD { if card_total(r.scores[who]) <= ours { ahead += 1 } }
+        // A winner is alone in front, and someone beats a loser by at least one.
+        if won { assert ahead == 0 } else {
+            let best = ours
+            for who in 1..range.course.FIELD { best = std.num.min(best, card_total(r.scores[who])) }
+            assert best < ours
+        }
+        assert r.rivals[0] != r.rivals[1] && r.rivals[1] != r.rivals[2] && r.rivals[0] != r.rivals[2]
+        for who in r.rivals { assert who.to_u64() < range.course.RIVALS }
+        for line in r.scores { for one in line { assert one <= 4 } }
+    }
+}
+
+test "every hole is played from its tee into its cup" (seed: u64) {
+    let pars: u64 = 0
+    for n in 0..range.course.HOLES { pars += range.course.hole(n).par }
+    assert pars == 36
+    let r = range.course.deal(seed, seed % 2 == 0, 0)
+    for n in 0..range.course.HOLES {
+        let need = range.course.hole(n).par + r.scores[0][n].to_u64() - 2
+        assert need >= 1
+        let (tx, ty) = range.course.lie(r, n, 0)
+        let (cx, cy) = range.course.lie(r, n, need)
+        let (px, py) = range.course.place(n, 1.0, 0.0)
+        assert tx == range.course.MIDDLE && ty == 0.0 && cx == px && cy == py
+        let before = range.dist(tx, ty, cx, cy)
+        for i in 1..need {
+            let (x, y) = range.course.lie(r, n, i)
+            let left = range.dist(x, y, cx, cy)
+            assert left < before && left > 3.0
+            assert x > 40.0 && x < 720.0
+            before = left
+        }
+    }
+    // Time goes hole by hole, and every shot is seen.
+    let t: f32 = 0.0
+    let seen: u64 = 0
+    let last = range.course.moment(r, 0.0)
+    while t < range.course.ROUND_TIME {
+        t += 0.05
+        let m = range.course.moment(r, t)
+        assert m.hole >= last.hole && m.hole <= last.hole + 1 && m.done >= last.done
+        if m.hole == last.hole && m.shots > last.shots { seen += m.shots - last.shots }
+        let (_, _, high) = range.course.ball(r, m)
+        assert high >= 0.0 && high <= 120.5
+        last = m
+    }
+    let all: u64 = 36 + card_total(r.scores[0]) - 18
+    assert last.done == 9 && seen == all
+}
+
+test "Jeff and Phu are better together, once both are at the range" {
+    let g = Game.new(2)
+    g.extra_golfers = 1
+    for i in 0..3u64 { g.skills[i] = Skill { who: 40 + i } }
+    g.skills[0].who = 14
+    run(mut g, 2.0)
+    assert g.buddies == 0 && !g.with_buddy(0)
+    let alone = g.swing_time(0)
+    g.skills[2].who = 13
+    run(mut g, 1.2)
+    assert g.buddies == 1 && g.with_buddy(0) && g.with_buddy(2) && !g.with_buddy(1)
+    assert std.f32.abs(g.swing_time(0) - alone * BUDDY_PACE) < 0.001
+    g.earned = 25_000
+    let .Some(b) = Game.load(3, g.save()) else { assert false; return }
+    assert b.buddies == 1 && b.save() == g.save()
+    assert g.restart() && g.buddies == 1
+}
+
+test "goals unlock styles, which last" {
+    let g = Game.new(2)
+    assert g.has_style(0, 0) && !g.has_style(0, 1) && !g.wear(0, 1) && !g.wear(3, 0) && !g.wear(0, 8)
+    g.goals = 1 | (1 << 24) | (1 << 7)
+    assert g.wear(0, 1) && g.wear(1, 7) && g.wear(2, 1) && !g.wear(2, 2)
+    for k in 0..STYLE_KINDS { for i in 1..STYLES { assert STYLE_GOALS[k][i] < GOALS } }
+    let .Some(b) = Game.load(3, g.save()) else { assert false; return }
+    assert b.style == g.style && b.save() == g.save()
+    g.earned = 25_000
+    assert g.restart() && g.style[1] == 7
+    // Something that is not unlocked does not come back from a save.
+    let s = g.save()
+    s[s.len() - 1] = 5.0
+    let .Some(c) = Game.load(3, s) else { assert false; return }
+    assert c.style[2] == 0 && c.style[0] == 1
 }

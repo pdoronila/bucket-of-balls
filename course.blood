@@ -1,0 +1,177 @@
+/// The nine holes where cups are played. The game deals a whole round when a golfer enters, and time
+/// uncovers it shot by shot. Each hole starts at its tee, (MIDDLE, 0), and runs up to its cup.
+namespace range.course
+
+pub const HOLES: u64 = 9
+/// Seconds for each hole: a look at it, the shots, and a moment for the score.
+pub const HOLE_TIME: f32 = 5.0
+pub const ROUND_TIME: f32 = 45.0
+priv const LOOK: f32 = 0.6
+priv const SHOTS: f32 = 3.6
+/// How long a yard is drawn, and the middle of the course.
+pub const YARD: f32 = 3.0
+pub const MIDDLE: f32 = 380.0
+/// Our golfer and three rivals.
+pub const FIELD: u64 = 4
+pub const RIVALS: u64 = 24
+
+@derive(Copy)
+pub struct Hole {
+    pub par: u64
+    pub yards: f32
+    /// How far the fairway swings out to the right, or to the left below 0, and whether it swings back.
+    pub bend: f32
+    pub twist: bool
+    /// Percent more bogeys.
+    pub hard: u64
+}
+
+pub fn hole(n: u64) -> Hole {
+    match n {
+        0 => Hole { par: 4, yards: 340.0, bend: 60.0, twist: false, hard: 0 },
+        1 => Hole { par: 3, yards: 150.0, bend: 0.0, twist: false, hard: 3 },
+        2 => Hole { par: 5, yards: 500.0, bend: -110.0, twist: false, hard: 4 },
+        3 => Hole { par: 4, yards: 390.0, bend: 130.0, twist: false, hard: 8 },
+        4 => Hole { par: 4, yards: 420.0, bend: -50.0, twist: false, hard: 10 },
+        5 => Hole { par: 3, yards: 185.0, bend: 20.0, twist: false, hard: 14 },
+        6 => Hole { par: 4, yards: 310.0, bend: -80.0, twist: false, hard: 2 },
+        7 => Hole { par: 5, yards: 540.0, bend: 105.0, twist: true, hard: 8 },
+        _ => Hole { par: 4, yards: 430.0, bend: 90.0, twist: false, hard: 16 },
+    }
+}
+
+/// Sand (or else water) beside or across the fairway: `t` from tee to cup, and how far to the side.
+@derive(Copy)
+pub struct Hazard { pub sand: bool, pub t: f32, pub side: f32, pub r: f32 }
+
+pub fn hazards(n: u64) -> Vec<Hazard> {
+    match n {
+        0 => [Hazard { sand: true, t: 0.62, side: 105.0, r: 40.0 }, Hazard { sand: true, t: 0.93, side: -105.0, r: 34.0 }],
+        1 => [Hazard { sand: false, t: 0.5, side: 0.0, r: 120.0 }, Hazard { sand: true, t: 0.97, side: 112.0, r: 34.0 }],
+        2 => [Hazard { sand: true, t: 0.4, side: -112.0, r: 44.0 }, Hazard { sand: true, t: 0.66, side: 108.0, r: 40.0 }, Hazard { sand: true, t: 0.95, side: -106.0, r: 36.0 }],
+        3 => [Hazard { sand: true, t: 0.5, side: -108.0, r: 46.0 }, Hazard { sand: true, t: 0.94, side: 108.0, r: 34.0 }],
+        4 => [Hazard { sand: false, t: 0.45, side: -185.0, r: 105.0 }, Hazard { sand: true, t: 0.93, side: 106.0, r: 38.0 }],
+        5 => [Hazard { sand: false, t: 0.62, side: 0.0, r: 150.0 }, Hazard { sand: true, t: 1.0, side: -112.0, r: 34.0 }],
+        6 => [Hazard { sand: true, t: 0.45, side: 104.0, r: 40.0 }, Hazard { sand: true, t: 0.66, side: -104.0, r: 40.0 }, Hazard { sand: true, t: 0.9, side: 106.0, r: 36.0 }, Hazard { sand: true, t: 0.97, side: -110.0, r: 32.0 }],
+        7 => [Hazard { sand: false, t: 0.5, side: 175.0, r: 95.0 }, Hazard { sand: true, t: 0.3, side: -108.0, r: 42.0 }, Hazard { sand: true, t: 0.94, side: 108.0, r: 36.0 }],
+        _ => [Hazard { sand: false, t: 0.8, side: 170.0, r: 95.0 }, Hazard { sand: true, t: 0.5, side: -108.0, r: 42.0 }, Hazard { sand: true, t: 0.95, side: -108.0, r: 38.0 }],
+    }
+}
+
+/// A place on hole `n`: `t` from the tee (0) to the cup (1), and `side` to the right of the fairway's middle.
+pub fn place(n: u64, t: f32, side: f32) -> (f32, f32) {
+    let one = hole(n)
+    let turn = if one.twist { 6.2831853 } else { 3.1415927 }
+    (MIDDLE + one.bend * std.f32.sin(turn * t) + side, 0.0 - one.yards * YARD * t)
+}
+
+/// A dealt round. Scores are kept with 2 added, so that an eagle is 0 and par is 2. Ours come first.
+@derive(Copy, Eq)
+pub struct Round {
+    pub scores: [[u8; 9]; 4] = [[2; 9]; 4]
+    pub rivals: [u8; 3] = [0, 1, 2]
+    pub won: bool = false
+    /// Which cup it is played for.
+    pub cup: u8 = 0
+    pub seed: u64 = 1
+}
+
+/// A repeatable number from 0 up to 1 for each `i`.
+@overflow(wrap)
+priv fn chance(seed: u64, i: u64) -> f32 {
+    let s = (seed ^ (i + 1) * 0x9e3779b97f4a7c15) * 0xbf58476d1ce4e5b9
+    s = (s ^ (s >> 29)) * 0x94d049bb133111eb
+    ((s >> 20) % 1_000_000).to_f32() / 1_000_000.0
+}
+
+priv fn total(scores: [u8; 9]) -> u64 {
+    let n: u64 = 0
+    for one in scores { n += one.to_u64() }
+    n
+}
+
+/// Deal a round that our golfer wins, or loses. Nobody ever ties for the lead.
+pub fn deal(seed: u64, won: bool, cup: u64) -> Round {
+    let r = Round { won: won, seed: seed, cup: cup.to_u8() }
+    for who in 0..FIELD {
+        // Percent of eagles, birdies and pars. The rest are bogeys, some of them double.
+        let (eagle, birdie, par): (f32, f32, f32) = if who > 0 { (1.0, 24.0, 50.0) } else if won { (5.0, 37.0, 45.0) } else { (0.0, 18.0, 50.0) }
+        for n in 0..HOLES {
+            let x = chance(seed, who * 9 + n) * 100.0 + hole(n).hard.to_f32() * 0.5
+            r.scores[who][n] = if x < eagle { 0 } else if x < eagle + birdie { 1 } else if x < eagle + birdie + par { 2 } else if x < 96.0 { 3 } else { 4 }
+        }
+    }
+    let first = (chance(seed, 50) * 8.0).to_u64()
+    for i in 0..3u64 { r.rivals[i] = ((first + i * 8 + (chance(seed, 51 + i) * 8.0).to_u64()) % RIVALS).to_u8() }
+    for i in 1..3u64 { while r.rivals[i] == r.rivals[i - 1] || (i == 2 && r.rivals[i] == r.rivals[0]) { r.rivals[i] = (r.rivals[i] + 1) % 24 } }
+    let ours = total(r.scores[0])
+    if won {
+        // Rivals drop shots until they are behind.
+        for who in 1..FIELD {
+            let n = (chance(seed, 60 + who) * 9.0).to_u64()
+            while total(r.scores[who]) <= ours { if r.scores[who][n] < 4 { r.scores[who][n] += 1 }; n = (n + 4) % HOLES }
+        }
+    } else {
+        let best = 1 + (chance(seed, 60) * 3.0).to_u64() % 3
+        let n = (chance(seed, 61) * 9.0).to_u64()
+        while total(r.scores[best]) >= ours { if r.scores[best][n] > 0 { r.scores[best][n] -= 1 }; n = (n + 4) % HOLES }
+    }
+    r
+}
+
+/// Where a round is after `spent` seconds.
+@derive(Copy)
+pub struct Moment {
+    pub hole: u64
+    /// Shots finished on this hole, how many it takes, and how far the next one is, from 0 to 1.
+    pub shots: u64
+    pub need: u64
+    pub u: f32
+    /// Holes whose score is known.
+    pub done: u64
+}
+
+pub fn moment(r: Round, spent: f32) -> Moment {
+    let n = std.num.min((std.f32.max(0.0, spent) / HOLE_TIME).to_u64(), HOLES - 1)
+    let need = hole(n).par + r.scores[0][n].to_u64() - 2
+    let each = SHOTS / need.to_f32()
+    let t = std.f32.max(0.0, spent - n.to_f32() * HOLE_TIME - LOOK)
+    let shots = std.num.min((t / each).to_u64(), need)
+    let over = shots == need
+    Moment { hole: n, shots: shots, need: need, u: if over { 0.0 } else { t / each - shots.to_f32() }, done: if over { n + 1 } else { n } }
+}
+
+/// Where the ball lies on hole `n` after `i` of our golfer's shots.
+pub fn lie(r: Round, n: u64, i: u64) -> (f32, f32) {
+    let one = hole(n)
+    let need = one.par + r.scores[0][n].to_u64() - 2
+    if i == 0 { return (MIDDLE, 0.0) }
+    if i >= need { return place(n, 1.0, 0.0) }
+    // On in two less than par, then up to two putts. Every shot more was a bad one before the green.
+    let clean = one.par - 2
+    let putts = if need > clean { std.num.min(need - clean, 2) } else { 0 }
+    let full = need - putts
+    let luck = chance(r.seed, 100 + n * 9 + i)
+    let turn: f32 = if luck < 0.5 { -1.0 } else { 1.0 }
+    if i > full { return place(n, 1.0, turn * 11.0) }
+    if i == full { return place(n, 0.985, turn * (24.0 + 26.0 * luck)) }
+    let t = 0.94 * i.to_f32() / full.to_f32()
+    if i + (full - clean) >= full {
+        // In the sand if there is some around, or else in the rough.
+        for h in hazards(n) { if h.sand && std.f32.abs(h.t - t) < 0.2 { return place(n, h.t, h.side) } }
+        return place(n, t, turn * 112.0)
+    }
+    place(n, t, turn * 34.0 * luck)
+}
+
+/// The ball now: its place on the ground, and how high it is above that.
+pub fn ball(r: Round, m: Moment) -> (f32, f32, f32) {
+    let (x, y) = lie(r, m.hole, m.shots)
+    let v = std.f32.clamp((m.u - HIT) / (0.92 - HIT), 0.0, 1.0)
+    if m.shots >= m.need || v <= 0.0 { return (x, y, 0.0) }
+    let (x1, y1) = lie(r, m.hole, m.shots + 1)
+    let far = range.dist(x, y, x1, y1)
+    (x + (x1 - x) * v, y + (y1 - y) * v, if far < 90.0 { 0.0 } else { std.f32.max(0.0, std.f32.sin(3.1415927 * v)) * std.f32.min(120.0, far * 0.22) })
+}
+/// When in a shot the club meets the ball.
+pub const HIT: f32 = 0.3
