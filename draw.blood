@@ -635,32 +635,9 @@ priv fn picker(mut p: Pen, g: range.Game) {
     }
 }
 
-/// A round robot that sweeps up balls. Its light shows the zone that it works.
-priv fn robot(mut p: Pen, g: range.Game, one: range.Helper) {
-    let x = one.x
-    let y = one.y - 6.0
-    let c: u32 = match g.zones[one.robot - 1] { 0 => 0x5cf08a, 1 => 0xffc928, _ => 0xff5a3c }
-    p.oval(x + 4.0, y + 9.0, 24.0, 11.0, SHADE, 0.35)
-    p.oval(x, y + 4.0, 23.0, 14.0, 0x24324a, 1.0)
-    p.oval(x, y, 23.0, 14.0, 0xe9efe9, 1.0)
-    p.oval(x, y - 1.0, 16.0, 9.0, 0x31435f, 1.0)
-    heap(mut p, x, y + 1.0, 22.0, one.held.to_f32() / range.robot_room(g.software).to_f32())
-    p.oval(x + 18.0 * one.facing, y + 3.0, 4.0, 3.5, c, 1.0)
-    if one.moving {
-        let spin = g.time * 9.0
-        p.line(x + 20.0 * one.facing, y + 11.0, x + 20.0 * one.facing + std.f32.cos(spin) * 7.0, y + 11.0 + std.f32.sin(spin) * 4.0, 2.0, 0xffc928)
-    }
-    p.line(x - 12.0 * one.facing, y - 5.0, x - 12.0 * one.facing, y - 20.0, 2.0, 0x24324a)
-    p.oval(x - 12.0 * one.facing, y - 22.0, 3.5, 3.5, c, if std.f32.sin(g.time * 4.0 + x * 0.01) > 0.0 { 1.0 } else { 0.4 })
-}
-
 /// A hired helper in a green bib, with a bucket.
 priv fn helper(mut p: Pen, g: range.Game, i: u64) {
     let one = g.helpers[i]
-    if one.robot > 0 {
-        robot(mut p, g, one)
-        return
-    }
     let who = look_of(i)
     let k = Look { shirt: 0x17a398, sleeve: 0x2bbfb2, dark: 0x0f7f76, skin: who.skin, cap: 0xfff8e7, brim: 0x17a398 }
     if g.drives(i) {

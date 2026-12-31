@@ -73,14 +73,15 @@ pub fn g_click(h: u64, x: f32, y: f32) -> u32 {
     r
 }
 
+/// Places 6 and 7 were for robots, and stay empty.
 priv fn upgrade_of(i: u32) -> Upgrade {
-    match i { 0 => .Tool, 1 => .Shoes, 2 => .Washer, 3 => .Golfers, 4 => .Helpers, 5 => .Training, 6 => .Robots, 7 => .Software, 8 => .Carts, 9 => .Funnels, _ => .Balls }
+    match i { 0 => .Tool, 1 => .Shoes, 2 => .Washer, 3 => .Golfers, 4 => .Helpers, 5 => .Training, 8 => .Carts, 9 => .Funnels, _ => .Balls }
 }
 
 @export("g_buy")
 pub fn g_buy(h: u64, i: u32) -> u32 {
     let g = std.hot.box_take<Game>(h)
-    let ok = g.buy(upgrade_of(i))
+    let ok = i != 6 && i != 7 && g.buy(upgrade_of(i))
     std.hot.box_put<Game>(h, move g)
     if ok { 1 } else { 0 }
 }
@@ -226,15 +227,6 @@ pub fn g_enter(h: u64, golfer: u32) -> u32 {
     if ok { 1 } else { 0 }
 }
 
-/// Trade every trophy and perk for tour points.
-@export("g_tour")
-pub fn g_tour(h: u64) -> u32 {
-    let g = std.hot.box_take<Game>(h)
-    let ok = g.go_on_tour()
-    std.hot.box_put<Game>(h, move g)
-    if ok { 1 } else { 0 }
-}
-
 @export("g_buy_tour")
 pub fn g_buy_tour(h: u64, i: u32) -> u32 {
     let g = std.hot.box_take<Game>(h)
@@ -364,13 +356,13 @@ pub fn g_star(h: u64, golfer: u32) -> u32 {
     if ok { 1 } else { 0 }
 }
 
-/// Send a robot to work another zone.
-@export("g_zone")
-pub fn g_zone(h: u64, robot: u32, zone: u32) -> u32 {
+/// Buy the cheapest upgrade, club or lesson until the money is too short. Returns how many were bought.
+@export("g_buy_all")
+pub fn g_buy_all(h: u64) -> u32 {
     let g = std.hot.box_take<Game>(h)
-    let ok = g.set_zone(robot.to_u64(), zone.to_u64())
+    let n = g.buy_all()
     std.hot.box_put<Game>(h, move g)
-    if ok { 1 } else { 0 }
+    n.to_u32()
 }
 
 /// Steer towards a point while the pointer is held.
@@ -413,13 +405,13 @@ pub fn g_away(h: u64, seconds: f32) -> f64 {
 
 /// What the player has done in all, for the records in the settings: balls collected, the most sold in one
 /// trip, golden balls, holes in one, golfers met and how many there are to meet, golfers who reached their
-/// last level, shiny ones, prestiges, cups won, seasons finished, tours, trophies, goals done,
+/// last level, shiny ones, prestiges, cups won, seasons finished, tour points, trophies, goals done,
 /// all goals, and how many percent more the cups and seasons make sales pay.
 @export("g_records")
 pub fn g_records(h: u64, mut out: [f64]) {
     let g = std.hot.box_take<Game>(h)
     let v: [u64; 17] = [g.collected, g.best_load, g.gold_found, g.aces, g.album_size(), 5 * PEOPLE, g.maxed, g.shinies,
-        g.prestiges, g.cups_won(), g.seasons, g.tour.count, g.trophies, g.goals_done(), GOALS, g.cup_bonus(), g.furthest()]
+        g.prestiges, g.cups_won(), g.seasons, g.tour_points(), g.trophies, g.goals_done(), GOALS, g.cup_bonus(), g.furthest()]
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i].to_f64() }
 }
@@ -497,13 +489,12 @@ pub fn g_restart(h: u64) -> u32 {
 /// at 44 the trophies needed for better chances (0 when there are none), then for the venues 3 and 4 the
 /// leases (45), how much they multiply sales (47) and the trophies they need (49), at 51 the floors here,
 /// from 52 whether each of the 2 staff is hired (0 no, 1 at work, 2 on a break) and their price,
-/// from 56 two more upgrades like those at 21, at 62 what a robot holds now and after better software,
-/// from 64 the zone of each robot, at 70 one more upgrade, the helpers' carts,
-/// and from 73 the trophies that must be won first for the next tool, robots and each of the staff (0 when enough).
+/// from 56 14 empty places, at 70 one more upgrade, the helpers' carts,
+/// and from 73 the trophies that must be won first for the next tool, nothing and each of the staff (0 when enough).
 /// From 77 a dare: seconds left, balls to go and who asks. From 80 the favorites (who plus 1), at 82 how
 /// many there can be, and from 83 the album: one number for each tier, with a bit for each of the first 53 people. The next people are in 8 more from 119.
-/// From 87: cups won, seconds left of the one being played, who plays it and the next fee. From 91: tours,
-/// points to spend, points for going on tour now and the trophies that takes. From 95 the level, last level
+/// From 87: cups won, seconds left of the one being played, who plays it and the next fee. From 91: tours before 0.19,
+/// points to spend, all points and the trophies for each. From 95 the level, last level
 /// and next price of each of the 4 tour upgrades, and at 107 whether the agent is on a break. At 108 the trophies that count for unlocking,
 /// from 109 the last 3 stars, and from 112 the fifth tour upgrade,
 /// and from 115 the funnels: level, last level, price and trophies still needed.
@@ -537,18 +528,12 @@ pub fn g_info(h: u64, mut out: [f64]) {
         v.push(g.staff[i].to_f64())
         v.push(job_cost(job_at(i)).to_f64())
     }
-    for i in 6..8u32 {
-        let u = upgrade_of(i)
-        v.push(g.level(u).to_f64())
-        v.push(max_level(u).to_f64())
-        v.push(match g.cost(u) { .Some(c) => c, .None => -1.0 })
-    }
-    for n in [robot_room(g.software), robot_room(g.software + 1)] { v.push(if g.weekly.rule == SMALL { 5.0 } else { n.to_f64() }) }
-    for one in g.zones { v.push(one.to_f64()) }
+    // Robots were here before 0.19.
+    for i in 0..14u64 { v.push(if i == 2 || i == 5 { -1.0 } else { 0.0 }) }
     v.push(g.carts.to_f64())
     v.push(max_level(.Carts).to_f64())
     v.push(match g.cost(.Carts) { .Some(c) => c, .None => -1.0 })
-    let needs: [u64; 4] = [g.trophies_for(.Tool), g.trophies_for(.Robots), job_trophies(.Coach), job_trophies(.Manager)]
+    let needs: [u64; 4] = [g.trophies_for(.Tool), 0, job_trophies(.Coach), job_trophies(.Manager)]
     for n in needs { v.push(if g.fame() < n { n.to_f64() } else { 0.0 }) }
     v.push(g.favor.left.to_f64())
     v.push((g.favor.need - std.num.min(g.favor.have, g.favor.need)).to_f64())
@@ -562,8 +547,8 @@ pub fn g_info(h: u64, mut out: [f64]) {
     v.push(g.entry_fee().to_f64())
     v.push(g.tour.count.to_f64())
     v.push(g.tour_left().to_f64())
-    v.push(g.tour_ready().to_f64())
-    v.push(TOUR_NEEDS.to_f64())
+    v.push(g.tour_points().to_f64())
+    v.push(TOUR_RATE.to_f64())
     for i in 0..4u64 {
         let n = g.tour.levels[i]
         v.push(n.to_f64())
@@ -613,8 +598,8 @@ pub fn g_info(h: u64, mut out: [f64]) {
     v.push(g.cup_last.to_f64())
     // From 164 a weekly run: its rule, the seconds left, what it earned, what bronze, silver and gold take, the
     // medal so far, the wind, and whether the weekly course is open.
-    let run: [f64; 10] = [g.weekly.rule.to_f64(), g.weekly.left.to_f64(), g.earned, g.medal_goal(1), g.medal_goal(2), g.medal_goal(3), g.medal().to_f64(),
-        if g.weekly.rule == WINDY { g.wind().to_f64() } else { 0.0 }, if g.has_weekly() { 1.0 } else { 0.0 }, g.income]
+    let run: [f64; 11] = [g.weekly.rule.to_f64(), g.weekly.left.to_f64(), g.earned, g.medal_goal(1), g.medal_goal(2), g.medal_goal(3), g.medal().to_f64(),
+        if g.weekly.rule == WINDY { g.wind().to_f64() } else { 0.0 }, if g.has_weekly() { 1.0 } else { 0.0 }, g.income, if g.can_buy() { 1.0 } else { 0.0 }]
     for n in run { v.push(n) }
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
@@ -873,7 +858,7 @@ pub fn root(flag: u32) -> u32 {
         g_golfers(h, mut save)
         g_records(h, mut save)
         g_pass(h)
-        let _ = g_club(h, 0, 1) + g_teach(h, 0) + g_scout(h) + g_swap(h, 0) + g_employ(h, 0) + g_zone(h, 0, 0) + g_star(h, 0) + g_enter(h, 0) + g_tour(h) + g_buy_tour(h, 0) + g_train(h, 0, 0) + g_prestige(h, 0, 0) + g_promote(h, 0) + g_retire(h, 0, 0)
+        let _ = g_club(h, 0, 1) + g_teach(h, 0) + g_scout(h) + g_swap(h, 0) + g_employ(h, 0) + g_star(h, 0) + g_buy_all(h) + g_enter(h, 0) + g_buy_tour(h, 0) + g_train(h, 0, 0) + g_prestige(h, 0, 0) + g_promote(h, 0) + g_retire(h, 0, 0)
         g_hall(h, mut save)
         g_agent(h)
         let _ = g_race(h)

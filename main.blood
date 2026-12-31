@@ -64,8 +64,6 @@ pub struct Helper {
     /// What the load counts for, in ordinary balls.
     pub worth: u64
     pub rest: f32
-    /// 0 for a person, or the number of a robot, counted from 1.
-    pub robot: u64 = 0
     /// The ball being walked to.
     pub tx: f32
     pub ty: f32
@@ -85,7 +83,7 @@ pub enum Click {
 }
 
 @derive(Copy, Eq, Show)
-pub enum Perk { Start, Crew, Luck, Reach, Pockets, Rush, Nights, Regulars, Staff, Stars, Fame, Road, Hands, Clock }
+pub enum Perk { Start, Crew, Luck, Unused, Pockets, Rush, Nights, Regulars, Staff, Stars, Fame, Road, Hands, Clock }
 
 @derive(Copy, Eq, Show)
 pub enum Job {
@@ -96,7 +94,7 @@ pub enum Job {
 }
 
 @derive(Copy, Eq, Show)
-pub enum Upgrade { Tool, Shoes, Washer, Golfers, Helpers, Training, Robots, Software, Carts, Funnels, Balls }
+pub enum Upgrade { Tool, Shoes, Washer, Golfers, Helpers, Training, Carts, Funnels, Balls }
 
 /// What happened during a step, so that the page can play sounds.
 @derive(Copy)
@@ -291,12 +289,8 @@ pub struct Game {
     pub perks: [u64; 14]
     /// Who works for each `Job`: 0 nobody, 1 at work, 2 sent on a break.
     pub staff: [u64; 2]
-    /// How many robots there are, how good their software is, and which zone each one works.
-    pub robots: u64
     /// How many helpers drive a cart. The first ones hired get them first.
     pub carts: u64
-    pub software: u64
-    pub zones: [u64; 6]
     /// Seconds since the player last did something, and whether the cart drives itself now.
     pub idle: f32
     pub auto: bool
@@ -347,7 +341,7 @@ pub fn Game.new(seed: u64) -> Game {
         wallet: .None, lost: 45.0, found: false, favor: Favor {}, quiet: 100.0, cups: 0, seasons: 0, cup_left: 0.0, cup_golfer: 0, round: range.course.Round {}, buddies: 0, buddy_news: 0, style: [0; 3], underdog: false, tour: Tour {}, caddie_did: 0, caddie_who: 0, waited: 0.0, new_levels: 0,
         help: 0, training: 0, area: 0, open: 0, trophies: 0, earned: 0.0,
         done: 0, best_stop: 0, sold: 0.0, race: 0.0, losses: 0, breather: 0.0, balls_level: 0, by_hand: false,
-        goals: 0, late_goals: 0, maxed: 0, shinies: 0, prestiges: 0, gold_found: 0, best_load: 0, aces: 0, perks: [0; 14], staff: [0; 2], robots: 0, carts: 0, software: 0, zones: [2, 1, 0, 2, 1, 0], idle: 0.0, auto: false, think: 0.0, office: 0.0, rush: 0.0, calm: 150.0,
+        goals: 0, late_goals: 0, maxed: 0, shinies: 0, prestiges: 0, gold_found: 0, best_load: 0, aces: 0, perks: [0; 14], staff: [0; 2], carts: 0, idle: 0.0, auto: false, think: 0.0, office: 0.0, rush: 0.0, calm: 150.0,
         seed: if seed == 0 { 1 } else { seed }, time: 0.0,
     }
     g.meet_everyone()
@@ -396,7 +390,7 @@ pub fn Game.capacity(g: Game) -> u64 { g.room_of(g.tool) }
 pub fn Game.room_of(g: Game, tool: u64) -> u64 { if g.weekly.rule == SMALL { SMALL_ROOM } else { capacity_of(tool) * (4 + g.perk(.Pockets)) / 4 } }
 /// How close the picker must stand to pick up a clicked ball.
 pub fn Game.reach(g: Game) -> f32 { (if g.tool >= 2 { 88.0 } else { 62.0 }) * g.arm() }
-priv fn Game.arm(g: Game) -> f32 { 1.0 + 0.15 * g.perk(.Reach).to_f32() }
+priv fn Game.arm(g: Game) -> f32 { 1.0 + 0.12 * g.perk(.Pockets).to_f32() }
 /// The tube picker and everything after it take every ball this close to the click.
 pub fn Game.sweep(g: Game) -> f32 { (if g.tool >= 2 { 40.0 } else { 0.0 }) * g.arm() }
 pub fn Game.speed(g: Game) -> f32 {
@@ -505,7 +499,7 @@ pub const FLOOR_H: f32 = 112.0
 pub fn area_trophies(area: u64) -> u64 { match area { DECKER => 10, TOWER => 25, ROAD => 25, _ => 0 } }
 /// How much more every ball sells for in each area.
 pub fn area_worth(area: u64) -> u64 { match area { 0 => 1, 1 => 3, 2 => 10, DECKER => 20, _ => 40 } }
-pub fn area_lease(area: u64) -> u64 { match area { 0 => 0, 1 => 6_000, 2 => 90_000, DECKER => 2_500_000, TOWER => 30_000_000, _ => 100_000_000 } }
+pub fn area_lease(area: u64) -> u64 { match area { 0 => 0, 1 => 9_000, 2 => 90_000, DECKER => 2_500_000, TOWER => 30_000_000, _ => 100_000_000 } }
 pub fn gold_chance(area: u64) -> f32 { match area { 0 => 0.0, 1 => 0.03, _ => 0.08 } }
 
 /// A pond: centre and radii. Lakeside has two, on opposite sides.
@@ -850,11 +844,12 @@ pub fn Game.wear(mut g: Game, kind: u64, i: u64) -> bool {
 
 // ── The pro tour ───────────────────────────────────────────────────────────────────────────────
 
-/// What lasts through every restart and tour. `levels` are the tour upgrades: 0 sponsors double every
-/// sale, 1 an agent leases venues and then restarts runs and then buys perks, 2 coaching for cups, 3 trophies to begin with, 4 more stars for favorites,
+/// What lasts through every restart. `levels` are the tour upgrades: 0 sponsors double every
+/// sale, 1 an agent leases venues and then restarts runs and then buys perks, 2 coaching for cups, 3 golfers who learn faster, 4 more stars for favorites,
 /// and 5 a caddie who enters cups, then prestiges golfers, then scouts better ones.
 @derive(Copy, Eq)
 pub struct Tour {
+    /// How many tours there were before 0.19, and the points from them.
     pub count: u64 = 0
     pub points: u64 = 0
     pub levels: [u64; 5] = [0, 0, 0, 0, 0]
@@ -867,10 +862,8 @@ pub struct Tour {
 pub const TOUR_UPGRADES: u64 = 6
 /// Coaching never runs out, so that golfers can keep up with every season.
 pub const MOST_COACHING: u64 = 99
-/// Trophies needed to go on tour, and trophies for each point.
-pub const TOUR_NEEDS: u64 = 150
-pub const TOUR_RATE: u64 = 50
-pub const VETERAN: u64 = 5
+/// Every so many trophies win a point. Nothing is given up for them.
+pub const TOUR_RATE: u64 = 100
 
 pub fn tour_max(i: u64) -> u64 { match i { 0 => 40, 1 => 3, 2 => MOST_COACHING, 3 => 3, 4 => 2, _ => 3 } }
 pub fn Tour.level(t: Tour, i: u64) -> u64 { if i < 5 { t.levels[i] } else { t.caddie.to_u64() } }
@@ -884,29 +877,19 @@ pub fn tour_cost(i: u64, n: u64) -> u64 {
         _ => 2 + 2 * n,
     }
 }
+/// All tour points won in this career. `points` came from tours that cost trophies, as they did until 0.19.
+pub fn Game.tour_points(g: Game) -> u64 { std.num.min(MOST_TROPHIES, g.tour.points + g.trophies / TOUR_RATE) }
 pub fn Game.tour_left(g: Game) -> u64 {
     let spent: u64 = 0
     for i in 0..TOUR_UPGRADES { for n in 0..g.tour.level(i) { spent += tour_cost(i, n) } }
-    if g.tour.points > spent { g.tour.points - spent } else { 0 }
-}
-pub fn Game.tour_ready(g: Game) -> u64 { if g.trophies < TOUR_NEEDS { 0 } else { g.trophies / TOUR_RATE } }
-
-/// Trade every trophy and perk for tour points, and begin again.
-pub fn Game.go_on_tour(mut g: Game) -> bool {
-    let won = g.tour_ready()
-    if won == 0 { return false }
-    g.tour.count += 1
-    g.tour.points = std.num.min(MOST_TROPHIES, g.tour.points + won)
-    g.begin(VETERAN * g.tour.levels[3], [0; 14])
-    true
+    let won = g.tour_points()
+    if won > spent { won - spent } else { 0 }
 }
 pub fn Game.buy_tour(mut g: Game, i: u64) -> bool {
     if i >= TOUR_UPGRADES { return false }
     let n = g.tour.level(i)
     if n >= tour_max(i) || g.tour_left() < tour_cost(i, n) { return false }
     if i < 5 { g.tour.levels[i] = n + 1 } else { g.tour.caddie = (n + 1).to_u8() }
-    // Trophies to begin with also count right away.
-    if i == 3 { g.trophies += VETERAN }
     true
 }
 
@@ -920,7 +903,7 @@ priv fn Game.run_agent(mut g: Game) -> bool {
         for i in 0..20u64 {
             let pick: Option<Perk> = .None
             let least = g.unspent() + 1
-            let all: [Perk; 14] = [.Road, .Hands, .Fame, .Clock, .Staff, .Crew, .Stars, .Start, .Luck, .Reach, .Pockets, .Rush, .Nights, .Regulars]
+            let all: [Perk; 13] = [.Road, .Hands, .Fame, .Clock, .Staff, .Crew, .Stars, .Start, .Luck, .Pockets, .Rush, .Nights, .Regulars]
             for p in all {
                 let n = g.perk(p)
                 if n < perk_max(p) && g.perk_open(p) && perk_cost(p, n) < least { least = perk_cost(p, n); pick = .Some(p) }
@@ -1000,28 +983,29 @@ pub const FAME_BONUS: u64 = 10
 pub const PERKS: u64 = 14
 
 pub fn perk_slot(p: Perk) -> u64 {
-    match p { .Start => 0, .Crew => 1, .Luck => 2, .Reach => 3, .Pockets => 4, .Rush => 5, .Nights => 6, .Regulars => 7, .Staff => 8, .Stars => 9, .Fame => 10, .Road => 11, .Hands => 12, .Clock => 13 }
+    match p { .Start => 0, .Crew => 1, .Luck => 2, .Unused => 3, .Pockets => 4, .Rush => 5, .Nights => 6, .Regulars => 7, .Staff => 8, .Stars => 9, .Fame => 10, .Road => 11, .Hands => 12, .Clock => 13 }
 }
 pub fn perk_at(slot: u64) -> Perk {
-    match slot { 0 => .Start, 1 => .Crew, 2 => .Luck, 3 => .Reach, 4 => .Pockets, 5 => .Rush, 6 => .Nights, 7 => .Regulars, 8 => .Staff, 9 => .Stars, 10 => .Fame, 11 => .Road, 12 => .Hands, _ => .Clock }
+    match slot { 0 => .Start, 1 => .Crew, 2 => .Luck, 3 => .Unused, 4 => .Pockets, 5 => .Rush, 6 => .Nights, 7 => .Regulars, 8 => .Staff, 9 => .Stars, 10 => .Fame, 11 => .Road, 12 => .Hands, _ => .Clock }
 }
 pub fn Game.perk(g: Game, p: Perk) -> u64 { g.perks[perk_slot(p)] }
 
 pub fn perk_max(p: Perk) -> u64 {
-    match p { .Start => 3, .Crew => 4, .Luck => 3, .Reach => 3, .Pockets => 4, .Rush => 3, .Nights => 2, .Regulars => 3, .Staff => 2, .Stars => 1, .Fame => ENDLESS, .Road => 160, .Hands => ENDLESS, .Clock => 60 }
+    match p { .Start => 3, .Crew => MOST_HELPERS, .Luck => 3, .Unused => 0, .Pockets => 4, .Rush => 3, .Nights => 2, .Regulars => 3, .Staff => 2, .Stars => 1, .Fame => ENDLESS, .Road => 160, .Hands => ENDLESS, .Clock => 60 }
 }
 /// Perks without an end stop here, where all trophies there are could not pay for them.
 pub const ENDLESS: u64 = 10_000_000
+/// Place 3 held a perk for a longer reach until 0.19, when Pockets took that over.
 /// The last three perks are for the road, and wait for those who have been there.
-pub fn Game.perk_open(g: Game, p: Perk) -> bool { perk_slot(p) < 11 || g.best_stop > 0 }
+pub fn Game.perk_open(g: Game, p: Perk) -> bool { p != .Unused && (perk_slot(p) < 11 || g.best_stop > 0) }
 
 /// Trophies needed to go from level `n` to the next.
 pub fn perk_cost(p: Perk, n: u64) -> u64 {
     match p {
         .Start => match n { 0 => 1, 1 => 3, _ => 8 },
-        .Crew => match n { 0 => 2, 1 => 4, 2 => 8, _ => 14 },
+        .Crew => if n == 0 { 2 } else { 4 },
         .Luck => match n { 0 => 2, 1 => 5, _ => 10 },
-        .Reach => match n { 0 => 1, 1 => 3, _ => 6 },
+        .Unused => 1,
         .Pockets => match n { 0 => 1, 1 => 3, 2 => 6, _ => 10 },
         .Rush => match n { 0 => 2, 1 => 4, _ => 8 },
         .Nights => match n { 0 => 3, _ => 6 },
@@ -1160,6 +1144,58 @@ priv fn Game.run_office(mut g: Game, dt: f32) -> bool {
     g.mentor(1.0)
     g.work_office()
 }
+/// The cheapest lesson or club for less than `least`: whose it is, whether it is a club, and the price.
+priv fn Game.next_class(g: Game, most: f64) -> Option<(u64, bool, f64)> {
+    let least = most
+    let pick: Option<(u64, bool, f64)> = .None
+    for i in 0..g.golfer_count() {
+        let one = g.skills[i]
+        if !one.can_learn() { continue }
+        if one.lessons < MOST_LESSONS && lesson_cost(one.lessons).to_f64() < least {
+            least = lesson_cost(one.lessons).to_f64()
+            pick = .Some((i, false, least))
+        }
+        if g.weekly.rule != DRIVERS && one.best < LAST_CLUB && club_cost(one.best + 1).to_f64() < least {
+            least = club_cost(one.best + 1).to_f64()
+            pick = .Some((i, true, least))
+        }
+    }
+    pick
+}
+priv fn Game.take_class(mut g: Game, c: (u64, bool, f64)) -> bool {
+    let (who, club, _) = c
+    if club { g.use_club(who, g.skills[who].best + 1) } else { g.teach(who) }
+}
+/// The cheapest thing in the shop for less than `least`, and its price.
+priv fn Game.next_upgrade(g: Game, most: f64) -> Option<(Upgrade, f64)> {
+    let least = most
+    let pick: Option<(Upgrade, f64)> = .None
+    let all: [Upgrade; 9] = [.Tool, .Shoes, .Washer, .Golfers, .Helpers, .Training, .Carts, .Funnels, .Balls]
+    for u in all {
+        if g.cost(u) is .Some(c) {
+            if c < least && !g.too_soon(u) {
+                least = c
+                pick = .Some((u, c))
+            }
+        }
+    }
+    pick
+}
+/// Whether there is anything that `buy_all` would buy.
+pub fn Game.can_buy(g: Game) -> bool { g.next_upgrade(g.money + 0.01) is .Some(_) || g.next_class(g.money + 0.01) is .Some(_) }
+/// Buy the cheapest upgrade, club or lesson, again and again, until the money is too short. Returns how many.
+/// Staff, venues and scouting stay the player's choice.
+pub fn Game.buy_all(mut g: Game) -> u64 {
+    let n: u64 = 0
+    while n < 1_000 {
+        let class = g.next_class(g.money + 0.01)
+        let least = if class is .Some((_, _, c)) { c } else { g.money + 0.01 }
+        let ok = if g.next_upgrade(least) is .Some((u, _)) { g.buy(u) } else if class is .Some(c) { g.take_class(c) } else { false }
+        if !ok { break }
+        n += 1
+    }
+    n
+}
 /// What the staff, the agent and the caddie each do in one go. True after a restart.
 priv fn Game.work_office(mut g: Game) -> bool {
     if g.at_work(.Coach) {
@@ -1169,40 +1205,12 @@ priv fn Game.work_office(mut g: Game) -> bool {
             for k in 0..STATS { if g.skills[i].can_train(k) && (pick == STATS || g.skills[i].stat(k) > g.skills[i].stat(pick)) { pick = k } }
             if pick < STATS { let _ = g.train(i, pick) }
         }
-        let least = g.money / 10.0 + 1.0
-        let who: Option<u64> = .None
-        let club = false
-        for i in 0..g.golfer_count() {
-            let one = g.skills[i]
-            if !one.can_learn() { continue }
-            if one.lessons < MOST_LESSONS && lesson_cost(one.lessons).to_f64() < least {
-                least = lesson_cost(one.lessons).to_f64()
-                who = .Some(i)
-                club = false
-            }
-            if one.best < LAST_CLUB && club_cost(one.best + 1).to_f64() < least {
-                least = club_cost(one.best + 1).to_f64()
-                who = .Some(i)
-                club = true
-            }
-        }
-        if who is .Some(i) { let _ = if club { g.use_club(i, g.skills[i].best + 1) } else { g.teach(i) } }
+        if g.next_class(g.money / 10.0 + 1.0) is .Some(c) { let _ = g.take_class(c) }
     }
     if g.at_work(.Manager) {
         // One thing at a time, but better balls as long as there is money.
         for i in 0..20u64 {
-            let least = g.money / 4.0 + 1.0
-            let pick: Option<Upgrade> = .None
-            let all: [Upgrade; 11] = [.Tool, .Shoes, .Washer, .Golfers, .Helpers, .Training, .Robots, .Software, .Carts, .Funnels, .Balls]
-            for u in all {
-                if g.cost(u) is .Some(c) {
-                    if c < least && !g.too_soon(u) {
-                        least = c
-                        pick = .Some(u)
-                    }
-                }
-            }
-            let .Some(u) = pick else { break }
+            let .Some((u, _)) = g.next_upgrade(g.money / 4.0 + 1.0) else { break }
             if !g.buy(u) || u != .Balls { break }
         }
     }
@@ -1233,7 +1241,7 @@ pub fn Game.goal(g: Game, i: u64) -> (u64, u64) {
         5 => (g.best_load, 40),
         6 => (g.best_load, 150),
         7 => (g.tool, CART),
-        8 => (g.help, 4),
+        8 => (g.help, MOST_HELPERS),
         9 => (g.gold_found, 1),
         10 => (g.gold_found, 100),
         11 => (g.open, 2),
@@ -1256,8 +1264,8 @@ pub fn Game.goal(g: Game, i: u64) -> (u64, u64) {
         28 => (g.prestiges, 5),
         29 => (g.cups_won(), 1),
         30 => (g.cups_won(), CUPS),
-        31 => (g.tour.count, 1),
-        32 => (g.tour.count, 5),
+        31 => (g.tour_points(), 1),
+        32 => (g.tour_points(), 50),
         33 => (g.album_size(), 25),
         34 => (g.album_size(), 50),
         35 => (g.met_in_tiers(), 4 * PEOPLE),
@@ -1603,7 +1611,7 @@ pub fn Game.best_minute(g: Game) -> f64 {
 /// What a run must earn for bronze (1), silver or gold. A faster team has to bring more, but not as much
 /// more as it can.
 pub fn Game.medal_goal(g: Game, medal: u64) -> f64 {
-    let gold: f64 = match g.weekly.rule { WINDY => 200_000.0, SMALL => 900_000.0, RUSH => 1_100_000.0, DARK => 180_000.0, ALONE => 110_000.0, DRIVERS => 320_000.0, HOT => 900_000.0, _ => 200_000.0 }
+    let gold: f64 = match g.weekly.rule { WINDY => 170_000.0, SMALL => 400_000.0, RUSH => 900_000.0, DARK => 125_000.0, ALONE => 66_000.0, DRIVERS => 200_000.0, HOT => 720_000.0, _ => 135_000.0 }
     let n = gold * std.f64.pow(g.weekly.power.to_f64(), 1.35) * (match medal { 1 => 0.25, 2 => 0.55, _ => 1.0 })
     // Two digits that count.
     let step: f64 = 1.0
@@ -1706,8 +1714,7 @@ pub const AUTO_RATE: f32 = 1.2
 /// Balls a second that the staff and helpers bring in: about as fast as they work, or as fast as golfers hit.
 pub fn Game.helper_rate(g: Game) -> f32 {
     let work = (g.help + g.carts * 2).to_f32() * 0.42 * (1.0 + 0.1 * g.training.to_f32())
-    std.f32.min(work + (if g.tool >= AUTO { AUTO_RATE } else { 0.0 })
-        + g.robots.to_f32() * 0.7 * (1.0 + 0.12 * g.software.to_f32()), g.hit_rate())
+    std.f32.min(work + (if g.tool >= AUTO { AUTO_RATE } else { 0.0 }), g.hit_rate())
 }
 /// Balls that all golfers together hit in a second.
 priv fn Game.hit_rate(g: Game) -> f32 {
@@ -1738,7 +1745,7 @@ pub fn Game.away(mut g: Game, seconds: f32) -> f64 { g.work_alone(seconds).pay }
 /// game is open: they buy, enter cups, prestige, travel on and begin again.
 pub fn Game.work_alone(mut g: Game, seconds: f32) -> Report {
     let r = Report {}
-    if g.weekly.rule > 0 || !(seconds >= 60.0) || (g.help == 0 && g.robots == 0 && g.funnels == 0 && g.tool < AUTO) { return r }
+    if g.weekly.rule > 0 || !(seconds >= 60.0) || (g.help == 0 && g.funnels == 0 && g.tool < AUTO) { return r }
     let nights = g.perk(.Nights)
     let time = std.f32.min(seconds, if nights >= 1 { AWAY_MOST * 2.0 } else { AWAY_MOST })
     let pace: f32 = if nights >= 2 { 1.0 } else { 0.5 }
@@ -1753,13 +1760,16 @@ pub fn Game.work_alone(mut g: Game, seconds: f32) -> Report {
     while left > 0.01 {
         let dt = std.f32.min(left, SLICE)
         left -= dt
-        part += dt * std.f32.min(g.helper_rate() + g.funnel_rate(), g.hit_rate())
+        let caught = g.funnel_rate()
+        let rate = std.f32.min(g.helper_rate() + caught, g.hit_rate())
+        part += dt * rate
         let balls = part.to_u64()
         part -= balls.to_f32()
         part_gold += balls.to_f32() * g.gold_odds()
         let gold = part_gold.to_u64()
         part_gold -= gold.to_f32()
-        let pay = g.value(balls + gold * (GOLD_WORTH - 1))
+        let extra = if caught > 0.0 { std.f32.min(1.0, caught / rate).to_f64() * (FUNNEL_PAY - 1.0) } else { 0.0 }
+        let pay = g.value(balls + gold * (GOLD_WORTH - 1)) * (1.0 + extra)
         g.earn(pay)
         r.pay = std.f64.min(range.road.MOST, r.pay + pay)
         r.balls += balls
@@ -1829,16 +1839,16 @@ pub fn Game.level(g: Game, u: Upgrade) -> u64 {
         .Golfers => g.extra_golfers,
         .Helpers => g.help,
         .Training => g.training,
-        .Robots => g.robots,
-        .Software => g.software,
         .Carts => g.carts,
         .Funnels => g.funnels,
         .Balls => g.balls_level,
     }
 }
 
+/// More than this hardly helps, once golfers aim well and there are funnels.
+pub const MOST_HELPERS: u64 = 2
 pub fn max_level(u: Upgrade) -> u64 {
-    match u { .Tool => AUTO, .Shoes => 8, .Washer => 16, .Golfers => MOST_GOLFERS - 2, .Helpers => 4, .Training => 6, .Robots => MOST_ROBOTS, .Software => 8, .Carts => 4, .Funnels => HOLES, .Balls => 1_600 }
+    match u { .Tool => AUTO, .Shoes => 8, .Washer => 16, .Golfers => MOST_GOLFERS - 2, .Helpers => MOST_HELPERS, .Training => 6, .Carts => MOST_HELPERS, .Funnels => HOLES, .Balls => 1_600 }
 }
 
 /// `base` raised by `num / den` once per level.
@@ -1854,14 +1864,12 @@ pub fn Game.cost(g: Game, u: Upgrade) -> Option<f64> {
     if n >= max_level(u) || g.is_banned(u) || (u == .Golfers && n + 2 >= PER_FLOOR * floors_at(g.area)) { return .None }
     if u == .Balls { return .Some(ball_cost(n)) }
     let c = match u {
-        .Tool => match n { 0 => 20, 1 => 120, 2 => 650, 3 => 1500, _ => 5000 },
-        .Shoes => climb(15, 9, 5, n),
-        .Washer => climb(55, 2, 1, n),
-        .Golfers => match n { 0 => 60, 1 => 220, 2 => 700, _ => if n < 8 { climb(60_000, 7, 5, n - 3) } else { climb(500_000, 7, 5, n - 8) } },
-        .Helpers => match n { 0 => 450, 1 => 2200, 2 => 10_000, _ => 45_000 },
+        .Tool => match n { 0 => 20, 1 => 150, 2 => 1_200, 3 => 3_500, _ => 8_000 },
+        .Shoes => climb(20, 2, 1, n),
+        .Washer => climb(70, 12, 5, n),
+        .Golfers => match n { 0 => 80, 1 => 500, 2 => 2_000, _ => if n < 8 { climb(60_000, 7, 5, n - 3) } else { climb(500_000, 7, 5, n - 8) } },
+        .Helpers => if n == 0 { 800 } else { 4_500 },
         .Training => climb(700, 5, 2, n),
-        .Robots => climb(12_000, 4, 1, n),
-        .Software => climb(40_000, 3, 1, n),
         .Carts => climb(15_000, 3, 1, n),
         _ => climb(8_000, 4, 1, n),
     }
@@ -1880,11 +1888,11 @@ pub fn Game.ball_batch(g: Game) -> (u64, f64) {
 /// Trophies that must have been won before the next level of an upgrade can be bought. The first run is
 /// played by hand, so what works by itself comes after a restart.
 pub fn Game.trophies_for(g: Game, u: Upgrade) -> u64 {
-    match u { .Tool => if g.tool == CART { 1 } else { 0 }, .Robots => 1, .Funnels => 1, _ => 0 }
+    match u { .Tool => if g.tool == CART { 1 } else { 0 }, .Funnels => 1, _ => 0 }
 }
 
-/// Training needs a helper first, software a robot, and a cart a helper without one.
-pub fn Game.too_soon(g: Game, u: Upgrade) -> bool { g.fame() < g.trophies_for(u) || (u == .Training && g.help == 0) || (u == .Software && g.robots == 0) || (u == .Carts && g.carts >= g.help) || (u == .Balls && g.open < ROAD) }
+/// Training needs a helper first, and a cart a helper without one.
+pub fn Game.too_soon(g: Game, u: Upgrade) -> bool { g.fame() < g.trophies_for(u) || (u == .Training && g.help == 0) || (u == .Carts && g.carts >= g.help) || (u == .Balls && g.open < ROAD) }
 
 pub fn Game.buy(mut g: Game, u: Upgrade) -> bool {
     let .Some(cost) = g.cost(u) else { return false }
@@ -1905,8 +1913,6 @@ pub fn Game.buy(mut g: Game, u: Upgrade) -> bool {
         }
         .Helpers => { g.help += 1 }
         .Training => { g.training += 1 }
-        .Robots => { g.robots += 1 }
-        .Software => { g.software += 1 }
         .Carts => { g.carts += 1 }
         .Funnels => { g.funnels += 1; g.tip_in() }
         .Balls => { g.balls_level += more }
@@ -2101,7 +2107,8 @@ pub const CUP_XP: u32 = 1_000
 pub fn Game.learn(mut g: Game, golfer: u64, xp: u32) {
     let one = g.skills[golfer]
     let before = one.level()
-    one.xp = std.num.min(one.xp + if one.perfect() { xp + xp / 4 } else { xp }, one.most_xp())
+    let gain = xp + xp * g.tour.levels[3].to_u32() / 5
+    one.xp = std.num.min(one.xp + if one.perfect() { gain + gain / 4 } else { gain }, one.most_xp())
     g.skills[golfer] = one
     let now = one.level()
     g.careers[one.who].best_level = std.num.max(g.careers[one.who].best_level, now.to_u32())
@@ -2334,9 +2341,9 @@ pub fn Game.swap(mut g: Game, golfer: u64) -> bool {
 pub const LAST_CLUB: u64 = 3
 pub const MOST_LESSONS: u64 = 5
 /// The price of a club for one golfer, who must own the one before it.
-pub fn club_cost(club: u64) -> u64 { match club { 0 => 0, 1 => 45, 2 => 300, _ => 1_800 } }
+pub fn club_cost(club: u64) -> u64 { match club { 0 => 0, 1 => 60, 2 => 800, _ => 5_000 } }
 /// The price of one golfer's next lesson.
-pub fn lesson_cost(lessons: u64) -> u64 { climb(40, 14, 5, lessons) }
+pub fn lesson_cost(lessons: u64) -> u64 { climb(50, 18, 5, lessons) }
 
 /// Put a club in a golfer's hands, buying it if it is their next one.
 pub fn Game.use_club(mut g: Game, golfer: u64, club: u64) -> bool {
@@ -2381,26 +2388,19 @@ pub fn Game.fill_mats(mut g: Game) {
         let wait = 0.8 + g.random() * 2.0
         g.golfers.push(Golfer { wait: wait, since: 9.0 })
     }
-    let people: u64 = 0
-    for one in g.helpers { if one.robot == 0 { people += 1 } }
-    for n in people..g.help {
+    for n in g.helpers.len()..g.help {
         let x = HUT_X - 50.0 - n.to_f32() * 34.0
         g.helpers.push(Helper {
             x: x, y: HUT_Y - 6.0, facing: -1.0, stride: 0.0, moving: false, held: 0, worth: 0, rest: 0.5,
             tx: 0.0, ty: 0.0, busy: false,
         })
     }
-    let machines = g.helpers.len() - std.num.max(people, g.help)
-    for n in machines..g.robots {
-        g.helpers.push(Helper {
-            x: HUT_X - 70.0 - n.to_f32() * 40.0, y: HUT_Y - 18.0, facing: -1.0, stride: 0.0, moving: false, held: 0, worth: 0, rest: 0.5,
-            robot: n + 1, tx: 0.0, ty: 0.0, busy: false,
-        })
-    }
 }
 
 /// Golfers swing this many times faster in a rush hour.
 pub const RUSH_PACE: f32 = 3.0
+/// And learn this many times faster.
+pub const RUSH_XP: u32 = 2
 pub const RUSH_TIME: f32 = 12.0
 
 /// Start and end rush hours. True when one starts.
@@ -2452,7 +2452,7 @@ priv fn Game.golf(mut g: Game, dt: f32) -> u32 {
             if ace { g.careers[skill.who].aces += 1 }
             g.golfers[i] = one
             let close = std.f32.abs(to.x - hole.x) < hole.r && std.f32.abs(to.y - TEE_Y + YARD * hole.yards) < hole.r * 0.62
-            g.learn(i, (if ace { ACE_XP } else if close { HIT_XP * 2 } else { HIT_XP }) * (g.area + 1).to_u32() * (if g.with_buddy(i) { 2 } else { 1 }))
+            g.learn(i, (if ace { ACE_XP } else if close { HIT_XP * 2 } else { HIT_XP }) * (g.area + 1).to_u32() * (if g.with_buddy(i) { 2 } else { 1 }) * (if g.rush > 0.0 { RUSH_XP } else { 1 }))
         } else { g.golfers[i] = one }
     }
     let i: u64 = 0
@@ -2540,6 +2540,8 @@ priv fn Game.tip_in(mut g: Game) {
     }
 }
 /// Move the rolling balls. One that drops into the cup is collected and sold. Returns how many did.
+/// A ball that a funnel catches sells for this many times as much, so good aim always pays.
+pub const FUNNEL_PAY: f64 = 1.5
 priv fn Game.roll(mut g: Game, dt: f32) -> u32 {
     let n: u32 = 0
     let i: u64 = 0
@@ -2548,7 +2550,7 @@ priv fn Game.roll(mut g: Game, dt: f32) -> u32 {
         let one = g.rolls[i]
         if one.t < 1.0 { i += 1; continue }
         let _ = g.rolls.swap_remove(i) ?? one
-        let pay = g.value(g.worth_of(one.ball))
+        let pay = g.value(g.worth_of(one.ball)) * FUNNEL_PAY
         g.earn(pay)
         g.collected += 1
         if one.ball.gold { g.gold_found += 1 }
@@ -2692,27 +2694,15 @@ pub fn Game.at_hut(g: Game) -> bool { dist(g.px, g.py, HUT_X, HUT_Y) <= HUT_REAC
 
 // ── Helpers ────────────────────────────────────────────────────────────────────────────────────
 
-pub const MOST_ROBOTS: u64 = 6
-pub const ZONES: u64 = 3
-/// Which part of the range a spot is in: 0 up to 100 yards, 1 up to 200, 2 beyond. Each pays more.
-pub fn zone_of(y: f32) -> u64 { zone_worth(y) - 1 }
-pub fn robot_room(software: u64) -> u64 { 30 + 10 * software }
-pub fn robot_speed(software: u64) -> f32 { 125.0 * (1.0 + 0.16 * software.to_f32()) }
-
 /// Helpers in carts carry this many times more, go this many times faster and sweep up what they pass.
 pub const CART_ROOM: u64 = 3
 pub const CART_PACE: f32 = 1.8
 pub const CART_SWEEP: f32 = 30.0
-/// Whether helper `i` drives a cart.
-pub fn Game.drives(g: Game, i: u64) -> bool {
-    if g.helpers[i].robot > 0 { return false }
-    let before: u64 = 0
-    for k in 0..i { if g.helpers[k].robot == 0 { before += 1 } }
-    before < g.carts
-}
-/// What helper or robot `i` can carry.
+/// Whether helper `i` drives a cart. The first ones hired do.
+pub fn Game.drives(g: Game, i: u64) -> bool { i < g.carts }
+/// What helper `i` can carry.
 pub fn Game.room_for(g: Game, i: u64) -> u64 {
-    if g.weekly.rule == SMALL { SMALL_ROOM } else if g.helpers[i].robot > 0 { robot_room(g.software) } else { helper_room(g.training) * (if g.drives(i) { CART_ROOM } else { 1 }) }
+    if g.weekly.rule == SMALL { SMALL_ROOM } else { helper_room(g.training) * (if g.drives(i) { CART_ROOM } else { 1 }) }
 }
 
 /// Move ball `at` from the grass into a helper's load.
@@ -2726,14 +2716,6 @@ priv fn Game.gather(mut g: Game, mut one: Helper, at: u64) {
     if b.gold { g.gold_found += 1 }
     g.collected += 1
     g.puff(b.x, b.y, b.gold, false)
-}
-
-/// Send a robot to work another zone.
-pub fn Game.set_zone(mut g: Game, robot: u64, zone: u64) -> bool {
-    if robot >= g.robots || zone >= ZONES { return false }
-    g.zones[robot] = zone
-    for one in mut g.helpers { if one.robot == robot + 1 { one.busy = false } }
-    true
 }
 
 /// Another helper is already on the way to this ball.
@@ -2755,8 +2737,6 @@ priv fn Game.help_out(mut g: Game, dt: f32) -> u32 {
     let sales: u32 = 0
     for i in 0..g.helpers.len() {
         let one = g.helpers[i]
-        let machine = one.robot > 0
-        let zone = if machine { g.zones[one.robot - 1] } else { ZONES }
         let cart = g.drives(i)
         let room = g.room_for(i)
         one.moving = false
@@ -2770,7 +2750,7 @@ priv fn Game.help_out(mut g: Game, dt: f32) -> u32 {
             let best_d: f32 = 1.0e9
             for b in g.balls {
                 let d = dist(one.x, one.y, b.x, b.y)
-                if d < best_d && (!machine || zone_of(b.y) == zone) && !g.claimed(i, b) {
+                if d < best_d && !g.claimed(i, b) {
                     best_d = d
                     one.tx = b.x
                     one.ty = b.y
@@ -2783,7 +2763,7 @@ priv fn Game.help_out(mut g: Game, dt: f32) -> u32 {
             let gx = if selling { HUT_X - 26.0 } else { one.tx }
             let gy = if selling { HUT_Y } else { one.ty }
             let d = dist(one.x, one.y, gx, gy)
-            let far = (if machine { robot_speed(g.software) } else { helper_speed(g.training) }) * (if cart { CART_PACE } else { 1.0 }) * g.footing(one.x, one.y) * dt
+            let far = helper_speed(g.training) * (if cart { CART_PACE } else { 1.0 }) * g.footing(one.x, one.y) * dt
             if d > 6.0 {
                 let go = std.f32.min(far, d)
                 one.x += (gx - one.x) / d * go
@@ -2809,7 +2789,7 @@ priv fn Game.help_out(mut g: Game, dt: f32) -> u32 {
             } else {
                 if g.ball_on(one.tx, one.ty) is .Some(at) { g.gather(mut one, at) }
                 one.busy = false
-                one.rest = if machine || cart { 0.05 } else { 0.3 }
+                one.rest = if cart { 0.05 } else { 0.3 }
             }
         }
         g.helpers[i] = one
@@ -2965,9 +2945,8 @@ pub fn Game.save(g: Game) -> Vec<f64> {
     // The staff came later; saves without them read as nobody hired.
     v.push(g.perks[8].to_f64())
     for one in g.staff { v.push(one.to_f64()) }
-    v.push(g.robots.to_f64())
-    v.push(g.software.to_f64())
-    for one in g.zones { v.push(one.to_f64()) }
+    // Range robots were here before 0.19: how many, their software and 6 zones.
+    for i in 0..8u64 { v.push(0.0) }
     v.push(g.carts.to_f64())
     for i in 0..2u64 { v.push(g.stars[i].to_f64()) }
     for i in 0..4u64 { v.push(g.album[i].to_f64()) }
@@ -3259,10 +3238,12 @@ pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
     g.trophies = whole(xs, 14, MOST_TROPHIES)
     for i in 0..11u64 { g.perks[i] = whole(xs, if i < 8 { 20 + i } else if i == 8 { STAFF_AT } else if i == 9 { STAFF_AT + 42 } else { STAFF_AT + 52 + (MOST_GOLFERS + 1) * 3 }, perk_max(perk_at(i))) }
     for i in 0..JOBS { g.staff[i] = whole(xs, STAFF_AT + 1 + i, 2) }
-    g.robots = whole(xs, STAFF_AT + 3, MOST_ROBOTS)
-    g.software = whole(xs, STAFF_AT + 4, max_level(.Software))
+    // Robots are gone since 0.19. Whoever has some gets back what they cost.
+    for n in 0..whole(xs, STAFF_AT + 3, 6) { g.money += climb(12_000, 4, 1, n).to_f64() }
+    for n in 0..whole(xs, STAFF_AT + 4, 8) { g.money += climb(40_000, 3, 1, n).to_f64() }
     g.funnels = whole(xs, STAFF_AT + 47, HOLES)
-    if g.robots > 0 { for i in 0..MOST_ROBOTS { g.zones[i] = whole(xs, STAFF_AT + 5 + i, ZONES - 1) } }
+    // A longer reach and bigger tools are one perk since 0.19. The better of the two levels stays.
+    g.perks[4] = std.num.max(g.perks[4], whole(xs, 23, 3))
     if g.spent() > g.trophies { g.perks = [0; 14] }
     g.held = whole(xs, 3, g.capacity())
     g.shoes = whole(xs, 6, max_level(.Shoes))

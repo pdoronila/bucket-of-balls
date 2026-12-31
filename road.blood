@@ -2,7 +2,7 @@
 namespace range.road
 
 /// Sales that the first stop asks for, and how much more each one asks for and pays.
-pub const FIRST: f64 = 100_000_000.0
+pub const FIRST: f64 = 120_000_000.0
 pub const GROW: f64 = 1.5
 pub const PAY: f64 = 1.05
 /// Every tenth stop is a rival range, which sells more than a stop asks for and does it in this many seconds.
