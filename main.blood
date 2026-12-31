@@ -649,7 +649,8 @@ pub const CUP_PURSE: u64 = 4
 pub fn Game.strength(g: Game, s: Skill) -> u64 {
     // A legend's prestiges count in full, and the others as a third.
     let top: u64 = if s.tier == LEGENDARY { s.stage().to_u64() } else { 0 }
-    2 * s.tier + s.stat_sum() / 4 + s.best + s.lessons + s.level() / 5 + top + (s.prestige.to_u64() - top) / 3 + 2 * g.tour.levels[2]
+    let shine: u64 = if s.perfect() { SHINY_STAGE } else { 0 }
+    2 * s.tier + s.stat_sum() / 4 + s.best + s.lessons + s.level() / 5 + top + shine + (s.prestige.to_u64() - top) / 3 + 2 * g.tour.levels[2]
 }
 /// The chance in percent that a golfer wins the next cup.
 pub fn Game.cup_chance(g: Game, s: Skill) -> u64 {
@@ -870,7 +871,7 @@ priv fn Game.run_caddie(mut g: Game) {
 }
 
 /// How good a golfer is to have around: the tier first, then what they can do by now.
-pub fn Skill.standing(s: Skill) -> u64 { 100 * s.tier + s.stat_sum() + 4 * s.prestige.to_u64() + s.level() / 5 }
+pub fn Skill.standing(s: Skill) -> u64 { 100 * s.tier + s.stat_sum() + 4 * s.prestige.to_u64() + s.level() / 5 + if s.perfect() { 4 * SHINY_STAGE } else { 0 } }
 
 /// Scout, and give the weakest golfer's mat to whoever is better. Starred golfers always stay.
 priv fn Game.look_around(mut g: Game) {
@@ -1413,8 +1414,8 @@ pub const PEOPLE: u64 = 69
 pub const ALBUM_BITS: u64 = 53
 /// Saves say how new they are. Before step 1 there were 23 people, and for a short while 45. Before step 2
 /// a prestige made every stat one better, and now it raises one stat and its limit. Before step 3
-/// epics and legends were born with less.
-pub const SAVE_STEP: u64 = 3
+/// epics and legends were born with less. Before step 4 prestiges could make someone shiny.
+pub const SAVE_STEP: u64 = 4
 pub const FIRST_PEOPLE: u64 = 23
 pub const PAST_PEOPLE: u64 = 45
 /// How many clubs and lessons a golfer can take in all. Only a legend can master everything.
@@ -1445,9 +1446,17 @@ pub fn born_from(tier: u64) -> u64 { match tier { 0 => 1, 1 => 2, 2 => 4, _ => 6
 pub fn tier_pace(tier: u64) -> f32 { match tier { 0 => 1.0, 1 => 1.15, 2 => 1.4, _ => 2.0 } }
 pub fn stage_pace(tier: u64) -> f32 { match tier { 0 => 0.035, 1 => 0.025, 2 => 0.04, _ => 0.1 } }
 
-pub fn Skill.stat(s: Skill, i: u64) -> u64 { std.num.min(s.stat_cap(i), s.born[i].to_u64() + s.trained[i].to_u64() + s.raised[i].to_u64()) }
-/// The most that a stat can reach. A prestige takes it past 10.
-pub fn Skill.stat_cap(s: Skill, i: u64) -> u64 { BEST_STAT + s.raised[i].to_u64() }
+/// What a shiny golfer has on top: more in each stat, and the pace and the cup luck of this many prestiges. A new
+/// one beats a legend with 50 prestiges, whose stats add up to about 90.
+pub const SHINY_STAT: u64 = 15
+pub const SHINY_STAGE: u64 = 50
+pub fn Skill.edge(s: Skill) -> u64 { if s.perfect() { SHINY_STAT } else { 0 } }
+/// How far they are in their tier, as swings, cups and the caddie see it.
+pub fn Skill.standing_stage(s: Skill) -> u64 { s.stage().to_u64() + if s.perfect() { SHINY_STAGE } else { 0 } }
+
+pub fn Skill.stat(s: Skill, i: u64) -> u64 { std.num.min(s.stat_cap(i), s.edge() + s.born[i].to_u64() + s.trained[i].to_u64() + s.raised[i].to_u64()) }
+/// The most that a stat can reach. A prestige takes it past 10, and shiny golfers are far past it.
+pub fn Skill.stat_cap(s: Skill, i: u64) -> u64 { BEST_STAT + s.edge() + s.raised[i].to_u64() }
 pub fn Skill.stat_sum(s: Skill) -> u64 { s.stat(0) + s.stat(1) + s.stat(2) + s.stat(3) }
 /// Shiny golfers are found, not made: only a legend born with four 10s is one. Training, prestiges and
 /// promotions never get there.
@@ -1576,11 +1585,11 @@ pub fn Skill.slots(s: Skill) -> u64 {
 pub const HIT_XP: u32 = 10
 pub const ACE_XP: u32 = 200
 pub const CUP_XP: u32 = 1_000
-/// Give a golfer XP, up to what their last level takes.
+/// Give a golfer XP, up to what their last level takes. Shiny ones learn a quarter faster.
 pub fn Game.learn(mut g: Game, golfer: u64, xp: u32) {
     let one = g.skills[golfer]
     let before = one.level()
-    one.xp = std.num.min(one.xp + xp, one.most_xp())
+    one.xp = std.num.min(one.xp + if one.perfect() { xp + xp / 4 } else { xp }, one.most_xp())
     g.skills[golfer] = one
     let now = one.level()
     g.careers[one.who].best_level = std.num.max(g.careers[one.who].best_level, now.to_u32())
@@ -1598,7 +1607,7 @@ pub fn Skill.swing_time(s: Skill) -> f32 {
     let t = 3.4 / (0.8 + 0.07 * s.stat(PACE).to_f32())
     for i in 0..s.lessons { t *= 0.846 }
     // So do their tier and its prestiges.
-    t / (tier_pace(s.tier) * (1.0 + stage_pace(s.tier) * s.stage().to_f32()))
+    t / (tier_pace(s.tier) * (1.0 + stage_pace(s.tier) * s.standing_stage().to_f32()))
 }
 
 /// The chance in percent of finding each tier. Every trophy ever won counts, spent or not: epics
@@ -2555,6 +2564,13 @@ priv fn catch_up(one: Skill) -> Skill {
     s.born = if shiny { [10, 10, 10, 10] } else { better_born(s.born, s.tier - 1) }
     s
 }
+priv fn stay_shiny(one: Skill) -> Skill {
+    let s = one
+    if s.tier != LEGENDARY { return s }
+    for i in 0..STATS { if s.born[i].to_u64() + s.raised[i].to_u64() < BEST_STAT { return s } }
+    s.born = [10, 10, 10, 10]
+    s
+}
 priv fn keep_prestige(one: Skill) -> Skill {
     let s = one
     for i in 0..STATS { s.born[i] = std.num.min(BEST_STAT, s.born[i].to_u64() + s.prestige.to_u64()).to_u8() }
@@ -2792,6 +2808,10 @@ pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
     if step < 3 {
         for i in 0..MOST_GOLFERS { g.skills[i] = catch_up(g.skills[i]); if i < 2 + g.extra_golfers { let one = g.skills[i]; g.note_shiny(one) } }
         if g.guest is .Some(one) { g.guest = .Some(catch_up(one)) }
+    }
+    if step < 4 {
+        // Someone who turned shiny here stays shiny, and gets all that comes with it.
+        for i in 0..2 + g.extra_golfers { let one = g.skills[i]; if g.was_shiny(one.who) { g.skills[i] = stay_shiny(one) } }
     }
     // XP past the last level is only for those who are on their way to a promotion.
     for i in 0..MOST_GOLFERS { let one = g.skills[i]; one.xp = std.num.min(one.xp, one.most_xp()); g.skills[i] = one }

@@ -92,7 +92,7 @@ pub fn g_buy(h: u64, i: u32) -> u32 {
 /// lesson, upgrades used, upgrade limit, the money back if they leave
 /// the chance in percent of winning the next cup, level, last level, XP since that level, XP that the
 /// next one takes (at the last, what a promotion takes, or 0), and the level that opens the next place for an upgrade (0 when a place is free or none is left),
-/// the 4 stats (1000 more when a point can go there, and 10000 for each time that a prestige raised it), points to spend, prestige in this tier (and 1000 times the caddie's plan, and 10000 times the most prestiges), whether every stat is
+/// the 4 stats (1000 more when a point can go there, and 10000 for each step that its limit is past 10), points to spend, prestige in this tier (and 1000 times the caddie's plan, and 10000 times the most prestiges), whether every stat is
 /// 10 or more, and whether they can prestige now (1) or be promoted (2).
 @export("g_golfers")
 pub fn g_golfers(h: u64, mut out: [f64]) {
@@ -130,7 +130,7 @@ priv fn describe(mut v: Vec<f64>, g: Game, here: bool, x: f32, one: Skill) {
     v.push((one.xp - std.num.min(one.xp, xp_for(level))).to_f64())
     v.push(if level < cap { (xp_for(level + 1) - xp_for(level)).to_f64() } else if one.is_rising() { promotion_xp(one.tier).to_f64() } else { 0.0 })
     v.push(if one.can_learn() || one.used.to_u64() >= limit_of(one.tier) { 0.0 } else { slot_level(one.used.to_u64()).to_f64() })
-    for i in 0..STATS { v.push(one.stat(i).to_f64() + if one.can_train(i) { 1000.0 } else { 0.0 } + 10000.0 * one.raised[i].to_f64()) }
+    for i in 0..STATS { v.push(one.stat(i).to_f64() + if one.can_train(i) { 1000.0 } else { 0.0 } + 10000.0 * (one.stat_cap(i) - 10).to_f64()) }
     v.push(one.points().to_f64())
     v.push(one.stage().to_f64() + 1000.0 * one.plan.to_f64() + 10000.0 * most_prestige(one.tier).to_f64())
     v.push(if one.perfect() { 1.0 } else { 0.0 })
