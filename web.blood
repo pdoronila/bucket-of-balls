@@ -613,8 +613,8 @@ pub fn g_info(h: u64, mut out: [f64]) {
     v.push(g.cup_last.to_f64())
     // From 164 a weekly run: its rule, the seconds left, what it earned, what bronze, silver and gold take, the
     // medal so far, the wind, and whether the weekly course is open.
-    let run: [f64; 9] = [g.weekly.rule.to_f64(), g.weekly.left.to_f64(), g.earned, g.medal_goal(1), g.medal_goal(2), g.medal_goal(3), g.medal().to_f64(),
-        if g.weekly.rule == WINDY { g.wind().to_f64() } else { 0.0 }, if g.has_weekly() { 1.0 } else { 0.0 }]
+    let run: [f64; 10] = [g.weekly.rule.to_f64(), g.weekly.left.to_f64(), g.earned, g.medal_goal(1), g.medal_goal(2), g.medal_goal(3), g.medal().to_f64(),
+        if g.weekly.rule == WINDY { g.wind().to_f64() } else { 0.0 }, if g.has_weekly() { 1.0 } else { 0.0 }, g.income]
     for n in run { v.push(n) }
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
@@ -674,6 +674,21 @@ pub fn g_play_week(h: u64, week: u32, team: [f64]) -> u64 {
     }
     std.hot.box_put<Game>(h, move g)
     std.hot.box_new<Game>(Game.play_week(week.to_u64(), picked))
+}
+
+/// Like `g_away`, but writes what happened: the seconds that count, money, balls, golden balls, trophies, cups,
+/// levels, prestiges, promotions, new golfers, restarts, stops, rivals and goals. At 14 the number of news, then the
+/// kind, person and number of each. Returns the money.
+@export("g_report")
+pub fn g_report(h: u64, seconds: f32, mut out: [f64]) -> f64 {
+    let g = std.hot.box_take<Game>(h)
+    let r = g.work_alone(seconds)
+    std.hot.box_put<Game>(h, move g)
+    let v: Vec<f64> = [r.counted.to_f64(), r.pay]
+    for n in [r.balls, r.gold, r.trophies, r.cups, r.levels, r.prestiges, r.promotions, r.swaps, r.restarts, r.stops, r.rivals, r.goals, r.news.len()] { v.push(n.to_f64()) }
+    for one in r.news { v.push(one.kind.to_f64()); v.push(one.who.to_f64()); v.push(one.n.to_f64()) }
+    for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
+    r.pay
 }
 
 /// How a weekly run goes: seconds played, earned, dollars a second in all and in the best minute, the seconds that
@@ -864,6 +879,7 @@ pub fn root(flag: u32) -> u32 {
         let _ = g_race(h)
         g_weekly(h, 0, mut save)
         g_tally(h, mut save)
+        if g_report(h, 0.0, mut save) < 0.0 { return 0 }
         let _ = g_all_stars(h, mut save) + g_turn_week(h, 0)
         if g_bank_week(h, 0, 0, 0.0, 0, 0.0) < 0.0 { return 0 }
         g_free(g_play_week(h, 0, save))
