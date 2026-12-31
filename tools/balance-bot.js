@@ -3,7 +3,7 @@ const fs=require('fs');const seed=+process.argv[2];
  const {instance}=await WebAssembly.instantiate(fs.readFileSync(__dirname+'/../dist/range.wasm'));const e=instance.exports;e.__wasm_call_ctors?.();
  const p=e.blood_alloc(480000,16)>>>0,h=e.g_new(seed);const N=['tool','shoes','wash','golfer','HELPER','train','ROBOT','soft','HCART','FUNNEL'];
  let t=0,next=0,log=[],run0=0,runs=0,cupsWon=0,scouts=0,tp=0,tries=0,nextTry=0,lostAt=0,shiny=0,dt=1/15;
- const info=()=>{e.g_info(h,p,155);return [...new Float64Array(e.memory.buffer,p,155)]};
+ const info=()=>{e.g_info(h,p,165);return [...new Float64Array(e.memory.buffer,p,165)]};
  const near=(x,y)=>{const n=e.g_draw(h,-9,-9,-1e6,1e6,p,120000),f=new Float32Array(e.memory.buffer,p,n);let b=null,d=1e9;for(let i=0;i<n;i+=9)if(f[i]==2&&Math.abs(f[i+3]-4.9)<.01){const q=[f[i+1]+1,f[i+2]+1.2],r=Math.hypot(q[0]-x,q[1]-y);if(r<d){d=r;b=q}}return b&&[b,d]};
  const team=()=>{e.g_golfers(h,p,460);const v=[...new Float64Array(e.memory.buffer,p,460)];return{v,guest:v.slice(11,39),list:Array.from({length:v[0]},(_,i)=>{const g=v.slice(39+i*28,67+i*28);g[25]%=1000;return g})}};
  const perks=()=>{for(let go=1;go;){go=0;e.g_perks(h,p,71);const q=[...new Float64Array(e.memory.buffer,p,71)];const o=Array.from({length:14},(_,i)=>i).filter(i=>i!=6&&q[3+i*5]>0&&q[5+i*5]&&q[3+i*5]<=q[0]).sort((a,b)=>q[3+a*5]/q[4+a*5]-q[3+b*5]/q[4+b*5]);if(o.length)go=e.g_buy_perk(h,o[0])}};
@@ -21,15 +21,17 @@ const fs=require('fs');const seed=+process.argv[2];
    G.list.map((g,i)=>[g[4]*100+g[15]+g[25]*30+g[26]*200,i,g[2]+1]).sort((a,b)=>b[0]-a[0]).slice(0,v[82]).forEach(b=>{if(![v[80],v[81],v[109],v[110],v[111]].includes(b[2]))e.g_star(h,b[1])});
    if(!v[88]&&(v[139]?v[138]==0&&v[93]>=Math.max(20,tp):v[93]>=3+v[91]*2)&&!(v[127]==0&&v[87]==7&&G.list.some(g=>g[14]>=50))){log.push(`\n\n scouts ${scouts} price ${team().v[10]} money ${Math.round(v[0])} SEASON${v[127]+1}.${v[87]} TOUR${v[91]+1} levels ${G.list.map(g=>g[15])} +${v[93]} with ${v[13]} trophies (total ${(t/60).toFixed(0)}m)`);tp+=v[93];e.g_tour(h);runs=0;run0=t;
     for(const o of [0,1,0,5,2,1,2,0,5,4,2,2,5,3,1,0,4,3,0,3,2,2,2,2,2,2,2,2])e.g_buy_tour(h,o);for(let k=0;k<60;k++)e.g_buy_tour(h,k%3?0:2);continue}
+   // Retire as soon as possible: the weakest golfer goes, and the rules change in this order.
+   if(v[139]>=v[156]&&!v[88]){const rule=[1,3,0,4,2,5,6].find(r=>!(v[158]>>r&1))??0;let lo=0;G.list.forEach((g,i)=>{if(g[4]*100+g[25]<G.list[lo][4]*100+G.list[lo][25])lo=i});if(e.g_retire(h,lo,rule)){log.push(`\n\n RETIRE${v[155]+1} rule ${rule} stop ${v[139]} (total ${(t/3600).toFixed(1)}h)`);runs=0;run0=t;tp=0;perks();continue}}
    if(v[9]==5){if(v[147]<=v[0]/2)e.g_buy(h,10);
     if(v[150]&&!v[142]&&v[144]>0&&t>nextTry){if(v[144]>=3){log.push(`\n [${(t/60).toFixed(0)}m] stop ${v[138]} in ${m()}m, balls ${v[145]}, ${v[13]}+${v[148]}+${v[149]} trophies`);e.g_restart(h);runs++;run0=t;tries++;perks();continue}
      nextTry=t+25;e.g_race(h)}}
    if(v[88])continue;const ready=v[14],want=[2,4,8,14,25,40,65,100,150,220][runs]||300;
-   if(!v[139]&&v[13]+ready>=want*(v[91]?3:1)*.98&&ready>=want*.5){log.push(`\n RESTART${++runs} levels ${G.list.map(g=>g[15])} +${ready} @${m()}m (total ${(t/60).toFixed(0)}m)`);e.g_restart(h);perks();run0=t;continue}
+   if(!v[139]&&!(v[155]&&v[13]>=900)&&v[13]+ready>=want*(v[91]?3:1)*.98&&ready>=want*.5){log.push(`\n RESTART${++runs} levels ${G.list.map(g=>g[15])} +${ready} @${m()}m (total ${(t/60).toFixed(0)}m)`);e.g_restart(h);perks();run0=t;continue}
    if(c.length&&v[0]>=(c[0][1]=='A'?c[0][2]:c[0][0])){const k=c[0][1];if(k=='C'){e.g_club(h,c[0][2],c[0][3]);if(!log.join().includes('CLUB'+c[0][3]+'r'+runs))log.push('CLUB'+c[0][3]+'r'+runs+'@'+m())}else if(k=='J'){e.g_employ(h,c[0][2]);log.push(['COACH','MANAGER'][c[0][2]]+'@'+m())}else if(k=='L')e.g_teach(h,c[0][2]);
     else if(k=='S'){e.g_scout(h);scouts++;const g=team();let lo=0;g.list.forEach((x,i)=>{if(x[4]<g.list[lo][4])lo=i});if(g.guest[4]>g.list[lo][4]){e.g_swap(h,lo);log.push('swap'+g.list[lo][4]+'>'+g.guest[4]+'@'+m())}}
     else if(k=='A'){e.g_go(h,v[10]+1);log.push('AREA'+(v[10]+1)+'@'+m())}else{e.g_buy(h,k);if(k==0||k==4||k==6||k==8||k==9||k==3||(k==2&&v[27]>12))log.push(N[k]+(v[A(k)]+1)+'@'+m())}continue}
-   if(process.argv[4]=='idle'&&v[21]>=5)continue;
+   if(v[21]>=5)continue;
    const b=near(x,y);
    if(v[1]>=v[2]||(v[1]>=v[2]*.5&&(!b||b[1]>(v[21]>2?420:180))))e.g_click(h,672,2340);else if(b)e.g_click(h,...b[0]);
   }}

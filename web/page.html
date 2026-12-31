@@ -18,7 +18,7 @@ canvas:focus{outline:none}
 button{font:inherit;color:inherit;cursor:pointer;min-height:44px}
 button:focus-visible{outline:4px solid #2f6fed;outline-offset:2px}
 
-#tip{position:absolute;top:140px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);margin:0;background:#1d3a2a;color:#fff8e7;border-radius:12px;padding:8px 16px;text-align:center;pointer-events:none}
+#tip{position:absolute;top:12px;left:calc(var(--beside,200px) + 24px);right:12px;width:fit-content;margin:0 auto;background:#1d3a2a;color:#fff8e7;border-radius:12px;padding:8px 16px;text-align:center;pointer-events:none}
 aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:column;gap:10px;overflow:auto}
 #shop,#areas,#prize,#perks,#tourUps,#golfers,#team{display:grid;gap:10px}[hidden]{display:none!important}
 .title{display:flex;align-items:center;justify-content:center;gap:2px;color:#ffc928;line-height:1}.title h1{margin:0;font-size:28px;line-height:1}
@@ -46,7 +46,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 #watch{position:absolute;top:12px;right:12px;border:4px solid #1d3a2a;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:0 14px}
 #board{position:absolute;top:12px;left:12px;width:212px;background:#fff8e7;border:4px solid #1d3a2a;border-radius:12px;padding:6px 10px 8px;pointer-events:none;font-size:14px;line-height:1.25}#board>b{display:block;font-size:16px}#board small{font-size:13px}#board ol{list-style:none;margin:4px 0 6px;padding:0}#board li{display:flex;justify-content:space-between;gap:8px;padding:1px 5px;border-radius:6px}#board .us{background:#ffc928}#board>div{display:grid;grid-template-columns:repeat(9,1fr);gap:2px}#board>div span{height:19px;border-radius:4px;background:#efe4c8;text-align:center;font-size:12px;line-height:19px}#board>div .low{background:#3fae62;color:#fff}#board>div .high{background:#ff9a7a}#board>div .now{box-shadow:inset 0 0 0 2px #1d3a2a}
 #road{border-top:2px solid #d8c9a6;margin-top:6px;padding-top:5px;max-width:172px;font-size:15px}#road small{display:block;font-size:14px;line-height:1.25}#road .bar{width:100%;background:#d8c9a6}#road .bar i{background:#3fae62}#road .them i{background:#7b46c9}
-#race{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);border:4px solid #1d3a2a;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:4px 16px}.onroad #tip{top:228px}
+#race{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);border:4px solid #1d3a2a;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:4px 16px}#stage:has(#watch:not([hidden])) #tip{right:124px}
 #newsList h3{font-size:17px;margin:12px 0 4px}#newsList ul{margin:0;padding-left:20px}#newsList li{margin:4px 0}
 #back{position:absolute;inset:0;margin:auto;width:min(300px,calc(100% - 32px));height:max-content;background:#fff8e7;border:4px solid #1d3a2a;border-radius:16px;padding:18px;text-align:center}
 #back h1{font-size:28px}#back p{margin:6px 0}#back .big{margin-bottom:14px}#back button{width:100%;border:0;border-radius:12px;background:#ffc928}
@@ -74,6 +74,9 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 .last{display:grid;grid-template-columns:3fr 2fr;gap:5px}.pro .last button{font-size:14px}
 #cupShelf{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:14px}#cupShelf div{background:#31533f;border-radius:9px;padding:5px 9px;font-size:14px}#cupShelf .won{background:#ffc928;color:#1d3a2a}
 #tour{display:grid;gap:10px;border-top:3px solid #31533f;padding-top:10px}#tour h2{color:#ffc928;font-size:24px}#tour p{margin:0}
+#hall{display:grid;gap:10px;border-top:3px solid #31533f;padding-top:10px}#hall h2{color:#ffc928;font-size:24px}#retire{border:0;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:10px 12px}#retire[aria-disabled=true]{background:#31533f;color:#cfdccf;cursor:default}
+#plaques{display:grid;gap:8px}#plaques div{background:linear-gradient(135deg,#ffe08a,#e0a83a);color:#1d3a2a;border:3px solid #8a6220;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.3}#plaques b{display:block;font-size:18px}#plaques .gem{background:linear-gradient(135deg,#ffb3b3,#ffe08a,#b9f0a8,#a8e8ff,#d6c4ff)}
+#ceremony #rules{display:grid;gap:8px;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:minmax(0,1fr);overflow:visible;padding:0}#ceremony #rules button{background:#efe4c8;border:3px solid transparent;grid-template-columns:minmax(0,1fr);padding:8px 11px}#ceremony #rules .on{background:#ffc928;border-color:#1d3a2a}#ceremony #rules [aria-disabled=true]{opacity:.65;cursor:default}#ceremony>#farewell{margin-bottom:0}#ceremony #farewell[aria-disabled=true]{background:#d8c9a6;cursor:default}#ceremony #notYet{background:#d8c9a6}
 #prize p{margin:0}#prize .big{color:#ffc928}#prize .bar{width:100%;background:#31533f}#prize .bar i{background:#ffc928}
 #toTour{border:0;border-radius:12px;background:#7b46c9;color:#fff;padding:10px 12px}#go,#onTour{border:0;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:10px 12px}#go[aria-disabled=true],#onTour[aria-disabled=true]{background:#31533f;color:#cfdccf;cursor:default}
 .version{min-height:0;height:28px;flex:none;margin-left:8px;padding:0 10px;border:0;border-radius:14px;background:#31533f;color:#fff8e7;font-size:14px;position:relative}.version::after{content:"";position:absolute;inset:-8px 0}.version:hover{color:#ffc928}.title .gear{margin-right:-8px}
@@ -92,7 +95,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
  aside{padding:8px 12px 10px;gap:8px;overflow:visible}
  aside>.title{display:none}#watch{right:72px;height:48px;padding:0 10px}#board{width:196px}
- .watching aside{display:none}.watching #tip{top:206px}.watching #watch{top:auto;bottom:16px;right:12px;padding:0 20px}.gear.stage{display:grid}.version.stage{display:block}
+ .watching aside{display:none}#stage #tip{left:12px;right:72px;margin:0;font-size:15px;padding:6px 12px}.sign,#board,#watch{transform:translateY(var(--down,0));transition:transform .2s}.watching #watch{transform:none;top:auto;bottom:16px;right:12px;padding:0 20px}.gear.stage{display:grid}.version.stage{display:block}
  .cards{grid-auto-flow:column;grid-auto-columns:158px;overflow-x:auto;padding:3px}
  #zones{grid-column:span 2}.cards button{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:start;padding:8px 10px;min-height:112px}.cards .cost{grid-area:auto;font-size:18px;padding:4px 8px;text-align:center;align-self:end}
  #team{grid-auto-flow:column;grid-auto-columns:262px;overflow-x:auto;padding:4px}.pro{padding:8px;gap:5px}.pro p{font-size:13px}#team:has(#guest:not([hidden])){grid-template-columns:340px}.out{grid-template-columns:repeat(3,1fr)}
@@ -122,6 +125,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 <button id="toTour" type="button" hidden></button><div class="big" id="cups"></div><p id="bonus"></p><div class="bar"><i id="near"></i></div><p id="nearText"></p>
 <button id="go" type="button"></button><p id="scouts"></p><p id="left"></p><div id="perks" class="cards"></div><p id="rule"></p>
 <div id="tour"><h2>Pro tour</h2><p id="tourText"></p><button id="onTour" type="button"></button><p id="tourLeft"></p><div id="tourUps" class="cards"></div><button id="agent" type="button"></button><button id="caddie" type="button"></button></div>
+<div id="hall"><h2>Hall of Fame</h2><p id="hallText"></p><div class="bar"><i id="hallNear"></i></div><button id="retire" type="button"></button><div id="plaques"></div></div>
 </div>
 </aside>
 <dialog id="settings" class="sheet" aria-labelledby="settingsT"><h1 id="settingsT">Settings</h1><div id="settingsBody" class="body" tabindex="0">
@@ -134,6 +138,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 <h2>Start over</h2><button id="reset" type="button">Erase this game</button></div><button type="button" id="settingsOk">Close</button></dialog>
 <dialog id="card" class="sheet" aria-labelledby="cardT"><div class="body" id="cardBody" tabindex="0"><canvas id="face" aria-hidden="true"></canvas><h1 id="cardT"></h1><p id="cardP"></p><p id="cardS"></p><p id="cardB"></p><div id="cardMet"></div><div id="cardStats" class="stats"></div><h2>With you</h2><dl id="facts"></dl></div><button type="button" id="cardOk">Close</button></dialog>
 <dialog id="styles" class="sheet" aria-labelledby="stylesT"><h1 id="stylesT">Your style</h1><div class="body" id="styleBody" tabindex="0"><canvas id="mirror" aria-hidden="true"></canvas></div><button type="button" id="stylesOk">Close</button></dialog>
+<dialog id="ceremony" class="sheet" aria-labelledby="ceremonyT"><h1 id="ceremonyT">Retire this career</h1><div id="ceremonyBody" class="body" tabindex="0"><p id="ceremonyP"></p><h2>Who gets the plaque?</h2><div id="heroes" class="swatches"></div><h2>What changes for good?</h2><div id="rules" class="cards"></div></div><button type="button" id="farewell"></button><button type="button" id="notYet">Not yet</button></dialog>
 <dialog id="news" class="sheet" aria-labelledby="newsT"><h1 id="newsT">What's new</h1><div id="newsList" class="body" tabindex="0"></div><button type="button" id="newsOk">Close</button></dialog>
 <script>
 {
@@ -141,6 +146,7 @@ const WASM = "%%WASM%%";
 const SAVE = 'range-picker-save';
 // What changed, newest first. Every new version adds its own entry at the top.
 const VERSIONS = [
+  ['0.16', 'The Hall of Fame', ['Reach stop 200 on the road to retire your career: one golfer gets a plaque, and one rule of the game changes for good', 'Seven rule changes to pick from, one for each career', 'Every plaque makes all sales pay more, and better golfers count for more', 'Two new goals', 'Messages moved to the top, out of the way of the range', 'The auto cart no longer gets stuck on top of a ball']],
   ['0.15', 'Moving up', ['Every golfer can prestige at their top level: commons 4 times, rares 8 times, epics 10 times and legendaries 99 times', 'Golfers can move up a rarity: after their last prestige, keep them playing to fill the promotion bar', 'Whoever was promoted comes back in their new rarity when you scout them again', 'Three new goals for promotions', 'Rarer golfers are stronger: a new legendary beats a rare with every prestige. The epics and legendaries you have get better too', 'Shinies can only be found by scouting. The ones you have stay shiny', 'Shinies are far stronger, and so are the ones you have: a new one beats a legendary with 50 prestiges, and earns 25% more XP', 'Scouting names the right rarity again. It called everyone a shiny legend']],
   ['0.14', 'The road trip', ['After the Golf tower, take your range on the road: numbered stops that never end, through five landscapes', 'A rival range at every 10th stop. Sell more than they do before time runs out. What you bring in by hand counts three times', 'Each stop wins trophies, and each rival wins more than the last', 'Better balls to buy on the road, as many as you can pay for', 'Three new perks that never run out: Road fame, Quick hands and Extra time. Big name and Sponsors no longer run out either', 'Golfers can prestige more than 5 times', 'Your agent and manager know the road, and climb it for you as far as they can', '7 more goals', 'Sales at home win up to 300 trophies in a run. The road has no limit']],
   ['0.13', 'On the course', ['Watch your golfers play cups: nine holes, shot by shot, against three rivals', 'Cups now take 45 seconds', 'Some golfers are buddies, and do better when both are at your range. Find out who', 'Shirts, caps and cart colors for you, unlocked by goals']],
@@ -238,7 +244,11 @@ const GOALS = ['Collect 100 balls', 'Collect 1,000 balls', 'Collect 10,000 balls
   'Dream team: 5 legendary golfers at once', 'Full house: fill all 15 mats at the Golf tower', 'Star power: keep 5 starred golfers', 'Old friend: one golfer comes along for 25 restarts', 'Range rat: one golfer hits 10,000 balls',
   'Dynasty: one golfer wins 3 world titles', 'Living legend: prestige one golfer 5 times', 'Underdog: win a cup with a common golfer',
   'Take your range on the road', 'Beat a rival range', 'Reach stop 25 on the road', 'Reach stop 50 on the road', 'Reach stop 100 on the road', 'Reach stop 200 on the road', 'Reach stop 300 on the road',
-  'Promote a golfer', 'Promote a golfer all the way to legendary', 'Promote every golfer to legendary'];
+  'Promote a golfer', 'Promote a golfer all the way to legendary', 'Promote every golfer to legendary', 'Retire a golfer into the Hall of Fame', 'Retire 7 golfers into the Hall of Fame'];
+// What a retired career can change for good, in the order that the rules know them.
+const RULES = [['Family business', 'A coach, a manager and 4 helpers are there from the start of every run'], ['Double bucket', 'Every golfer hits two balls per swing'],
+  ['Mentor', 'Everyone in your collection who is not at your range earns XP, 5 a second, and brings it when you scout them'], ['Shortcut', 'Road trips start halfway to your best stop, with the money to go on'],
+  ['Golden touch', 'Golden balls turn the balls around them golden'], ['Two cups at once', 'A second golfer can play a cup at the same time'], ['Sixth star', 'Keep one more golfer through every restart']];
 // Who our golfers meet in cups.
 const RIVALS = ['Chip Shotwell', 'Sandy Trapp', 'Birdie Flynn', 'Putter Pete', 'Divot Dan', 'Bogey Betty', 'Fairway Fay', 'Mulligan Moe', 'Ace Harper', 'Wedge Walsh', 'Tee Jay', 'Iron Ike',
   'Hook Hanna', 'Slice Sims', 'Links Larry', 'Eagle Evans', 'Fore Foster', 'Duffer Doug', 'Shank Hank', 'Lob Lopez', 'Greta Green', 'Hazel Rough', 'Penny Flagg', 'Bunker Bill'];
@@ -281,7 +291,7 @@ const boot = async () => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
   const goals = () => {
-    const n = e.g_goals(h, ptr, 191), v = f64(191);
+    const n = e.g_goals(h, ptr, 197), v = f64(197);
     return { rush: v[0], percent: v[1], list: GOALS.slice(0, n).map((name, i) => ({ name, done: v[2 + i * 3] === 1, have: v[3 + i * 3], need: v[4 + i * 3] })) };
   };
   const perks = () => {
@@ -289,10 +299,10 @@ const boot = async () => {
     return { left: v[0], list: PERKS.map((_, i) => ({ level: v[1 + i * 5], max: v[2 + i * 5], cost: v[3 + i * 5], more: v[4 + i * 5], open: v[5 + i * 5] === 1 })) };
   };
   const info = () => {
-    e.g_info(h, ptr, 155); const v = f64(155);
-    return { road: { done: v[138], best: v[139], sold: v[140], need: v[141], race: v[142], long: v[143], losses: v[144], more: v[146], won: v[148], home: v[149], rival: v[150] === 1, wait: v[151], most: v[154], name: RANGES[Math.floor(v[138] / 10) % RANGES.length] }, load: v[39], odds: [...v.slice(40, 44)], better: v[44], money: v[0], held: v[1], room: v[2], collected: v[3], price: v[4] / 100, washed: v[5] / 100, next: v[6], helper: v[7], trained: v[8],
+    e.g_info(h, ptr, 165); const v = f64(165);
+    return { hall: { count: v[155], goal: v[156], ready: v[139] >= v[156], ever: v[157], rules: RULES.map((_, i) => Math.floor(v[158] / 2 ** i) % 2 === 1), honor: v[159], left: v[161], who: v[162] }, last: PEOPLE[v[163]], road: { done: v[138], best: v[139], sold: v[140], need: v[141], race: v[142], long: v[143], losses: v[144], more: v[146], won: v[148], home: v[149], rival: v[150] === 1, wait: v[151], most: v[154], name: RANGES[Math.floor(v[138] / 10) % RANGES.length] }, load: v[39], odds: [...v.slice(40, 44)], better: v[44], money: v[0], held: v[1], room: v[2], collected: v[3], price: v[4] / 100, washed: v[5] / 100, next: v[6], helper: v[7], trained: v[8],
       area: v[9], open: v[10], lease: [0, v[11], v[12], v[45], v[46], v[152]], needs: [0, 0, 0, v[49], v[50], v[153]], floors: v[51], staff: STAFF.map((_, i) => ({ is: v[52 + i * 2], cost: v[53 + i * 2], need: v[75 + i] })), cups: v[13], ready: v[14], earned: v[15], goal: v[16], percent: v[17], worth: [v[18], v[19], v[20], v[47], v[48], 0],
-      dare: { left: v[77], go: v[78], name: PEOPLE[v[79]] }, stars: [v[80], v[81], ...v.slice(109, 112)].filter(Boolean), places: v[82], album: [...v.slice(83, 87), ...v.slice(119, 127)], rainbow: v.slice(134, 137), pals: v[137], fame: v[108],
+      dare: { left: v[77], go: v[78], name: PEOPLE[v[79]] }, stars: [v[80], v[81], ...v.slice(109, 112), v[160]].filter(Boolean), places: v[82], album: [...v.slice(83, 87), ...v.slice(119, 127)], rainbow: v.slice(134, 137), pals: v[137], fame: v[108],
       cup: { won: v[87], left: v[88], name: PEOPLE[v[89]], who: v[89], fee: v[90], season: v[127], bonus: v[133] }, caddie: { level: v[128], rests: v[131] === 1, who: PEOPLE[v[132]] }, tour: { count: v[91], left: v[92], ready: v[93], need: v[94], paused: v[107], ups: TOUR.map((_, i) => { const a = i < 4 ? 95 + i * 3 : i < 5 ? 112 : 128; return { level: v[a], max: v[a + 1], cost: v[a + 2] }; }) }, robot: v[62], robotNext: v[63], zones: [...v.slice(64, 70)],
       up: SHOP.map((_, i) => { if (i === 10) return { level: v[145], max: 1e9, cost: v[147], need: 0 }; const a = i < 6 ? 21 + i * 3 : i < 8 ? 38 + i * 3 : i < 9 ? 70 : 115; return { level: v[a], max: v[a + 1], cost: v[a + 2], need: i === 0 ? v[73] : i === 6 ? v[74] : i === 9 ? v[118] : 0 }; }) };
   };
@@ -404,7 +414,7 @@ const boot = async () => {
   // Tips follow what the player has not done yet.
   let won = [], sets = [];
   const fullSets = s => PEOPLE.map((_, w) => w).filter(w => { const at = Math.floor(w / 53), bit = v => Math.floor(v / 2 ** (w % 53)) % 2; return bit(s.rainbow[at]) && [0, 1, 2, 3].every(t => bit(s.album[t + at * 4])); });
-  let goSure = 0, tourSure = 0, nag = '', nagEnd = 0;
+  let plaqued = -1, goSure = 0, tourSure = 0, nag = '', nagEnd = 0;
   const say = s => { nag = s; nagEnd = performance.now() + 3000; };
   // A finished goal may speak over a big moment, so say it again after.
   const tell = m => { say(m); setTimeout(() => { if (nag.startsWith('Goal done')) say(m); }, 3100); };
@@ -464,7 +474,7 @@ const boot = async () => {
     put($('scoutTip'), s.odds.map((o, i) => o ? TIERS[i][0] + ' ' + o + '%' : '').filter(Boolean).join(', ') + '. ' + unlock(s));
     $('guest').hidden = !g; $('scoutTip').hidden = !!g;
     $('cupTip').hidden = !!g || !s.fame;
-    put($('cupTip'), s.cup.left > 0 ? s.cup.name + ' is playing the ' + CUPS[s.cup.won] + '. ' + Math.ceil(s.cup.left) + ' seconds left.' : (s.cup.season ? 'Season ' + (s.cup.season + 1) + ', next: ' : 'Next: ') + CUPS[s.cup.won] + '. Entry ' + cash(s.cup.fee) + ', the winner gets ' + cash(s.cup.fee * 4) + '.');
+    put($('cupTip'), s.cup.left > 0 && s.hall.left > 0 ? s.cup.name + ' and ' + PEOPLE[s.hall.who] + ' are playing cups.' : s.cup.left > 0 ? s.cup.name + ' is playing the ' + CUPS[s.cup.won] + '. ' + Math.ceil(s.cup.left) + ' seconds left.' : (s.cup.season ? 'Season ' + (s.cup.season + 1) + ', next: ' : 'Next: ') + CUPS[s.cup.won] + '. Entry ' + cash(s.cup.fee) + ', the winner gets ' + cash(s.cup.fee * 4) + '.');
     if (g) { stats($('guest'), g); put($('guest').children[2], 'Up to level ' + g.cap + ', trains ' + ['1 stat', '2 stats', '3 stats', 'all 4 stats'][g.tier] + '. Replace someone' + (top ? ' here' : '') + (s.caddie.level > 2 && !s.caddie.rests ? ', or your caddie decides in a minute:' : ':'));
       [...$('guest').children[3].children].forEach((b, i) => {
         const x = q.list[i]; if (b.id) return; b.hidden = !x; if (!x) return;
@@ -487,9 +497,9 @@ const boot = async () => {
       });
       const t = el.children[4].children[0], full = x.lessons >= q.most, can = !full && free && s.money >= x.cost;
       put(t, x.lessons + ' of ' + q.most + ' lessons' + (full || !left ? '' : x.opens ? ', next at level ' + x.opens : ', next ' + cash(x.cost))); t.className = 'wide teach' + (can ? ' can' : ''); t.setAttribute('aria-disabled', !can);
-      const p = el.children[4].children[1], away = s.cup.left > 0 && s.cup.who === x.who, fit = !s.cup.left && x.chance > 0 && s.money >= s.cup.fee;
+      const p = el.children[4].children[1], away = s.cup.left > 0 && s.cup.who === x.who, also = s.hall.left > 0 && s.hall.who === x.who, fit = !also && (!s.cup.left || s.hall.rules[5] && !s.hall.left) && x.chance > 0 && s.money >= s.cup.fee;
       p.hidden = !s.fame; el.children[4].style.gridTemplateColumns = p.hidden ? '1fr' : '';
-      put(p, away ? 'Watch' : 'Play cup, ' + x.chance + '%'); p.className = 'play' + (away ? ' on' : fit ? ' can' : ''); p.setAttribute('aria-disabled', !fit && !away);
+      put(p, away ? 'Watch' : also ? 'Playing' : 'Play cup, ' + x.chance + '%'); p.className = 'play' + (away || also ? ' on' : fit ? ' can' : ''); p.setAttribute('aria-disabled', !fit && !away);
     }
   };
   const put = (el, s) => { if (el.textContent !== s) el.textContent = s; };
@@ -512,6 +522,9 @@ const boot = async () => {
   };
   $('board').children[2].innerHTML = '<li><span></span><span></span></li>'.repeat(4); $('board').children[3].innerHTML = '<span></span>'.repeat(9);
   const watch = on => { watching = on; document.body.classList.toggle('watching', on); watchEnd = 0; camHole = -1; keys.clear(); down = 0; mx = my = -9999; if (on) nagEnd = 0; hud(); };
+  // Messages sit at the top: beside the sign on a computer, and on a phone above it, where it makes room.
+  const fit = new ResizeObserver(() => { const st = $('stage').style, t = $('tip').offsetHeight; st.setProperty('--beside', (document.querySelector('.sign').offsetWidth || $('board').offsetWidth) + 'px'); st.setProperty('--down', (t ? t + 8 : 0) + 'px'); });
+  for (const el of [document.querySelector('.sign'), $('board'), $('tip')]) fit.observe(el);
   $('watch').onclick = () => { wake(); play(fx[1]); watch(!watching); };
   // The road trip on the sign: the stop, or the race against a rival.
   const roadSign = s => {
@@ -569,7 +582,7 @@ const boot = async () => {
       put(b.children[2], here ? 'Here' : open ? 'Go' : short ? s.needs[i] + ' trophies' : cash(s.lease[i])); b.children[2].style.fontSize = short ? '15px' : '';
       b.className = here ? 'done' : can ? 'can' : ''; b.setAttribute('aria-disabled', !can);
     });
-    $('t1').className = s.open < 5 && s.fame >= s.needs[s.open + 1] && s.money >= s.lease[s.open + 1] ? 'new' : ''; const pk = perks(); $('t2').className = s.ready || s.tour.ready || s.tour.ups.some(p => p.cost > 0 && p.cost <= s.tour.left) || pk.list.some(p => p.cost > 0 && p.cost <= pk.left) ? 'new' : '';
+    $('t1').className = s.open < 5 && s.fame >= s.needs[s.open + 1] && s.money >= s.lease[s.open + 1] ? 'new' : ''; const pk = perks(); $('t2').className = s.ready || s.tour.ready || s.hall.ready || s.tour.ups.some(p => p.cost > 0 && p.cost <= s.tour.left) || pk.list.some(p => p.cost > 0 && p.cost <= pk.left) ? 'new' : '';
     put($('left'), s.cups ? (pk.left < 1e9 ? pk.left.toLocaleString('en-US') : big(pk.left)) + ' left to spend on perks. Your sales bonus stays.' : 'Trophies also buy these perks, which you keep for good.');
     pk.list.forEach((p, i) => {
       const b = $('perk' + i), done = p.cost < 0, can = !done && p.cost <= pk.left;
@@ -594,6 +607,11 @@ const boot = async () => {
       put(b.children[0], TOUR[i][0] + (p.level && !done ? ' ' + (p.level + 1) : '')); put(b.children[1], TOUR[i][1](done ? p.max - 1 : p.level)); put(b.children[2], done ? 'Done' : pointsOf(p.cost));
       b.className = done ? 'done' : can ? 'can' : ''; b.setAttribute('aria-disabled', !can);
     });
+    const F = s.hall; $('hall').hidden = !F.count && s.road.best < 100;
+    put($('hallText'), 'Reach stop ' + F.goal + ' to retire this career. One golfer gets a plaque here, and one rule of the game changes for good.' + (F.honor ? ' Your plaques make all sales pay ' + F.honor.toLocaleString('en-US') + '% more.' : ''));
+    $('hallNear').style.width = Math.min(100, s.road.best / F.goal * 100) + '%'; $('hallNear').parentElement.hidden = F.ready;
+    put($('retire'), F.ready ? 'Retire this career' : 'Best stop: ' + s.road.best + ' of ' + F.goal); $('retire').setAttribute('aria-disabled', !F.ready);
+    if (plaqued !== F.count) { plaqued = F.count; showPlaques(); }
     $('agent').hidden = !T.ups[1].level; put($('agent'), T.paused ? 'Agent is on a break' : 'Agent is working'); $('agent').setAttribute('aria-pressed', !T.paused);
     $('caddie').hidden = !s.caddie.level; put($('caddie'), s.caddie.rests ? 'Caddie is on a break' : 'Caddie is working'); $('caddie').setAttribute('aria-pressed', !s.caddie.rests);
     roadSign(s);
@@ -675,6 +693,39 @@ const boot = async () => {
     play(fx[4]); sing(); save(); hud(); $('tour').scrollIntoView({ block: 'nearest' });
     tell('You are on the pro tour! Spend your tour points.');
   };
+  // The Hall of Fame: a plaque for each career, the newest first, and the ceremony for the next one.
+  const showPlaques = () => {
+    e.g_hall(h, ptr, 265); const v = [...f64(265)], list = Array.from({ length: v[0] }, (_, i) => v.slice(1 + i * 11, 12 + i * 11)).reverse(), n = (x, one) => x.toLocaleString('en-US') + ' ' + one + (x === 1 ? '' : 's');
+    $('plaques').replaceChildren(...list.map(([who, tier, shiny, prestige, level, rule, stop, hits, cups, titles, aces]) => {
+      const el = document.createElement('div'), b = document.createElement('b'), a = document.createElement('span'), c = document.createElement('span'); el.className = shiny ? 'gem' : '';
+      b.textContent = PEOPLE[who]; a.textContent = (shiny ? 'Shiny' : TIERS[tier][0]) + ', level ' + level + (prestige ? ', prestige ' + prestige : '') + '. ' + n(hits, 'ball') + ' hit, ' + n(cups, 'cup') + ' won' + (titles ? ', ' + n(titles, 'world title') : '') + (aces ? ', ' + (aces === 1 ? '1 hole' : aces.toLocaleString('en-US') + ' holes') + ' in one' : '') + '.';
+      c.textContent = ' Stop ' + stop + '.' + (RULES[rule] ? ' Gave us: ' + RULES[rule][0] + '.' : ''); el.append(b, a, c); return el;
+    }));
+  };
+  let hero = -1, rule = -1, farewell = 0;
+  const honorOf = x => 25 * (x.tier + 1) + x.prestige + (x.shiny ? 100 : 0);
+  const fillCeremony = () => {
+    const F = info().hall, all = F.rules.every(Boolean), list = golfers().list.sort((a, b) => honorOf(b) - honorOf(a));
+    put($('ceremonyP'), 'You give up your trophies, perks, tour points, tour upgrades and road trip. You keep your collection, goals, cups, promotions, starred golfers and everyone’s career.');
+    if ($('heroes').children.length !== list.length) $('heroes').innerHTML = '<button type="button"><i></i><b></b><small></small></button>'.repeat(list.length);
+    [...$('heroes').children].forEach((b, i) => { const x = list[i]; b.dataset.i = x.i; b.children[0].style.background = hex(x.shirt); put(b.children[1], x.name); put(b.children[2], (x.shiny ? 'Shiny' : TIERS[x.tier][0]) + (x.prestige ? ', prestige ' + x.prestige : '') + '. Sales +' + honorOf(x) + '%'); b.className = hero === x.i ? 'on' : ''; b.setAttribute('aria-pressed', hero === x.i); });
+    $('rules').previousElementSibling.hidden = $('rules').hidden = all;
+    [...$('rules').children].forEach((b, i) => { b.className = rule === i ? 'on' : ''; b.setAttribute('aria-pressed', rule === i); b.setAttribute('aria-disabled', F.rules[i]); put(b.children[0], RULES[i][0] + (F.rules[i] ? ' (yours)' : '')); });
+    const x = list.find(x => x.i === hero), ok = x && (all || rule >= 0); if (!ok) farewell = 0;
+    put($('farewell'), farewell > performance.now() ? 'Sure? Click again to retire ' + x.name : ok ? 'Retire ' + x.name : x ? 'Pick a rule' : 'Pick a golfer'); $('farewell').setAttribute('aria-disabled', !ok);
+  };
+  $('rules').innerHTML = RULES.map(x => `<button type="button"><b></b><small>${x[1]}</small></button>`).join('');
+  $('retire').onclick = () => { wake(); if (!info().hall.ready) return; play(fx[1]); keys.clear(); hero = rule = -1; farewell = 0; fillCeremony(); $('ceremony').showModal(); $('ceremonyBody').scrollTop = 0; };
+  $('notYet').onclick = () => $('ceremony').close();
+  $('heroes').onclick = v => { const b = v.target.closest('button'); if (b) { hero = +b.dataset.i; farewell = 0; play(fx[0], .6); fillCeremony(); } };
+  $('rules').onclick = v => { const b = v.target.closest('button'), i = b ? [...$('rules').children].indexOf(b) : -1; if (i >= 0 && !info().hall.rules[i]) { rule = i; farewell = 0; play(fx[0], .6); fillCeremony(); } };
+  $('farewell').onclick = () => {
+    const F = info().hall, all = F.rules.every(Boolean), x = golfers().list.find(x => x.i === hero); if (!x || !all && rule < 0) return;
+    if (farewell < performance.now()) { farewell = performance.now() + 4000; fillCeremony(); return; }
+    farewell = 0; if (!e.g_retire(h, hero, all ? 0 : rule)) return;
+    picking = -1; picked = -1; floor = 0; plaqued = -1; $('ceremony').close(); play(fx[4]); sing(); save(); hud(); $('hall').scrollIntoView({ block: 'nearest' });
+    dialog(x.name + ' is in the Hall of Fame', (all ? 'A new career begins.' : 'A new career begins, with a new rule. ' + RULES[rule][0] + ': ' + RULES[rule][1].charAt(0).toLowerCase() + RULES[rule][1].slice(1) + '.') + ' All sales pay', '+' + info().hall.honor.toLocaleString('en-US') + '%', 'Begin');
+  };
   TOUR.forEach((_, i) => $('tour' + i).onclick = () => { wake(); if (e.g_buy_tour(h, i)) { play(fx[2]); save(); hud(); } });
   $('caddie').onclick = () => { wake(); e.g_caddie(h); save(); hud(); };
   $('agent').onclick = () => { wake(); e.g_agent(h); save(); hud(); };
@@ -717,7 +768,7 @@ const boot = async () => {
   };
   const finale = () => {
     const s = info(), t = s.tour.count;
-    dialog('World champion!', s.cup.name + ' won the World Championship. From picking balls by hand to the best golfers on earth, your range did it, with ' + s.collected.toLocaleString('en-US') + ' balls collected' + (t ? ' and ' + t + (t === 1 ? ' pro tour' : ' pro tours') : '') + '. Season 2 starts now, with tougher rivals and bigger prizes.', 'Thank you for playing', 'Keep playing');
+    dialog('World champion!', s.last + ' won the World Championship. From picking balls by hand to the best golfers on earth, your range did it, with ' + s.collected.toLocaleString('en-US') + ' balls collected' + (t ? ' and ' + t + (t === 1 ? ' pro tour' : ' pro tours') : '') + '. Season 2 starts now, with tougher rivals and bigger prizes.', 'Thank you for playing', 'Keep playing');
   };
   const welcome = () => {
     let t = 0; try { t = +localStorage.getItem(SAVE + '-seen') || 0; } catch { }
@@ -768,9 +819,9 @@ const boot = async () => {
   const fillCard = first => {
     const s = info(), q = golfers(), x = q.list.find(x => x.who === shown), guest = !x && q.guest && q.guest.who === shown ? q.guest : null, one = x || guest;
     const bit = v => Math.floor(v / 2 ** (shown % 53)) % 2 === 1, word = Math.floor(shown / 53), met = [0, 1, 2, 3].map(t => bit(s.album[t + word * 4])), gem = bit(s.rainbow[word]);
-    e.g_career(h, shown, ptr, 10); const v = [...f64(10)], rose = v.pop(), pal = v.pop() - 1; if (x) v[7] = Math.max(v[7], x.level);
+    e.g_career(h, shown, ptr, 11); const v = [...f64(11)], saved = v.pop(), rose = v.pop(), pal = v.pop() - 1; if (x) v[7] = Math.max(v[7], x.level);
     put($('cardT'), PEOPLE[shown]);
-    put($('cardP'), one ? TIERS[one.tier][0] + ', level ' + one.level + ' of ' + one.cap + (one.prestige ? ', prestige ' + one.prestige + (one.tier < 3 ? ' of ' + one.again : '') : '') + (guest ? '. Waiting for a mat.' : s.stars.includes(shown + 1) ? '. Starred, so they stay through restarts.' : '. At your range now.') : met.includes(true) ? 'Not at your range right now.' + (rose ? ' They will come back as ' + A[rose] + ' golfer.' : '') : 'You have not met them yet. Scout to find them.');
+    put($('cardP'), one ? TIERS[one.tier][0] + ', level ' + one.level + ' of ' + one.cap + (one.prestige ? ', prestige ' + one.prestige + (one.tier < 3 ? ' of ' + one.again : '') : '') + (guest ? '. Waiting for a mat.' : s.stars.includes(shown + 1) ? '. Starred, so they stay through restarts.' : '. At your range now.') : met.includes(true) ? 'Not at your range right now.' + (rose ? ' They will come back as ' + A[rose] + ' golfer.' : '') + (saved ? ' ' + saved.toLocaleString('en-US') + ' XP is waiting for them.' : '') : 'You have not met them yet. Scout to find them.');
     [...$('cardMet').children].forEach((d, i) => d.classList.toggle('met', i < 4 ? met[i] : gem));
     $('cardB').hidden = pal < 0; if (pal >= 0) put($('cardB'), '♥ Buddies with ' + PEOPLE[pal] + '. When both are at the range, they swing 25% faster and learn twice as fast.');
     $('cardS').hidden = !sets.includes(shown); put($('cardS'), '★ ' + secret(shown));
@@ -847,7 +898,7 @@ const boot = async () => {
 
   const DIR = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
   addEventListener('keydown', v => { if (v.code === 'Escape' && watching && !document.querySelector('dialog[open]')) watch(false); });
-  addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !$('settings').open && !$('news').open && !$('card').open && !$('styles').open && !watching && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
+  addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !$('settings').open && !$('news').open && !$('card').open && !$('styles').open && !$('ceremony').open && !watching && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
   addEventListener('keyup', v => keys.delete(DIR[v.code]));
   addEventListener('blur', () => keys.clear());
 const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], ['music', 'music', 'Music']]) { $(id).textContent = name + (muted[k] ? ' off' : ' on'); $(id).className = muted[k] ? 'off' : ''; } };
@@ -868,8 +919,8 @@ const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], [
     if (ev & 512) { play(fx[3]); say('You found a lost wallet, and got a reward.'); }
     if (ev & 1024) play(fx[2]);
     if (ev & 2048) { play(fx[4]); say('Dare won! They pay you a bonus.'); }
-    if (ev & 4096) { const n = info().cup; play(fx[4]); tell(n.name + ' won the ' + CUPS[(n.won + 7) % 8] + '! ' + (n.won ? 'Sales pay 10% more, for good.' : 'Season ' + (n.season + 1) + ' begins, and sales pay 30% more, for good.')); save(); if (!n.won && n.season === 1) finale(); watchEnd = t + 5000; }
-    if (ev & 8192) { const n = info().cup; tell(n.name + ' lost the ' + CUPS[n.won] + '. Lessons and clubs help.'); watchEnd = t + 5000; }
+    if (ev & 4096) { const n = info().cup; play(fx[4]); tell(info().last + ' won the ' + CUPS[(n.won + 7) % 8] + '! ' + (n.won ? 'Sales pay 10% more, for good.' : 'Season ' + (n.season + 1) + ' begins, and sales pay 30% more, for good.')); save(); if (!n.won && n.season === 1) finale(); watchEnd = t + 5000; }
+    if (ev & 8192) { const n = info().cup; tell(info().last + ' lost the ' + CUPS[n.won] + '. Lessons and clubs help.'); watchEnd = t + 5000; }
     if (watching && watchEnd && t > watchEnd) { if (info().cup.left) watchEnd = 0; else watch(false); }
     if (ev & 524288) { const w = info().pals - 1; e.g_career(h, w, ptr, 9); const b = f64(9)[8] - 1; play(fx[4]); save(); tell(PEOPLE[w] + ' and ' + PEOPLE[b] + ' are buddies! Together they swing faster and learn twice as fast.'); }
     if (ev & 16384) { play(fx[4]); sing(); save(); tell('Your agent began a new run.'); }

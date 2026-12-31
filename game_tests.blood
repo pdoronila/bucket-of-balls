@@ -153,7 +153,7 @@ test "a save brings everything back" {
     g.software = 3
     g.zones = [1, 1, 0, 2, 0, 0]
     g.carts = 1
-    g.stars = [10, 0, 0, 0, 0]
+    g.stars = [10, 0, 0, 0, 0, 0]
     g.album[0] = 5
     g.album[2] = 1
     let s = g.save()
@@ -1216,7 +1216,7 @@ test "golfers from the longer list of people keep their new names, and nobody is
     let old = [0u64, 24, 23, 44, 34]
     for i in 0..5u64 { g.skills[i] = Skill { who: old[i], tier: 1, born: [3; 4], xp: (100 * (i + 1)).to_u32() } }
     for i in 5..MOST_GOLFERS { g.skills[i].who = i + 7 }
-    g.stars = [25, 45, 0, 0, 0]
+    g.stars = [25, 45, 0, 0, 0, 0]
     g.album[0] = (1 << 0) | (1 << 24) | (1 << 23)
     g.album[2] = 1 << 44
     g.album[3] = (1 << 24) - 1
@@ -1246,7 +1246,7 @@ test "the newest people keep their places in a save" {
     let g = Game.new(6)
     for i in 0..MOST_GOLFERS { g.skills[i].who = 23 + i }
     g.guest = .Some(Skill { who: PEOPLE - 1, tier: 2 })
-    g.stars = [24, 38, 0, 0, 0]
+    g.stars = [24, 38, 0, 0, 0, 0]
     g.album[0] = 1 << 23
     g.album[1] = 1 << (ALBUM_BITS - 1)
     g.album[4 + 2] = 1
@@ -1418,7 +1418,8 @@ test "goals for teams and for what one golfer can do" {
     let won = g.cups
     while g.cups == won { assert g.enter_cup(4); run(mut g, 45.5) }
     assert g.goal_done(52)
-    g.goals = (1 << GOALS) - 1
+    g.goals = (1 << LATE) - 1
+    g.late_goals = (1 << (GOALS - LATE)) - 1
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
     assert b.goals == g.goals && b.goals_done() == GOALS
 }
@@ -1524,7 +1525,7 @@ test "goals unlock styles, which last" {
     assert g.restart() && g.style[1] == 7
     // Something that is not unlocked does not come back from a save.
     let s = g.save()
-    s[s.len() - 33] = 5.0
+    s[s.len() - 75] = 5.0
     let .Some(c) = Game.load(3, s) else { assert false; return }
     assert c.style[2] == 0 && c.style[0] == 1
 }
@@ -1861,4 +1862,196 @@ test "shinies from older saves get the same boost, and nobody else does" {
         b.learn(0, 400)
         assert b.skills[0].xp == before + 500
     }
+}
+
+/// A game that is far enough to retire, with a legend on the first mat.
+priv fn veteran() -> Game {
+    let g = Game.new(4)
+    g.best_stop = 200
+    g.trophies = 5_000
+    g.perks[0] = 2
+    g.tour = Tour { count: 3, points: 90, levels: [2, 3, 1, 1, 2], caddie: 3 }
+    g.cups = 3
+    g.seasons = 2
+    g.extra_golfers = 3
+    for i in 0..5u64 { g.stars[i] = g.skills[i].who + 1 }
+    g.skills[0].tier = LEGENDARY
+    g.skills[0].prestige = 12
+    g.skills[0].raised = [3; 4]
+    g.careers[g.skills[0].who].cups = 9
+    g.fill_mats()
+    g
+}
+
+test "a career can be retired from stop 200, and what matters stays" {
+    let g = veteran()
+    let who = g.skills[0].who
+    let next = g.skills[1].who
+    g.goals = 7
+    g.risen[9] = 2
+    let met = g.album_size()
+    g.best_stop = 199
+    assert !g.can_retire() && !g.retire(0, 0)
+    g.best_stop = 200
+    assert g.can_retire() && !g.retire(0, 7) && !g.retire(9, 0)
+    assert g.retire(0, 4)
+    // Gone: trophies, perks, the tour, the road, and the one who retired.
+    assert g.trophies == 0 && g.perks == [0; 14] && g.tour == Tour {} && g.best_stop == 0 && !g.is_star(who) && !g.is_here(who)
+    // Kept: the other stars, goals, cups, promotions, the collection and careers.
+    assert g.star_count() == 4 && g.skills[0].who == next && g.goals == 7 && g.cups_won() == 19 && g.risen[9] == 2 && g.album_size() == met && g.careers[who].cups == 9
+    let p = g.plaques[0].clone()
+    assert g.hall.count == 1 && p.who == who && p.tier == LEGENDARY && p.prestige == 12 && p.stop == 200 && p.cups == 9 && p.rule == 4
+    assert g.hall.honor == 112 && g.has_rule(.Gold) && !g.has_rule(.Double) && g.furthest() == 200
+    // The next one has to go further, and the same rule cannot change twice.
+    assert !g.can_retire() && g.hall_goal() == 225
+    g.best_stop = 230
+    assert !g.retire(0, 4) && g.retire(0, 1) && g.hall.count == 2 && g.furthest() == 230
+    let s = g.save()
+    let .Some(b) = Game.load(3, s) else { assert false; return }
+    assert b.hall == g.hall && b.plaques == g.plaques && b.stars == g.stars && b.save() == s
+}
+
+test "every rule can change, and careers go on after the last one" {
+    let g = veteran()
+    for i in 0..30u64 {
+        g.best_stop = g.hall_goal()
+        assert g.retire(0, if i < 7 { 6 - i } else { 0 })
+    }
+    assert g.hall.count == 30 && g.hall.rules == 127 && g.plaques[23].rule == 7 && g.plaques[23].stop == 200 + 29 * 25
+    // The oldest ones made way. The save still fits.
+    assert g.plaques[0].stop == 200 + 6 * 25
+    for one in 0..PEOPLE { g.careers[one] = Career { hits: 1 }; g.bench[one] = MENTOR_MOST }
+    let s = g.save()
+    assert s.len() < 1_000
+    let .Some(b) = Game.load(3, s) else { assert false; return }
+    assert b.hall == g.hall && b.plaques == g.plaques && b.bench == g.bench && b.save() == s
+}
+
+/// A new game in which these rules have changed.
+priv fn ruled(rules: u64) -> Game {
+    let g = Game.new(4)
+    g.hall.rules = rules
+    g
+}
+
+test "the family business has everyone at work from the start" {
+    let g = ruled(1)
+    g.earned = 25_000.0
+    assert g.restart() && g.staff == [1, 1] && g.help == 4
+    let p = Game.new(4)
+    p.earned = 25_000.0
+    assert p.restart() && p.staff == [0, 0] && p.help == 0
+}
+
+test "a double bucket puts two balls in the air" {
+    let g = ruled(2)
+    let p = ruled(0)
+    let two: u32 = 0
+    let one: u32 = 0
+    for i in 0..600u64 { two += g.step(0.05, 0.0, 0.0).hits; one += p.step(0.05, 0.0, 0.0).hits }
+    assert two > one * 17 / 10 && two < one * 23 / 10 && two % 2 == 0
+}
+
+test "people learn on the bench, and bring it along" {
+    let g = ruled(4)
+    g.album[0] = g.album[0] | (3 << 20)
+    run(mut g, 60.0)
+    assert g.bench[20] >= 290 && g.bench[20] <= 310 && g.bench[22] == 0 && g.bench[g.skills[0].who] == 0
+    let had = g.bench[20]
+    let tries: u64 = 0
+    while (g.guest ?? Skill {}).who != 20 && tries < 5_000 { g.money = 1e100; assert g.scout(); tries += 1 }
+    assert (g.guest ?? Skill {}).xp == had && g.bench[20] == had
+    assert g.swap(0) && g.skills[0].xp == had && g.bench[20] == 0
+    let b = Game.load(9, g.save()) ?? Game.new(1)
+    assert b.bench == g.bench
+}
+
+test "a shortcut starts the road halfway, with money to go on" {
+    let g = ruled(8)
+    g.open = ROAD
+    g.area = TOWER
+    g.best_stop = 119
+    assert g.go(ROAD) && g.done == 50 && g.best_stop == 119 && g.money >= range.road.need(51)
+    // Only once in a run.
+    let money = g.money
+    assert g.go(TOWER) && g.go(ROAD) && g.done == 50 && g.money < money * 1.01
+    let p = ruled(0)
+    p.open = ROAD
+    p.area = TOWER
+    p.best_stop = 119
+    assert p.go(ROAD) && p.done == 0
+}
+
+/// Golden balls after a minute of play.
+priv fn count_gold(rules: u64) -> u64 {
+    let g = ruled(rules)
+    g.open = 2
+    g.area = 2
+    g.balls.clear()
+    for i in 0..60u64 { g.balls.push(Ball { x: 200.0 + (i % 10).to_f32() * 40.0, y: 1_900.0 + (i / 10).to_f32() * 40.0 }) }
+    for i in 0..1_200u64 { let _ = g.step(0.05, 0.0, 0.0) }
+    let n: u64 = 0
+    for b in g.balls { if b.gold { n += 1 } }
+    n
+}
+
+test "golden balls turn the ones around them golden" {
+    assert count_gold(16) > count_gold(0) * 2
+}
+
+test "two golfers can play cups at once, and both count" {
+    let g = ruled(32)
+    g.trophies = 40
+    g.extra_golfers = 3
+    g.fill_mats()
+    for i in 0..3u64 { g.skills[i] = master(g.skills[i].who) }
+    g.money = 100_000.0
+    assert g.enter_cup(0) && !g.enter_cup(0)
+    run(mut g, 10.0)
+    assert g.enter_cup(1) && !g.enter_cup(2) && g.is_playing(0) && g.is_playing(1)
+    // The fees come back when a save is made.
+    let saved = Game.load(3, g.save()) ?? Game.new(1)
+    assert saved.money >= 99_999.0
+    run(mut g, 36.0)
+    let first = g.cups
+    assert !g.is_playing(0) && g.is_playing(1) && g.cup_last == g.skills[0].who && g.careers[g.skills[0].who].played == 1
+    assert g.enter_cup(2)
+    run(mut g, 10.5)
+    assert !g.is_playing(1) && g.is_playing(2) && g.careers[g.skills[1].who].played == 1 && g.cups >= first
+    let p = ruled(0)
+    p.trophies = 40
+    p.money = 100_000.0
+    p.skills[0] = master(p.skills[0].who)
+    p.skills[1] = master(p.skills[1].who)
+    assert p.enter_cup(0) && !p.enter_cup(1)
+}
+
+test "a sixth star keeps a sixth golfer" {
+    let g = ruled(64)
+    g.area = 3
+    g.open = 3
+    g.tour.count = 1
+    g.tour.levels[4] = 2
+    g.perks[9] = 1
+    g.extra_golfers = 5
+    g.fill_mats()
+    assert g.star_places() == 6
+    for i in 0..6u64 { assert g.star(i) }
+    let last = g.skills[5].who
+    assert g.star_count() == 6 && g.is_star(last)
+    let b = Game.load(3, g.save()) ?? Game.new(1)
+    assert b.stars == g.stars
+    g.earned = 25_000.0
+    assert g.restart() && g.star_count() == 6 && g.skills[5].who == last
+}
+
+test "the auto cart takes a ball that it stands on" {
+    let g = Game.new(2)
+    g.tool = AUTO
+    g.idle = 100.0
+    g.balls.clear()
+    for one in mut g.golfers { one.wait = 1_000.0 }
+    g.balls.push(Ball { x: g.px + 0.5, y: g.py })
+    run(mut g, 1.0)
+    assert g.held == 1 || g.collected == 1
 }

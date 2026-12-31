@@ -245,18 +245,21 @@ pub fn g_buy_tour(h: u64, i: u32) -> u32 {
 
 /// Send the agent on a break, or back to work.
 /// A person's career: balls hit, holes in one, cups played and won, world titles, prestiges, restarts they
-/// came along for, their best level, their buddy plus 1 once that is known, and the best tier they were promoted to.
+/// came along for, their best level, their buddy plus 1 once that is known, the best tier they were promoted
+/// to, and XP that waits for them.
 @export("g_career")
 pub fn g_career(h: u64, who: u32, mut out: [f64]) {
     let g = std.hot.box_take<Game>(h)
     let c = g.careers[std.num.min(who.to_u64(), PEOPLE - 1)]
     let pal: f64 = match buddy_of(who.to_u64()) { .Some((b, i)) => if (g.buddies >> i) & 1 == 1 { b.to_f64() + 1.0 } else { 0.0 }, .None => 0.0 }
+    let xp = g.bench[std.num.min(who.to_u64(), PEOPLE - 1)].to_f64()
     let risen = g.risen[std.num.min(who.to_u64(), PEOPLE - 1)].to_f64()
     std.hot.box_put<Game>(h, move g)
     let v: [u32; 8] = [c.hits, c.aces, c.played, c.cups, c.titles, c.prestiges, c.restarts, c.best_level]
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i].to_f64() }
     if out.len() > 8 { out[8] = pal }
     if out.len() > 9 { out[9] = risen }
+    if out.len() > 10 { out[10] = xp }
 }
 /// The shapes of one golfer, for their card.
 @export("g_portrait")
@@ -378,6 +381,27 @@ pub fn g_walk(h: u64, x: f32, y: f32) {
     std.hot.box_put<Game>(h, move g)
 }
 
+/// Retire a golfer into the Hall of Fame and change a rule for good.
+@export("g_retire")
+pub fn g_retire(h: u64, golfer: u32, rule: u32) -> u32 {
+    let g = std.hot.box_take<Game>(h)
+    let ok = g.retire(golfer.to_u64(), rule.to_u64())
+    std.hot.box_put<Game>(h, move g)
+    if ok { 1 } else { 0 }
+}
+/// How many plaques there are, then for each: who, tier, shiny or not, prestige, level, the rule that changed (7 for
+/// none), the stop reached, balls hit, cups won, world titles and holes in one.
+@export("g_hall")
+pub fn g_hall(h: u64, mut out: [f64]) {
+    let g = std.hot.box_take<Game>(h)
+    let v: Vec<f64> = [g.plaques.len().to_f64()]
+    for p in g.plaques {
+        for x in [p.who, p.tier, if p.shiny { 1 } else { 0 }, p.prestige, p.level, p.rule, p.stop, p.hits, p.cups, p.titles, p.aces] { v.push(x.to_f64()) }
+    }
+    std.hot.box_put<Game>(h, move g)
+    for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
+}
+
 /// Pay for time away and return the amount.
 @export("g_away")
 pub fn g_away(h: u64, seconds: f32) -> f64 {
@@ -395,7 +419,7 @@ pub fn g_away(h: u64, seconds: f32) -> f64 {
 pub fn g_records(h: u64, mut out: [f64]) {
     let g = std.hot.box_take<Game>(h)
     let v: [u64; 17] = [g.collected, g.best_load, g.gold_found, g.aces, g.album_size(), 5 * PEOPLE, g.maxed, g.shinies,
-        g.prestiges, g.cups_won(), g.seasons, g.tour.count, g.trophies, g.goals_done(), GOALS, g.cup_bonus(), g.best_stop]
+        g.prestiges, g.cups_won(), g.seasons, g.tour.count, g.trophies, g.goals_done(), GOALS, g.cup_bonus(), g.furthest()]
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i].to_f64() }
 }
@@ -581,6 +605,13 @@ pub fn g_info(h: u64, mut out: [f64]) {
         g.balls_level.to_f64(), more.to_f64(), cost, range.road.trophies(g.done).to_f64(), g.trophies_home().to_f64(), if range.road.is_rival(g.done + 1) { 1.0 } else { 0.0 },
         g.breather.to_f64(), area_lease(ROAD).to_f64(), area_trophies(ROAD).to_f64(), HOME_MOST.to_f64()]
     for n in road { v.push(n) }
+    // From 155 the Hall of Fame: careers retired, the stop that this one must reach, the furthest stop in any,
+    // the rules that changed as bits, percent more for all sales, the sixth star, seconds that a second golfer's
+    // cup still takes and who that is, and who came back from the last cup.
+    for n in [g.hall.count, g.hall_goal(), g.furthest(), g.hall.rules, g.hall.honor, g.stars[5]] { v.push(n.to_f64()) }
+    v.push(g.second.left.to_f64())
+    v.push(g.skills[g.second.golfer].who.to_f64())
+    v.push(g.cup_last.to_f64())
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
 }
@@ -732,7 +763,8 @@ pub fn root(flag: u32) -> u32 {
         g_golfers(h, mut save)
         g_records(h, mut save)
         g_pass(h)
-        let _ = g_club(h, 0, 1) + g_teach(h, 0) + g_scout(h) + g_swap(h, 0) + g_employ(h, 0) + g_zone(h, 0, 0) + g_star(h, 0) + g_enter(h, 0) + g_tour(h) + g_buy_tour(h, 0) + g_train(h, 0, 0) + g_prestige(h, 0, 0) + g_promote(h, 0)
+        let _ = g_club(h, 0, 1) + g_teach(h, 0) + g_scout(h) + g_swap(h, 0) + g_employ(h, 0) + g_zone(h, 0, 0) + g_star(h, 0) + g_enter(h, 0) + g_tour(h) + g_buy_tour(h, 0) + g_train(h, 0, 0) + g_prestige(h, 0, 0) + g_promote(h, 0) + g_retire(h, 0, 0)
+        g_hall(h, mut save)
         g_agent(h)
         let _ = g_race(h)
         g_caddie(h)
