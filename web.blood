@@ -57,6 +57,7 @@ pub fn g_step(h: u64, dt: f32, ix: f32, iy: f32) -> u32 {
     if e.sunk > 0 { r += 65536 }
     if e.caddie == 1 { r += 131072 }
     if e.caddie == 2 { r += 262144 }
+    if e.caddie == 3 { r += 16777216 }
     if e.buddies { r += 524288 }
     if e.road > 0 { r += 1048576 << (e.road - 1) }
     r
@@ -90,9 +91,9 @@ pub fn g_buy(h: u64, i: u32) -> u32 {
 /// who they are, shirt colour, tier, pace, aim, club in hand, best club, lessons, the price of the next
 /// lesson, upgrades used, upgrade limit, the money back if they leave
 /// the chance in percent of winning the next cup, level, last level, XP since that level, XP that the
-/// next one takes (0 at the last), and the level that opens the next place for an upgrade (0 when a place is free or none is left),
-/// the 4 stats (1000 more when a point can go there, and 10000 for each time that a prestige raised it), points to spend, prestige (and 1000 times the caddie's plan), whether every stat is
-/// 10 or more, and whether they can prestige now.
+/// next one takes (at the last, what a promotion takes, or 0), and the level that opens the next place for an upgrade (0 when a place is free or none is left),
+/// the 4 stats (1000 more when a point can go there, and 10000 for each time that a prestige raised it), points to spend, prestige in this tier (and 1000 times the caddie's plan, and 10000 times the most prestiges), whether every stat is
+/// 10 or more, and whether they can prestige now (1) or be promoted (2).
 @export("g_golfers")
 pub fn g_golfers(h: u64, mut out: [f64]) {
     let g = std.hot.box_take<Game>(h)
@@ -127,13 +128,13 @@ priv fn describe(mut v: Vec<f64>, g: Game, here: bool, x: f32, one: Skill) {
     v.push(level.to_f64())
     v.push(cap.to_f64())
     v.push((one.xp - std.num.min(one.xp, xp_for(level))).to_f64())
-    v.push(if level < cap { (xp_for(level + 1) - xp_for(level)).to_f64() } else { 0.0 })
+    v.push(if level < cap { (xp_for(level + 1) - xp_for(level)).to_f64() } else if one.is_rising() { promotion_xp(one.tier).to_f64() } else { 0.0 })
     v.push(if one.can_learn() || one.used.to_u64() >= limit_of(one.tier) { 0.0 } else { slot_level(one.used.to_u64()).to_f64() })
     for i in 0..STATS { v.push(one.stat(i).to_f64() + if one.can_train(i) { 1000.0 } else { 0.0 } + 10000.0 * one.raised[i].to_f64()) }
     v.push(one.points().to_f64())
-    v.push(one.prestige.to_f64() + 1000.0 * one.plan.to_f64())
+    v.push(one.stage().to_f64() + 1000.0 * one.plan.to_f64() + 10000.0 * most_prestige(one.tier).to_f64())
     v.push(if one.perfect() { 1.0 } else { 0.0 })
-    v.push(if one.can_prestige() { 1.0 } else { 0.0 })
+    v.push(if one.can_prestige() { 1.0 } else if one.can_promote() { 2.0 } else { 0.0 })
 }
 
 /// Pay to find a new golfer.
@@ -180,11 +181,20 @@ pub fn g_train(h: u64, golfer: u32, stat: u32) -> u32 {
     if ok { 1 } else { 0 }
 }
 
-/// Begin again from level 1 with a legend, for better stats.
+/// Begin again from level 1 with a golfer, for better stats.
 @export("g_prestige")
 pub fn g_prestige(h: u64, golfer: u32, stat: u32) -> u32 {
     let g = std.hot.box_take<Game>(h)
     let ok = g.prestige(golfer.to_u64(), stat.to_u64())
+    std.hot.box_put<Game>(h, move g)
+    if ok { 1 } else { 0 }
+}
+
+/// Take a golfer up to the next tier.
+@export("g_promote")
+pub fn g_promote(h: u64, golfer: u32) -> u32 {
+    let g = std.hot.box_take<Game>(h)
+    let ok = g.promote(golfer.to_u64())
     std.hot.box_put<Game>(h, move g)
     if ok { 1 } else { 0 }
 }
@@ -235,16 +245,18 @@ pub fn g_buy_tour(h: u64, i: u32) -> u32 {
 
 /// Send the agent on a break, or back to work.
 /// A person's career: balls hit, holes in one, cups played and won, world titles, prestiges, restarts they
-/// came along for, their best level, and their buddy plus 1 once that is known.
+/// came along for, their best level, their buddy plus 1 once that is known, and the best tier they were promoted to.
 @export("g_career")
 pub fn g_career(h: u64, who: u32, mut out: [f64]) {
     let g = std.hot.box_take<Game>(h)
     let c = g.careers[std.num.min(who.to_u64(), PEOPLE - 1)]
     let pal: f64 = match buddy_of(who.to_u64()) { .Some((b, i)) => if (g.buddies >> i) & 1 == 1 { b.to_f64() + 1.0 } else { 0.0 }, .None => 0.0 }
+    let risen = g.risen[std.num.min(who.to_u64(), PEOPLE - 1)].to_f64()
     std.hot.box_put<Game>(h, move g)
     let v: [u32; 8] = [c.hits, c.aces, c.played, c.cups, c.titles, c.prestiges, c.restarts, c.best_level]
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i].to_f64() }
     if out.len() > 8 { out[8] = pal }
+    if out.len() > 9 { out[9] = risen }
 }
 /// The shapes of one golfer, for their card.
 @export("g_portrait")
@@ -720,7 +732,7 @@ pub fn root(flag: u32) -> u32 {
         g_golfers(h, mut save)
         g_records(h, mut save)
         g_pass(h)
-        let _ = g_club(h, 0, 1) + g_teach(h, 0) + g_scout(h) + g_swap(h, 0) + g_employ(h, 0) + g_zone(h, 0, 0) + g_star(h, 0) + g_enter(h, 0) + g_tour(h) + g_buy_tour(h, 0) + g_train(h, 0, 0) + g_prestige(h, 0, 0)
+        let _ = g_club(h, 0, 1) + g_teach(h, 0) + g_scout(h) + g_swap(h, 0) + g_employ(h, 0) + g_zone(h, 0, 0) + g_star(h, 0) + g_enter(h, 0) + g_tour(h) + g_buy_tour(h, 0) + g_train(h, 0, 0) + g_prestige(h, 0, 0) + g_promote(h, 0)
         g_agent(h)
         let _ = g_race(h)
         g_caddie(h)

@@ -1125,14 +1125,14 @@ test "stat points come with levels, and each tier trains one more stat" {
     assert !g.train(0, 9) && !g.train(9, 0)
     // Each stat does something.
     let dull = Skill {}
-    let able = Skill { born: [10; 4] }
+    let able = Skill { tier: LEGENDARY, born: [10; 4] }
     assert able.swing_time() < dull.swing_time() && able.wildness() < dull.wildness()
     assert able.perfect() && !dull.perfect()
 }
 
 test "a legend at the last level can prestige, and keeps it" {
     let g = Game.new(2)
-    g.skills[0] = Skill { who: g.skills[0].who, tier: 2, xp: 9_000_000 }
+    g.skills[0] = Skill { who: g.skills[0].who, tier: 2, xp: xp_for(20) - 1 }
     assert !g.prestige(0, 0)
     g.skills[0] = Skill { who: g.skills[0].who, tier: LEGENDARY, born: [8, 7, 6, 5] }
     assert !g.prestige(0, 0)
@@ -1265,7 +1265,7 @@ test "older saves keep the stats that a prestige gave" {
     assert b.skills[0].born == [5u8, 9, 4, 6]
     s[275] = 1.0
     let .Some(c) = Game.load(3, s) else { assert false; return }
-    assert c.skills[0].born == [7u8, 10, 6, 8] && c.skills[0].prestige == 2
+    assert c.skills[0].born == [9u8, 10, 8, 10] && c.skills[0].prestige == 2
     // Only once.
     let .Some(d) = Game.load(3, c.save()) else { assert false; return }
     assert d.skills[0].born == c.skills[0].born
@@ -1300,13 +1300,13 @@ test "the album remembers who was shiny" {
     let n = b.album_size()
     let tiers = b.met_in_tiers()
     assert n == tiers + 1
-    // Training or a prestige can make someone shiny too, and it stays when they lose it or leave.
-    assert b.train(1, 3) && b.was_shiny(5) && b.album_size() == n + 1
+    // Training and prestiges make nobody shiny. A shiny one stays in the album when they leave.
+    assert b.train(1, 3) && b.prestige(1, 3) && !b.was_shiny(5) && b.album_size() == n
     b.skills[1] = Skill { who: 6, tier: 0 }
     b.earned = 25_000.0
-    assert b.restart() && b.was_shiny(5) && b.was_shiny(last) && !b.was_shiny(6)
+    assert b.restart() && !b.was_shiny(5) && b.was_shiny(last) && !b.was_shiny(6)
     let .Some(c) = Game.load(4, b.save()) else { assert false; return }
-    assert c.was_shiny(5) && c.save() == b.save()
+    assert c.was_shiny(last) && c.save() == b.save()
 }
 
 test "the collection goals count people, rarities and shinies" {
@@ -1524,7 +1524,7 @@ test "goals unlock styles, which last" {
     assert g.restart() && g.style[1] == 7
     // Something that is not unlocked does not come back from a save.
     let s = g.save()
-    s[s.len() - 26] = 5.0
+    s[s.len() - 33] = 5.0
     let .Some(c) = Game.load(3, s) else { assert false; return }
     assert c.style[2] == 0 && c.style[0] == 1
 }
@@ -1683,4 +1683,127 @@ test "home sales win a limited number of trophies in one run" {
     }
     g.earned = 1.0e200
     assert g.trophies_ready() == HOME_MOST
+}
+
+test "every tier can prestige, up to its own limit, and none turns shiny" {
+    let most: [u8; 4] = [4, 8, 10, 99]
+    for t in 0..4u64 {
+        let g = Game.new(4)
+        g.skills[0] = Skill { who: 7, tier: t, born: [9; 4], prestige: 0 }
+        for n in 0..most[t] {
+            assert !g.prestige(0, 0)
+            g.learn(0, 1_000_000)
+            assert g.prestige(0, (n % 4).to_u64()) && g.skills[0].prestige == n + 1 && g.skills[0].level() == 1
+        }
+        g.learn(0, 1_000_000)
+        assert !g.prestige(0, 0) && !g.skills[0].perfect() && !g.was_shiny(7)
+        let s = g.save()
+        let b = Game.load(9, s) ?? Game.new(1)
+        assert b.skills[0] == g.skills[0] && b.save() == s
+    }
+}
+
+/// A golfer with every prestige of their tier behind them, spread over the stats.
+priv fn done(who: u64, tier: u64) -> Skill {
+    let s = Skill { who: who, tier: tier, prestige: most_prestige(tier), xp: xp_for(level_cap(tier)) }
+    for i in 0..most_prestige(tier).to_u64() { s.raised[i % 4] += 1 }
+    s
+}
+
+test "a golfer can climb from common to legendary, and lights every dot but the shiny one" {
+    let g = Game.new(4)
+    g.skills[0] = done(7, 0)
+    for t in 0..3u64 {
+        let before = g.skills[0]
+        assert before.is_rising() && !before.can_prestige() && !g.promote(0)
+        g.learn(0, promotion_xp(t) - 1)
+        assert !g.promote(0) && g.skills[0].level() == level_cap(t)
+        // A full bar keeps, also through a save.
+        let half = Game.load(9, g.save()) ?? Game.new(1)
+        assert half.skills[0] == g.skills[0]
+        g.learn(0, 5_000)
+        assert g.skills[0].xp == g.skills[0].most_xp() && g.promote(0) && !g.promote(0)
+        let now = g.skills[0]
+        assert now.tier == t + 1 && now.level() == 1 && now.stage() == 0 && now.prestige == before.prestige && now.raised == before.raised
+        assert g.has_met(7, t + 1) && g.risen[7].to_u64() == t + 1 && now.swing_time() < Skill {}.swing_time()
+        for k in 0..STATS { assert now.born[k].to_u64() == before.born[k].to_u64() + born_from(t + 1) - born_from(t) }
+        if t < 2 {
+            for n in 0..most_prestige(t + 1) { g.learn(0, 1_000_000); assert g.prestige(0, (n % 4).to_u64()) }
+            g.learn(0, xp_for(level_cap(t + 1)))
+            assert !g.prestige(0, 0)
+        }
+    }
+    let s = g.skills[0]
+    assert s.prestige == 22 && s.past == 22 && !s.is_rising() && g.risen_to(LEGENDARY) == 1
+    // As a legend there are 99 more.
+    for n in 0..99u8 { g.learn(0, 1_000_000); assert g.prestige(0, (n % 4).to_u64()) }
+    g.learn(0, 1_000_000)
+    assert !g.skills[0].perfect() && !g.was_shiny(7)
+    assert !g.prestige(0, 0) && !g.promote(0) && g.skills[0].prestige == 121 && g.skills[0].stage() == 99
+    let kept = g.save()
+    let b = Game.load(9, kept) ?? Game.new(1)
+    assert b.skills[0] == g.skills[0] && b.risen == g.risen && b.save() == kept
+}
+
+test "whoever was promoted comes back in that tier, and nobody else does" {
+    let g = Game.new(4)
+    g.risen[3] = 3
+    g.risen[68] = 2
+    for i in 0..3_000u64 {
+        g.money = 1e200
+        assert g.scout()
+        let one = g.guest ?? Skill {}
+        if one.who == 3 { assert one.tier == LEGENDARY }
+        if one.who == 68 { assert one.tier == 2 }
+        if one.who != 3 { assert one.tier < LEGENDARY && !one.perfect() }
+        g.pass()
+    }
+    // Restarts keep that, and so does a save.
+    g.earned = 25_000.0
+    assert g.restart() && g.risen[3] == 3
+    let b = Game.load(9, g.save()) ?? Game.new(1)
+    assert b.risen == g.risen
+}
+
+test "starred golfers keep their promotion through a restart, and the caddie promotes" {
+    let g = Game.new(4)
+    let one = done(g.skills[0].who, 1)
+    one.prestige += 4
+    one.past = 4
+    one.raised[0] += 4
+    one.xp = one.most_xp()
+    g.skills[0] = one
+    assert one.can_promote() && g.star(0)
+    g.earned = 25_000.0
+    assert g.restart()
+    let back = g.skills[0]
+    assert back.who == one.who && back.past == 4 && back.prestige == 12 && back.can_promote()
+    g.tour.caddie = 2
+    g.skills[0].plan = 5
+    for i in 0..200u64 { let _ = g.step(0.05, 0.0, 0.0) }
+    assert g.skills[0].tier == 1
+    g.skills[0].plan = 0
+    let seen = false
+    for i in 0..200u64 { if g.step(0.05, 0.0, 0.0).caddie == 3 { seen = true } }
+    assert seen && g.skills[0].tier == 2 && g.skills[0].stage() == 0
+}
+
+test "each tier starts about where the one below ends" {
+    let g = Game.new(4)
+    // The average golfer of each tier, new and with every prestige, all at their last level.
+    let new: [f32; 4] = [0.0; 4]
+    let old: [f32; 4] = [0.0; 4]
+    for t in 0..4u64 {
+        for i in 0..200u64 {
+            let one = g.meet(.Some(t))
+            if one.perfect() { continue }
+            new[t] += one.stat_sum().to_f32() / 200.0
+            old[t] += (one.stat_sum() + most_prestige(t).to_u64() + level_cap(t) / 3).to_f32() / 200.0
+        }
+        let first = Skill { tier: t }
+        let last = Skill { tier: t, prestige: most_prestige(t) }
+        if t < LEGENDARY { assert last.swing_time() > Skill { tier: t + 1 }.swing_time() && last.swing_time() < first.swing_time() }
+    }
+    // A new legend, still at level 1, has better stats than a rare with all 8 prestiges at the top.
+    assert new[3] > old[1] && new[2] > old[0]
 }

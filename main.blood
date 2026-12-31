@@ -115,6 +115,8 @@ pub struct Skill {
     /// How often they began again from level 1, and how far that raised each stat and its limit.
     pub raised: [u8; 4] = [0, 0, 0, 0]
     pub prestige: u8 = 0
+    /// How many of those came before their latest promotion.
+    pub past: u8 = 0
     /// What the caddie does with the next prestige: 0 picks for itself, 1 to 4 a stat, 5 nothing.
     pub plan: u8 = 0
     /// The best club that they own, and the one in their hands.
@@ -186,6 +188,8 @@ pub struct Game {
     pub album: [u64; 12]
     /// Everyone who has been shiny, one bit per person.
     pub rainbow: [u64; 3]
+    /// The best tier that each person was promoted to, or 0. They come back in it.
+    pub risen: [u8; 69]
     /// One for each person, whether they are here or not.
     pub careers: [Career; 69]
     /// A wallet lying on the grass, seconds until the next one, and whether one was just picked up.
@@ -290,7 +294,7 @@ pub fn Game.new(seed: u64) -> Game {
     let g = Game {
         px: WORLD_W / 2.0, py: TEE_Y - 50.0, facing: 1.0, stride: 0.0, moving: false,
         going: false, gx: 0.0, gy: 0.0, balls: [], shots: [], rolls: [], funnels: 0, golfers: [], notes: [], puffs: [], helpers: [],
-        held: 0, held_worth: 0, money: 0.0, collected: 0, tool: 0, shoes: 0, washer: 0, extra_golfers: 0, skills: [Skill {}; 15], guest: .None, scouted: 0, stars: [0; 5], album: [0; 12], rainbow: [0; 3], careers: [Career {}; 69],
+        held: 0, held_worth: 0, money: 0.0, collected: 0, tool: 0, shoes: 0, washer: 0, extra_golfers: 0, skills: [Skill {}; 15], guest: .None, scouted: 0, stars: [0; 5], album: [0; 12], rainbow: [0; 3], risen: [0; 69], careers: [Career {}; 69],
         wallet: .None, lost: 45.0, found: false, favor: Favor {}, quiet: 100.0, cups: 0, seasons: 0, cup_left: 0.0, cup_golfer: 0, round: range.course.Round {}, buddies: 0, buddy_news: 0, style: [0; 3], underdog: false, tour: Tour {}, caddie_did: 0, caddie_who: 0, waited: 0.0, new_levels: 0,
         help: 0, training: 0, area: 0, open: 0, trophies: 0, earned: 0.0,
         done: 0, best_stop: 0, sold: 0.0, race: 0.0, losses: 0, breather: 0.0, balls_level: 0, by_hand: false,
@@ -573,6 +577,7 @@ priv fn Game.begin(mut g: Game, trophies: u64, perks: [u64; 14]) {
     let aces = g.aces
     let album = g.album
     let rainbow = g.rainbow
+    let risen = g.risen
     let careers = g.careers
     let buddies = g.buddies
     let style = g.style
@@ -597,6 +602,7 @@ priv fn Game.begin(mut g: Game, trophies: u64, perks: [u64; 14]) {
     g.help = g.perk(.Crew)
     g.album = album
     g.rainbow = rainbow
+    g.risen = risen
     g.careers = careers
     g.buddies = buddies
     g.style = style
@@ -641,7 +647,9 @@ pub fn Game.cup_bonus(g: Game) -> u64 { CUP_BONUS * g.cups_won() + SEASON_BONUS 
 pub const CUP_PURSE: u64 = 4
 
 pub fn Game.strength(g: Game, s: Skill) -> u64 {
-    2 * s.tier + s.stat_sum() / 4 + s.best + s.lessons + s.level() / 5 + s.prestige.to_u64() + 2 * g.tour.levels[2]
+    // A legend's prestiges count in full, and the others as a third.
+    let top: u64 = if s.tier == LEGENDARY { s.stage().to_u64() } else { 0 }
+    2 * s.tier + s.stat_sum() / 4 + s.best + s.lessons + s.level() / 5 + top + (s.prestige.to_u64() - top) / 3 + 2 * g.tour.levels[2]
 }
 /// The chance in percent that a golfer wins the next cup.
 pub fn Game.cup_chance(g: Game, s: Skill) -> u64 {
@@ -850,6 +858,7 @@ priv fn Game.run_caddie(mut g: Game) {
     if level >= 2 {
         for i in 0..g.golfer_count() {
             let one = g.skills[i]
+            if one.plan != 5 && !g.is_playing(i) && g.promote(i) { g.caddie_did = 3; g.caddie_who = one.who; return }
             if !one.can_prestige() || one.plan == 5 || g.is_playing(i) { continue }
             let pick: u64 = 0
             if one.plan > 0 { pick = one.plan.to_u64() - 1 }
@@ -1101,7 +1110,7 @@ priv fn Game.run_office(mut g: Game, dt: f32) -> bool {
 /// Each finished goal adds this many percent to every sale.
 pub const GOAL_BONUS: u64 = 3
 /// A save keeps one bit for each. A single number holds exactly 53, so the rest are in another one.
-pub const GOALS: u64 = 60
+pub const GOALS: u64 = 63
 priv const FIRST_GOALS: u64 = 53
 
 /// How far along goal `i` is, and what it needs.
@@ -1165,6 +1174,9 @@ pub fn Game.goal(g: Game, i: u64) -> (u64, u64) {
         57 => (g.best_stop, 100),
         58 => (g.best_stop, 200),
         59 => (g.best_stop, 300),
+        60 => (g.risen_to(1), 1),
+        61 => (g.risen_to(LEGENDARY), 1),
+        62 => (g.risen_to(LEGENDARY), PEOPLE),
         52 => (if g.underdog { 1 } else { 0 }, 1),
         _ => (g.album_size(), 100),
     }
@@ -1400,8 +1412,9 @@ pub const PEOPLE: u64 = 69
 /// 4 numbers, one for each tier, for the first 53 people, then 4 more for the next, up to 159 people.
 pub const ALBUM_BITS: u64 = 53
 /// Saves say how new they are. Before step 1 there were 23 people, and for a short while 45. Before step 2
-/// a prestige made every stat one better, and now it raises one stat and its limit.
-pub const SAVE_STEP: u64 = 2
+/// a prestige made every stat one better, and now it raises one stat and its limit. Before step 3
+/// epics and legends were born with less.
+pub const SAVE_STEP: u64 = 3
 pub const FIRST_PEOPLE: u64 = 23
 pub const PAST_PEOPLE: u64 = 45
 /// How many clubs and lessons a golfer can take in all. Only a legend can master everything.
@@ -1420,14 +1433,29 @@ pub const LUCK: u64 = 3
 pub const BEST_STAT: u64 = 10
 /// The chance that a new legend is a shiny one, with every stat perfect.
 pub const SHINY_ODDS: f32 = 0.02
-/// Two digits, so close to no limit at all.
-pub const MOST_PRESTIGE: u8 = 99
+/// How often each tier can prestige. The lower ones level up much faster, so they get fewer. A legend's
+/// limit is close to none at all.
+pub fn most_prestige(tier: u64) -> u8 { match tier { 0 => 4, 1 => 8, 2 => 10, _ => 99 } }
+
+/// The least that a tier is born with in each stat. Commons have 1 to 4, rares 2 to 5, epics 4 to 7 and legends
+/// 6 to 8, so that a new golfer does about as well as one from the tier below with every prestige.
+pub fn born_from(tier: u64) -> u64 { match tier { 0 => 1, 1 => 2, 2 => 4, _ => 6 } }
+/// How much faster a tier swings, and what each prestige in it adds. All of a tier's prestiges together stay just
+/// below the next tier.
+pub fn tier_pace(tier: u64) -> f32 { match tier { 0 => 1.0, 1 => 1.15, 2 => 1.4, _ => 2.0 } }
+pub fn stage_pace(tier: u64) -> f32 { match tier { 0 => 0.035, 1 => 0.025, 2 => 0.04, _ => 0.1 } }
 
 pub fn Skill.stat(s: Skill, i: u64) -> u64 { std.num.min(s.stat_cap(i), s.born[i].to_u64() + s.trained[i].to_u64() + s.raised[i].to_u64()) }
 /// The most that a stat can reach. A prestige takes it past 10.
 pub fn Skill.stat_cap(s: Skill, i: u64) -> u64 { BEST_STAT + s.raised[i].to_u64() }
 pub fn Skill.stat_sum(s: Skill) -> u64 { s.stat(0) + s.stat(1) + s.stat(2) + s.stat(3) }
-pub fn Skill.perfect(s: Skill) -> bool { s.stat(0) >= BEST_STAT && s.stat(1) >= BEST_STAT && s.stat(2) >= BEST_STAT && s.stat(3) >= BEST_STAT }
+/// Shiny golfers are found, not made: only a legend born with four 10s is one. Training, prestiges and
+/// promotions never get there.
+pub fn Skill.perfect(s: Skill) -> bool {
+    if s.tier != LEGENDARY { return false }
+    for n in s.born { if n.to_u64() < BEST_STAT { return false } }
+    true
+}
 /// How many of the four stats a tier can train.
 pub fn trainable(tier: u64) -> u64 { tier + 1 }
 /// Every third level gives a point to train with. These are the ones not used yet.
@@ -1452,8 +1480,10 @@ pub fn Game.train(mut g: Game, golfer: u64, stat: u64) -> bool {
     g.note_shiny(one)
     true
 }
-pub fn Skill.can_prestige(s: Skill) -> bool { s.tier == LEGENDARY && s.level() >= level_cap(LEGENDARY) && s.prestige < MOST_PRESTIGE }
-/// A legend at the last level begins again from level 1. One stat of your choice becomes one better for
+/// Prestiges in the tier that they are in now.
+pub fn Skill.stage(s: Skill) -> u8 { s.prestige - std.num.min(s.prestige, s.past) }
+pub fn Skill.can_prestige(s: Skill) -> bool { s.level() >= level_cap(s.tier) && s.stage() < most_prestige(s.tier) }
+/// A golfer at their last level begins again from level 1. One stat of your choice becomes one better for
 /// good, and can go one further than before, past 10. They keep their clubs and lessons.
 pub fn Game.prestige(mut g: Game, golfer: u64, stat: u64) -> bool {
     if golfer >= g.golfer_count() || stat >= STATS || !g.skills[golfer].can_prestige() { return false }
@@ -1468,6 +1498,51 @@ pub fn Game.prestige(mut g: Game, golfer: u64, stat: u64) -> bool {
     g.note_shiny(one)
     if golfer < g.golfers.len() { g.golfers[golfer].glow = 1.0 }
     true
+}
+
+// ── Promotion ──────────────────────────────────────────────────────────────────────────────────
+
+/// The XP that a promotion takes, on top of what the last level does. It is meant for late in the game, when
+/// a golfer learns about 100 to 200 a second.
+pub fn promotion_xp(tier: u64) -> u32 { match tier { 0 => 100_000, 1 => 500_000, 2 => 3_000_000, _ => 0 } }
+/// With every prestige of their tier behind them, a golfer works towards the next one.
+pub fn Skill.is_rising(s: Skill) -> bool { s.tier < LEGENDARY && s.stage() >= most_prestige(s.tier) }
+/// The most XP that is of any use to a golfer.
+pub fn Skill.most_xp(s: Skill) -> u32 { xp_for(level_cap(s.tier)) + if s.is_rising() { promotion_xp(s.tier) } else { 0 } }
+pub fn Skill.can_promote(s: Skill) -> bool { s.is_rising() && s.xp >= s.most_xp() }
+/// The most prestiges that a golfer can bring from the tiers below.
+pub fn most_past(tier: u64) -> u8 {
+    let sum: u8 = 0
+    for t in 0..tier { sum += most_prestige(t) }
+    sum
+}
+/// The next tier: every stat better, as if born in it, and level 1 again. They keep all that their
+/// prestiges gave them, their clubs and their lessons. From now on they always come back in this tier.
+pub fn Game.promote(mut g: Game, golfer: u64) -> bool {
+    if golfer >= g.golfer_count() || !g.skills[golfer].can_promote() { return false }
+    let one = g.skills[golfer]
+    one.tier += 1
+    one.past = one.prestige
+    one.born = better_born(one.born, born_from(one.tier) - born_from(one.tier - 1))
+    one.xp = 0
+    one.trained = [0, 0, 0, 0]
+    g.skills[golfer] = one
+    g.risen[one.who] = std.num.max(g.risen[one.who].to_u64(), one.tier).to_u8()
+    g.add_met(one.who, one.tier)
+    g.note_shiny(one)
+    if golfer < g.golfers.len() { g.golfers[golfer].glow = 1.0 }
+    true
+}
+priv fn better_born(born: [u8; 4], by: u64) -> [u8; 4] {
+    let v = born
+    for i in 0..STATS { v[i] = std.num.min(BEST_STAT, v[i].to_u64() + by).to_u8() }
+    v
+}
+/// How many people were promoted to a tier or past it.
+pub fn Game.risen_to(g: Game, tier: u64) -> u64 {
+    let n: u64 = 0
+    for t in g.risen { if t.to_u64() >= tier { n += 1 } }
+    n
 }
 
 // ── Levels ─────────────────────────────────────────────────────────────────────────────────────
@@ -1505,7 +1580,7 @@ pub const CUP_XP: u32 = 1_000
 pub fn Game.learn(mut g: Game, golfer: u64, xp: u32) {
     let one = g.skills[golfer]
     let before = one.level()
-    one.xp = std.num.min(one.xp + xp, xp_for(level_cap(one.tier)))
+    one.xp = std.num.min(one.xp + xp, one.most_xp())
     g.skills[golfer] = one
     let now = one.level()
     g.careers[one.who].best_level = std.num.max(g.careers[one.who].best_level, now.to_u32())
@@ -1522,8 +1597,8 @@ pub fn Skill.wildness(s: Skill) -> f32 { std.f32.max(0.05, 1.05 - 0.05 * s.stat(
 pub fn Skill.swing_time(s: Skill) -> f32 {
     let t = 3.4 / (0.8 + 0.07 * s.stat(PACE).to_f32())
     for i in 0..s.lessons { t *= 0.846 }
-    // So does every prestige.
-    t / (1.0 + 0.1 * s.prestige.to_f32())
+    // So do their tier and its prestiges.
+    t / (tier_pace(s.tier) * (1.0 + stage_pace(s.tier) * s.stage().to_f32()))
 }
 
 /// The chance in percent of finding each tier. Every trophy ever won counts, spent or not: epics
@@ -1553,10 +1628,10 @@ pub fn Game.meet(mut g: Game, tier: Option<u64>) -> Skill {
     let who = (g.random() * PEOPLE.to_f32()).to_u64() % PEOPLE
     for i in 0..3u64 { if g.has_met(who, t) { who = (g.random() * PEOPLE.to_f32()).to_u64() % PEOPLE } }
     while g.knows(who) { who = (who + 1) % PEOPLE }
-    // Commons are born with 1 to 4 in each stat, and every tier with one more. One stat is their strength.
+    // One stat is their strength.
     let born: [u8; 4] = [10, 10, 10, 10]
     if t != LEGENDARY || g.random() >= SHINY_ODDS {
-        for i in 0..STATS { born[i] = (t + 1 + (g.random() * 4.0).to_u64()).to_u8() }
+        for i in 0..STATS { born[i] = (born_from(t) + (g.random() * if t == LEGENDARY { 3.0 } else { 4.0 }).to_u64()).to_u8() }
         let best = (g.random() * 4.0).to_u64() % STATS
         born[best] += 2
     } else {
@@ -1633,7 +1708,7 @@ priv fn Game.bring_back(mut g: Game, kept: Vec<Skill>) {
     for i in 0..kept.len() {
         let one = kept[i]
         for j in 0..MOST_GOLFERS { if g.skills[j].who == one.who { g.skills[j] = g.meet(.Some(g.skills[j].tier)) } }
-        g.skills[i] = Skill { who: one.who, tier: one.tier, born: one.born, trained: one.trained, raised: one.raised, prestige: one.prestige, plan: one.plan, xp: one.xp }
+        g.skills[i] = Skill { who: one.who, tier: one.tier, born: one.born, trained: one.trained, raised: one.raised, prestige: one.prestige, past: one.past, plan: one.plan, xp: one.xp }
         g.stars[i] = one.who + 1
         g.careers[one.who].restarts += 1
     }
@@ -1651,7 +1726,7 @@ priv fn Game.remember(mut g: Game, one: Skill) {
     if one.perfect() { g.shinies += 1 }
     g.note_shiny(one)
 }
-/// Whoever has every stat perfect, by birth or by training, is in the album as shiny from then on.
+/// Whoever was shiny here is in the album as shiny from then on.
 priv fn Game.note_shiny(mut g: Game, one: Skill) {
     if one.perfect() { g.rainbow[one.who / ALBUM_BITS] = g.rainbow[one.who / ALBUM_BITS] | (1 << (one.who % ALBUM_BITS)) }
 }
@@ -1707,6 +1782,9 @@ pub fn Game.scout(mut g: Game) -> bool {
     g.money -= cost
     g.scouted += 1
     let new = g.meet(.None)
+    // Whoever earned a better tier comes back in it, with the stats of someone born there.
+    let best = g.risen[new.who].to_u64()
+    if best > new.tier { new.born = better_born(new.born, born_from(best) - born_from(new.tier)); new.tier = best }
     g.guest = .Some(new)
     g.waited = 0.0
     g.remember(new)
@@ -2371,15 +2449,24 @@ pub fn Game.save(g: Game) -> Vec<f64> {
     // Prestiges in full: the numbers from before hold them only up to 7.
     for one in g.skills { v.push(all_prestiges(one)) }
     v.push(all_prestiges(g.guest ?? Skill {}))
+    // The tiers that people were promoted to, 26 in a number. There is room for 159 people.
+    for k in 0..7u64 {
+        let n: u64 = 0
+        for i in 0..26u64 { if k * 26 + i < PEOPLE { n += g.risen[k * 26 + i].to_u64() << (2 * i) } }
+        v.push(n.to_f64())
+    }
     v
 }
 
-priv fn all_prestiges(one: Skill) -> f64 { pack_parts([one.prestige.to_u32(), one.raised[0].to_u32(), one.raised[1].to_u32(), one.raised[2].to_u32()], [10, 10, 10, 10]) }
+priv fn all_prestiges(one: Skill) -> f64 { pack_parts([one.prestige.to_u32(), one.raised[0].to_u32(), one.raised[1].to_u32(), one.raised[2].to_u32()], [10, 10, 10, 10]) + (one.past.to_u64() << 40).to_f64() }
 priv fn read_prestiges(xs: [f64], at: u64, one: Skill) -> Skill {
     let s = one
-    if at >= xs.len() || s.tier != LEGENDARY { return s }
-    let n = unpack_parts(whole(xs, at, (1 << 40) - 1), [10, 10, 10, 10])
-    s.prestige = std.num.min(n[0].to_u64(), MOST_PRESTIGE.to_u64()).to_u8()
+    if at >= xs.len() { return s }
+    let all = whole(xs, at, (1 << 46) - 1)
+    let n = unpack_parts(all % (1 << 40), [10, 10, 10, 10])
+    s.past = std.num.min(all >> 40, most_past(s.tier).to_u64()).to_u8()
+    s.prestige = std.num.min(n[0].to_u64(), s.past.to_u64() + most_prestige(s.tier).to_u64()).to_u8()
+    s.past = std.num.min(s.past, s.prestige)
     let left = s.prestige.to_u64()
     // Whatever the first three stats did not get went to the last one.
     for k in 0..3u64 { let r = std.num.min(n[k + 1].to_u64(), left); s.raised[k] = r.to_u8(); left -= r }
@@ -2459,6 +2546,15 @@ priv fn unpack(n: u64, least: u64) -> [u8; 4] {
     for i in 0..STATS { v[i] = std.num.clamp(left % 16, least, BEST_STAT).to_u8(); left = left / 16 }
     v
 }
+/// Epics and legends from before step 3 get what a new one is born with. Whoever was shiny stays so.
+priv fn catch_up(one: Skill) -> Skill {
+    let s = one
+    if s.tier < 2 { return s }
+    let shiny = s.tier == LEGENDARY
+    for i in 0..STATS { if s.stat(i) < BEST_STAT { shiny = false } }
+    s.born = if shiny { [10, 10, 10, 10] } else { better_born(s.born, s.tier - 1) }
+    s
+}
 priv fn keep_prestige(one: Skill) -> Skill {
     let s = one
     for i in 0..STATS { s.born[i] = std.num.min(BEST_STAT, s.born[i].to_u64() + s.prestige.to_u64()).to_u8() }
@@ -2470,14 +2566,12 @@ priv fn read_stats(xs: [f64], i: u64, one: Skill) -> Skill {
     if at + 2 >= xs.len() { return one }
     let s = one
     s.born = unpack(whole(xs, at, 65_535), 1)
-    if s.tier == LEGENDARY {
-        let n = whole(xs, at + 2, 6 * 32_768 - 1)
-        s.plan = (n / 32_768).to_u8()
-        n = n % 32_768
-        s.prestige = std.num.min(n % 8, MOST_PRESTIGE.to_u64()).to_u8()
-        let left = s.prestige.to_u64()
-        for k in 0..STATS { n = n / 8; let r = std.num.min(n % 8, left); s.raised[k] = r.to_u8(); left -= r }
-    }
+    let n = whole(xs, at + 2, 6 * 32_768 - 1)
+    s.plan = (n / 32_768).to_u8()
+    n = n % 32_768
+    s.prestige = std.num.min(n % 8, most_prestige(s.tier).to_u64()).to_u8()
+    let left = s.prestige.to_u64()
+    for k in 0..STATS { n = n / 8; let r = std.num.min(n % 8, left); s.raised[k] = r.to_u8(); left -= r }
     s.trained = unpack(whole(xs, at + 1, 65_535), 0)
     let sum: u64 = 0
     let begun: u64 = 0
@@ -2489,7 +2583,7 @@ priv fn read_stats(xs: [f64], i: u64, one: Skill) -> Skill {
 /// Saves from before levels give everyone the level that their clubs and lessons take.
 priv fn read_xp(xs: [f64], i: u64, one: Skill) -> u32 {
     let at = STAFF_AT + 26 + i
-    if at < xs.len() { whole(xs, at, xp_for(level_cap(one.tier)).to_u64()).to_u32() }
+    if at < xs.len() { whole(xs, at, (xp_for(level_cap(one.tier)) + promotion_xp(one.tier)).to_u64()).to_u32() }
     else if one.used == 0 { 0 } else { xp_for(slot_level(one.used.to_u64() - 1)) }
 }
 
@@ -2689,11 +2783,18 @@ pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
             g.sold = amount(xs, more + 8)
             for i in 0..MOST_GOLFERS { g.skills[i] = read_prestiges(xs, more + 9 + i, g.skills[i]) }
             if g.guest is .Some(one) { g.guest = .Some(read_prestiges(xs, more + 9 + MOST_GOLFERS, one)) }
+            for who in 0..PEOPLE { g.risen[who] = ((whole(xs, more + 10 + MOST_GOLFERS + who / 26, (1 << 52) - 1) >> (2 * (who % 26))) % 4).to_u8() }
         }
     } else {
         // Careers came later: begin with what shows on the golfers who are here.
         for i in 0..2 + g.extra_golfers { let one = g.skills[i]; g.careers[one.who] = Career { best_level: one.level().to_u32(), prestiges: one.prestige.to_u32() } }
     }
+    if step < 3 {
+        for i in 0..MOST_GOLFERS { g.skills[i] = catch_up(g.skills[i]); if i < 2 + g.extra_golfers { let one = g.skills[i]; g.note_shiny(one) } }
+        if g.guest is .Some(one) { g.guest = .Some(catch_up(one)) }
+    }
+    // XP past the last level is only for those who are on their way to a promotion.
+    for i in 0..MOST_GOLFERS { let one = g.skills[i]; one.xp = std.num.min(one.xp, one.most_xp()); g.skills[i] = one }
     g.balls.clear()
     g.scatter(whole(xs, 4, full_at(g.area)))
     g.fill_mats()

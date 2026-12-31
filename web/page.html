@@ -54,7 +54,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 .pro{background:#fff8e7;color:#1d3a2a;border-radius:12px;padding:10px;display:grid;gap:7px;border:4px solid var(--tier);align-content:start}
 .pro.picked{box-shadow:0 0 0 4px #fff8e7}
 .pro h2{font-size:19px;display:flex;align-items:center;gap:7px}.pro h2 i{width:16px;height:16px;border-radius:50%;border:2px solid #1d3a2a;flex:none}
-.pro h2 span{margin-left:auto;font:700 13px Nunito,sans-serif;background:var(--tier);color:var(--ink);border-radius:7px;padding:2px 8px}
+.pro h2 span{margin-left:auto;font:700 13px Nunito,sans-serif;background:var(--tier);color:var(--ink);border-radius:7px;padding:2px 8px;white-space:nowrap}
 .pro p{margin:0;white-space:nowrap;font-size:14px;display:flex;justify-content:space-between;gap:8px}
 .pro .star{background:none;font-size:26px;line-height:1;color:#cdbf9c;min-height:36px;width:36px;margin:-6px -6px -6px 0;padding:0}.pro .star.kept{color:#e0a000}
 @property --turn{syntax:'<angle>';inherits:false;initial-value:0deg}@keyframes turn{to{--turn:360deg}}
@@ -141,6 +141,7 @@ const WASM = "%%WASM%%";
 const SAVE = 'range-picker-save';
 // What changed, newest first. Every new version adds its own entry at the top.
 const VERSIONS = [
+  ['0.15', 'Moving up', ['Every golfer can prestige at their top level: commons 4 times, rares 8 times, epics 10 times and legendaries 99 times', 'Golfers can move up a rarity: after their last prestige, keep them playing to fill the promotion bar', 'Whoever was promoted comes back in their new rarity when you scout them again', 'Three new goals for promotions', 'Rarer golfers are stronger: a new legendary beats a rare with every prestige. The epics and legendaries you have get better too', 'Shinies can only be found by scouting. The ones you have stay shiny', 'Scouting names the right rarity again. It called everyone a shiny legend']],
   ['0.14', 'The road trip', ['After the Golf tower, take your range on the road: numbered stops that never end, through five landscapes', 'A rival range at every 10th stop. Sell more than they do before time runs out. What you bring in by hand counts three times', 'Each stop wins trophies, and each rival wins more than the last', 'Better balls to buy on the road, as many as you can pay for', 'Three new perks that never run out: Road fame, Quick hands and Extra time. Big name and Sponsors no longer run out either', 'Golfers can prestige more than 5 times', 'Your agent and manager know the road, and climb it for you as far as they can', '7 more goals', 'Sales at home win up to 300 trophies in a run. The road has no limit']],
   ['0.13', 'On the course', ['Watch your golfers play cups: nine holes, shot by shot, against three rivals', 'Cups now take 45 seconds', 'Some golfers are buddies, and do better when both are at your range. Find out who', 'Shirts, caps and cart colors for you, unlocked by goals']],
   ['0.12', 'A new season', ['Cups go on after the World Championship: every season has tougher rivals, bigger prizes and a bonus that stays', 'A caddie, hired with tour points, who enters cups, then prestiges golfers, then scouts better ones', 'Pick on a golfer’s card which skill the caddie raises', 'Cup coaching no longer runs out, and each prestige helps in cups', 'Scouting costs more as your collection grows, but climbs slower within a run', 'Click a golfer’s name for their card, with what they did at your range from now on', 'A fifth dot in the golfer collection, for shiny golfers', '15 more goals, for cup seasons, collecting, and what a single golfer can do', 'Hidden goals to find']],
@@ -227,15 +228,17 @@ const TOUR = [
   ['Star signing', () => 'One more star, to keep another golfer through restarts and tours'],
   ['Caddie', l => ['Enters your best golfer in the next cup when the odds are good', 'Also prestiges golfers, into a skill you can choose on their cards', 'Also scouts, and swaps in better golfers. Those with a star stay'][l]],
 ];
+const A = ['a common', 'a rare', 'an epic', 'a legendary'];
 const PLANS = ['any skill', 'pace', 'aim', 'power', 'luck', 'never'];
 const GOALS = ['Collect 100 balls', 'Collect 1,000 balls', 'Collect 10,000 balls', 'Collect 100,000 balls', 'Clear every ball off the range', 'Sell 40 balls in one trip', 'Sell 150 balls in one trip',
   'Drive the ball cart', 'Hire 4 helpers', 'Find a golden ball', 'Find 100 golden balls', 'Lease the Night range', 'Win a trophy', 'Win 10 trophies', 'See a hole in one', 'See 50 holes in one', 'Sign a legendary golfer', 'Open the Golf tower',
   'Hold 50 trophies', 'Hold 150 trophies', 'Hold 500 trophies', 'Raise a golfer to their top level', 'Raise 10 golfers to their top level', 'Raise 50 golfers to their top level', 'Find a shiny golfer', 'Find 3 shiny golfers', 'Find 10 shiny golfers',
-  'Prestige a legendary golfer', 'Prestige 5 times', 'Win a cup', 'Win every cup', 'Go on a pro tour', 'Go on 5 pro tours', 'Collect 25 different golfers', 'Collect 50 different golfers', 'Collect every golfer in every rarity', 'Turn every hole into a funnel', 'Collect 100 different golfers', 'Finish 3 cup seasons', 'Finish 10 cup seasons',
+  'Prestige a golfer', 'Prestige 5 times', 'Win a cup', 'Win every cup', 'Go on a pro tour', 'Go on 5 pro tours', 'Collect 25 different golfers', 'Collect 50 different golfers', 'Collect every golfer in every rarity', 'Turn every hole into a funnel', 'Collect 100 different golfers', 'Finish 3 cup seasons', 'Finish 10 cup seasons',
   'Gotta meet them all: every golfer, in any rarity', 'Find 5 shiny golfers', 'Collect 25 different shinies', 'Collect 50 different shinies', 'Collect every golfer as a shiny',
   'Dream team: 5 legendary golfers at once', 'Full house: fill all 15 mats at the Golf tower', 'Star power: keep 5 starred golfers', 'Old friend: one golfer comes along for 25 restarts', 'Range rat: one golfer hits 10,000 balls',
   'Dynasty: one golfer wins 3 world titles', 'Living legend: prestige one golfer 5 times', 'Underdog: win a cup with a common golfer',
-  'Take your range on the road', 'Beat a rival range', 'Reach stop 25 on the road', 'Reach stop 50 on the road', 'Reach stop 100 on the road', 'Reach stop 200 on the road', 'Reach stop 300 on the road'];
+  'Take your range on the road', 'Beat a rival range', 'Reach stop 25 on the road', 'Reach stop 50 on the road', 'Reach stop 100 on the road', 'Reach stop 200 on the road', 'Reach stop 300 on the road',
+  'Promote a golfer', 'Promote a golfer all the way to legendary', 'Promote every golfer to legendary'];
 // Who our golfers meet in cups.
 const RIVALS = ['Chip Shotwell', 'Sandy Trapp', 'Birdie Flynn', 'Putter Pete', 'Divot Dan', 'Bogey Betty', 'Fairway Fay', 'Mulligan Moe', 'Ace Harper', 'Wedge Walsh', 'Tee Jay', 'Iron Ike',
   'Hook Hanna', 'Slice Sims', 'Links Larry', 'Eagle Evans', 'Fore Foster', 'Duffer Doug', 'Shank Hank', 'Lob Lopez', 'Greta Green', 'Hazel Rough', 'Penny Flagg', 'Bunker Bill'];
@@ -278,7 +281,7 @@ const boot = async () => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
   const goals = () => {
-    const n = e.g_goals(h, ptr, 182), v = f64(182);
+    const n = e.g_goals(h, ptr, 191), v = f64(191);
     return { rush: v[0], percent: v[1], list: GOALS.slice(0, n).map((name, i) => ({ name, done: v[2 + i * 3] === 1, have: v[3 + i * 3], need: v[4 + i * 3] })) };
   };
   const perks = () => {
@@ -304,7 +307,7 @@ const boot = async () => {
   };
   const golfers = () => {
     e.g_golfers(h, ptr, 460); const v = [...f64(460)];
-    const one = a => ({ x: v[a + 1], who: v[a + 2], name: PEOPLE[v[a + 2]], shirt: v[a + 3], tier: v[a + 4], pace: v[a + 5], aim: v[a + 6], club: v[a + 7], best: v[a + 8], lessons: v[a + 9], cost: v[a + 10], used: v[a + 11], limit: v[a + 12], back: v[a + 13], chance: v[a + 14], level: v[a + 15], cap: v[a + 16], xp: v[a + 17], need: v[a + 18], opens: v[a + 19], stats: v.slice(a + 20, a + 24).map(n => n % 1000), can: v.slice(a + 20, a + 24).map(n => n % 10000 >= 1000), most: v.slice(a + 20, a + 24).map(n => 10 + Math.floor(n / 10000)), points: v[a + 24], prestige: v[a + 25] % 1000, plan: Math.floor(v[a + 25] / 1000), shiny: v[a + 26], ready: v[a + 27] });
+    const one = a => ({ x: v[a + 1], who: v[a + 2], name: PEOPLE[v[a + 2]], shirt: v[a + 3], tier: v[a + 4], pace: v[a + 5], aim: v[a + 6], club: v[a + 7], best: v[a + 8], lessons: v[a + 9], cost: v[a + 10], used: v[a + 11], limit: v[a + 12], back: v[a + 13], chance: v[a + 14], level: v[a + 15], cap: v[a + 16], xp: v[a + 17], need: v[a + 18], opens: v[a + 19], stats: v.slice(a + 20, a + 24).map(n => n % 1000), can: v.slice(a + 20, a + 24).map(n => n % 10000 >= 1000), most: v.slice(a + 20, a + 24).map(n => 10 + Math.floor(n / 10000)), points: v[a + 24], prestige: v[a + 25] % 1000, plan: Math.floor(v[a + 25] / 1000) % 10, again: Math.floor(v[a + 25] / 10000), shiny: v[a + 26], ready: v[a + 27] === 1, rise: v[a + 27] === 2, rising: v[a + 4] < 3 && v[a + 25] % 1000 >= Math.floor(v[a + 25] / 10000) });
     return { most: v[1], yards: v.slice(2, 6), price: v.slice(6, 10), scout: v[10], guest: v[11] ? one(11) : null, list: Array.from({ length: v[0] }, (_, i) => ({ i, floor: Math.floor(i / 5), ...one(39 + i * 28) })) };
   };
 
@@ -445,7 +448,7 @@ const boot = async () => {
   let picking = -1;
   const stats = (el, g) => {
     el.style.setProperty('--tier', TIERS[g.tier][1]); el.style.setProperty('--ink', TIERS[g.tier][2]);
-    const t = el.children[0].children; t[0].style.background = hex(g.shirt); put(t[1], g.name); t[1].style.fontSize = g.name.length > 9 ? '14px' : ''; put(t[2], g.prestige ? 'Prestige ' + g.prestige : g.shiny ? 'Shiny' : TIERS[g.tier][0]); el.classList.toggle('shiny', g.shiny === 1);
+    const t = el.children[0].children; t[0].style.background = hex(g.shirt); put(t[1], g.name); t[1].style.fontSize = g.name.length > (g.prestige && g.tier < 3 ? 7 : 9) ? '14px' : ''; put(t[2], g.prestige ? (g.tier < 3 ? TIERS[g.tier][0] + ', prestige ' : 'Prestige ') + g.prestige : g.shiny ? 'Shiny' : TIERS[g.tier][0]); el.classList.toggle('shiny', g.shiny === 1);
     [...el.querySelector('.stats').children].forEach((b, k) => { put(b.lastChild, g.stats[k] + (g.can[k] ? ' +' : '')); const pick = picking === g.who && el.id !== 'guest' && g.ready; if (pick) put(b.lastChild, 'max ' + (g.most[k] + 1)); else if (g.most[k] > 10 && g.stats[k] < g.most[k]) put(b.lastChild, g.stats[k] + '/' + g.most[k] + (g.can[k] ? ' +' : '')); b.className = pick ? 'pick' : g.can[k] && el.id !== 'guest' ? 'can' : g.stats[k] >= g.most[k] ? 'best' : ''; b.title = STATS[k][0] + ': ' + STATS[k][1]; });
   };
   // What the next step in trophies brings to scouting.
@@ -453,7 +456,7 @@ const boot = async () => {
   const team = s => {
     const q = golfers(), g = q.guest;
     taught = q.list.some(x => x.used); q.list.sort((a, b) => a.x - b.x);
-    $('t4').className = g && $('golfers').hidden || !taught && s.money >= q.price[1] || s.staff[0].is !== 1 && q.list.some(x => x.can.includes(true)) || q.list.some(x => x.ready) ? 'new' : '';
+    $('t4').className = g && $('golfers').hidden || !taught && s.money >= q.price[1] || s.staff[0].is !== 1 && q.list.some(x => x.can.includes(true)) || q.list.some(x => x.ready || x.rise) ? 'new' : '';
     if ($('golfers').hidden) return;
     const top = Math.max(...q.list.map(x => x.floor)); floor = Math.min(floor, top); q.list = q.list.filter(x => x.floor === floor);
     $('floors').hidden = !top; [...$('floors').children].forEach((b, i) => { b.hidden = i > top; b.setAttribute('aria-pressed', i === floor); });
@@ -473,10 +476,10 @@ const boot = async () => {
       el.dataset.golfer = x.i; el.classList.toggle('picked', picked === x.i); stats(el, x);
       const st = el.children[0].children[3], kept = s.stars.includes(x.who + 1); st.classList.toggle('kept', kept); st.setAttribute('aria-pressed', kept); st.setAttribute('aria-label', 'Keep ' + x.name + ' through restarts'); st.title = 'Keep through restarts';
       const left = x.limit - x.used, free = left > 0 && !x.opens;
-      put(el.children[1].children[0], 'Level ' + x.level + ' of ' + x.cap); el.children[1].children[1].firstChild.style.width = (x.need ? x.xp / x.need * 100 : 100) + '%';
+      const goes = x.rising && x.level === x.cap; put(el.children[1].children[0], goes ? 'To ' + TIERS[x.tier + 1][0].toLowerCase() + ', ' + Math.floor(x.xp / x.need * 100) + '%' : 'Level ' + x.level + ' of ' + x.cap); el.children[1].children[1].firstChild.style.width = (x.need ? x.xp / x.need * 100 : 100) + '%';
       put(el.children[1].children[2], x.points && x.can.includes(true) ? x.points + (x.points === 1 ? ' point' : ' points') : '');
-      const up = el.children[5]; up.hidden = !x.ready; if (picking === x.who && !x.ready) picking = -1; if (picking === x.who) put(up, 'Pick a skill, or click to cancel'); else put(up, 'Prestige: raise a skill past its max');
-      const plan = el.children[6]; plan.hidden = x.tier < 3 || x.prestige >= 99 || s.caddie.level < 2; put(plan, 'Caddie’s next prestige: ' + PLANS[x.plan]);
+      const up = el.children[5]; up.hidden = !x.ready && !x.rise; if (picking === x.who && !x.ready) picking = -1; if (picking === x.who) put(up, 'Pick a skill, or click to cancel'); else if (x.rise) put(up, 'Promote to ' + TIERS[x.tier + 1][0].toLowerCase()); else put(up, x.tier < 3 ? 'Prestige ' + (x.prestige + 1) + ' of ' + x.again + ': raise a skill' : 'Prestige: raise a skill past its max');
+      const plan = el.children[6]; plan.hidden = x.tier > 2 && x.prestige >= x.again || s.caddie.level < 2; put(plan, 'Caddie’s next prestige: ' + PLANS[x.plan]);
       [...el.children[3].children].forEach((b, j) => {
         const own = j <= x.best, can = own ? j !== x.club : j === x.best + 1 && free && s.money >= q.price[j];
         put(b.children[0], own ? q.yards[Math.min(3, j + floor)] + ' yd' : !left ? 'Locked' : j === x.best + 1 && x.opens ? 'Level ' + x.opens : cash(q.price[j]));
@@ -600,7 +603,7 @@ const boot = async () => {
     const t = watching ? result(s) : advice(s); put(tip, t); tip.hidden = !t;
   };
   SHOP.forEach((_, i) => $('up' + i).onclick = () => { wake(); if (e.g_buy(h, i)) { play(fx[2]); save(); hud(); if (i === 3) { const x = golfers().list.pop(); floor = x.floor; meet(x, x.name + ' joins you.'); } } });
-  const meet = (x, s) => { say(s + ' ' + x.shiny ? 'A shiny legend, with four perfect stats!' : ['A common golfer.', 'A rare golfer!', 'An epic golfer!', 'A legendary golfer!'][x.tier]); if (x.tier > 1) play(fx[4]); };
+  const meet = (x, s) => { say(s + ' ' + (x.shiny ? 'A shiny legend, with four perfect stats!' : ['A common golfer.', 'A rare golfer!', 'An epic golfer!', 'A legendary golfer!'][x.tier])); if (x.tier > 1) play(fx[4]); };
   $('scout').onclick = () => { wake(); if (e.g_scout(h)) { play(fx[2]); save(); hud(); const x = golfers().guest; meet(x, 'You found ' + x.name + '.'); $('guest').scrollIntoView({ block: 'nearest', inline: 'nearest' }); } };
   $('pass').onclick = () => { wake(); e.g_pass(h); save(); hud(); };
   $('team').onclick = v => {
@@ -631,13 +634,14 @@ const boot = async () => {
     }
     if (b.classList.contains('prestige')) {
       const x = golfers().list.find(x => x.i === i);
+      if (x.rise) { if (e.g_promote(h, i)) { play(fx[4]); save(); hud(); tell(name + ' is now ' + A[x.tier + 1] + ' golfer! Their skills got better, and when you scout them again, they come back as ' + A[x.tier + 1] + ' golfer.'); } return; }
       picking = picking === x.who ? -1 : x.who; hud();
       if (picking >= 0) say('Pick a skill for ' + name + '. It gets 1 better, for good, and its max goes up by 1. They go back to level 1 and train again.');
       return;
     }
     if (b.classList.contains('plan')) {
       e.g_plan(h, i); play(fx[0], .6); save(); hud(); const n = golfers().list.find(x => x.i === i).plan;
-      say(n === 5 ? 'The caddie will not prestige ' + name + '.' : n ? 'At top level, the caddie prestiges ' + name + ' and raises their ' + PLANS[n] + '.' : 'At top level, the caddie prestiges ' + name + ' and picks the skill.'); return;
+      say(n === 5 ? 'The caddie will not prestige or promote ' + name + '.' : n ? 'At top level, the caddie prestiges ' + name + ' and raises their ' + PLANS[n] + '.' : 'At top level, the caddie prestiges ' + name + ' and picks the skill.'); return;
     }
     if (b.classList.contains('play')) {
       const c = info().cup; if (c.left > 0 && c.who === golfers().list.find(x => x.i === i).who) { watch(true); return; }
@@ -764,9 +768,9 @@ const boot = async () => {
   const fillCard = first => {
     const s = info(), q = golfers(), x = q.list.find(x => x.who === shown), guest = !x && q.guest && q.guest.who === shown ? q.guest : null, one = x || guest;
     const bit = v => Math.floor(v / 2 ** (shown % 53)) % 2 === 1, word = Math.floor(shown / 53), met = [0, 1, 2, 3].map(t => bit(s.album[t + word * 4])), gem = bit(s.rainbow[word]);
-    e.g_career(h, shown, ptr, 9); const v = [...f64(9)], pal = v.pop() - 1; if (x) v[7] = Math.max(v[7], x.level);
+    e.g_career(h, shown, ptr, 10); const v = [...f64(10)], rose = v.pop(), pal = v.pop() - 1; if (x) v[7] = Math.max(v[7], x.level);
     put($('cardT'), PEOPLE[shown]);
-    put($('cardP'), one ? TIERS[one.tier][0] + ', level ' + one.level + ' of ' + one.cap + (one.prestige ? ', prestige ' + one.prestige : '') + (guest ? '. Waiting for a mat.' : s.stars.includes(shown + 1) ? '. Starred, so they stay through restarts.' : '. At your range now.') : met.includes(true) ? 'Not at your range right now.' : 'You have not met them yet. Scout to find them.');
+    put($('cardP'), one ? TIERS[one.tier][0] + ', level ' + one.level + ' of ' + one.cap + (one.prestige ? ', prestige ' + one.prestige + (one.tier < 3 ? ' of ' + one.again : '') : '') + (guest ? '. Waiting for a mat.' : s.stars.includes(shown + 1) ? '. Starred, so they stay through restarts.' : '. At your range now.') : met.includes(true) ? 'Not at your range right now.' + (rose ? ' They will come back as ' + A[rose] + ' golfer.' : '') : 'You have not met them yet. Scout to find them.');
     [...$('cardMet').children].forEach((d, i) => d.classList.toggle('met', i < 4 ? met[i] : gem));
     $('cardB').hidden = pal < 0; if (pal >= 0) put($('cardB'), '♥ Buddies with ' + PEOPLE[pal] + '. When both are at the range, they swing 25% faster and learn twice as fast.');
     $('cardS').hidden = !sets.includes(shown); put($('cardS'), '★ ' + secret(shown));
@@ -870,6 +874,7 @@ const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], [
     if (ev & 524288) { const w = info().pals - 1; e.g_career(h, w, ptr, 9); const b = f64(9)[8] - 1; play(fx[4]); save(); tell(PEOPLE[w] + ' and ' + PEOPLE[b] + ' are buddies! Together they swing faster and learn twice as fast.'); }
     if (ev & 16384) { play(fx[4]); sing(); save(); tell('Your agent began a new run.'); }
     if (ev & 131072) { play(fx[4]); save(); const x = golfers().list.find(x => PEOPLE[x.who] === info().caddie.who); tell('Your caddie took ' + info().caddie.who + (x ? ' to prestige ' + x.prestige : ' to a prestige') + '.'); }
+    if (ev & 16777216) { const w = info().caddie.who, x = golfers().list.find(x => PEOPLE[x.who] === w); play(fx[4]); save(); tell('Your caddie had ' + w + ' promoted' + (x ? ' to ' + TIERS[x.tier][0].toLowerCase() : '') + '!'); }
     if (ev & 262144) { play(fx[2]); save(); say('Your caddie found someone better: ' + info().caddie.who + '.'); }
     if (ev & 1048576) play(fx[1], .3);
     if (ev & 2097152) { const n = info().road; play(fx[2]); say('Race! Outsell ' + n.name + ' in ' + Math.round(n.long) + ' seconds. Balls you bring in yourself count three times.'); }
