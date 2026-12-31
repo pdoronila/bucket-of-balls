@@ -245,8 +245,8 @@ priv fn rock(mut p: Pen, x: f32, y: f32, s: f32) {
 }
 
 /// A ball circling down to the cup, faster and smaller as it goes.
-priv fn rolling(mut p: Pen, area: u64, one: range.Roll) {
-    let hole = range.hole_at(area, one.hole)
+priv fn rolling(mut p: Pen, g: range.Game, one: range.Roll) {
+    let hole = g.hole(one.hole)
     let hy = range.TEE_Y - hole.yards * range.YARD
     let t = one.t * one.t
     let a = t * 4.5
@@ -260,9 +260,9 @@ priv fn rolling(mut p: Pen, area: u64, one: range.Roll) {
 }
 
 /// Every green of an area, the furthest first so that nearer flags overlap them.
-priv fn greens(mut p: Pen, k: Paint, area: u64, funnels: u64, time: f32) {
+priv fn greens(mut p: Pen, k: Paint, g: range.Game, area: u64, funnels: u64, time: f32) {
     for i in 0..range.HOLES {
-        let one = range.hole_at(area, range.HOLES - 1 - i)
+        let one = g.hole(range.HOLES - 1 - i)
         if range.HOLES - 1 - i < funnels {
             funnel(mut p, k, one, area == range.TOWER || area == 2, time)
             continue
@@ -320,7 +320,7 @@ priv fn edges(mut p: Pen, area: u64, time: f32) {
     }
 }
 
-priv fn field(mut p: Pen, area: u64, funnels: u64, time: f32) {
+priv fn field(mut p: Pen, g: range.Game, area: u64, funnels: u64, time: f32) {
     let k = paint_of(area)
     let wide = range.WORLD_W + 3000.0
     // Rough ground around the range, for screens wider than it
@@ -343,13 +343,13 @@ priv fn field(mut p: Pen, area: u64, funnels: u64, time: f32) {
         bunker(mut p, 610.0, 1130.0, 46.0)
         bunker(mut p, 420.0, 1960.0, 52.0)
     }
-    greens(mut p, k, area, funnels, time)
+    greens(mut p, k, g, area, funnels, time)
     edges(mut p, area, time)
     // Hitting mats
     p.rect(-1500.0, range.TEE_Y, wide, 600.0, 0.0, k.tee)
     p.rect(-1500.0, range.TEE_Y, wide, 5.0, 0.0, k.tee_edge)
     mats(mut p, k, 0)
-    for n in 1..range.floors_at(area) { deck(mut p, k, area, n) }
+    for n in 1..range.floors_at(g.area) { deck(mut p, k, area, n) }
 }
 
 /// The hitting mats of one floor.
@@ -443,6 +443,14 @@ priv fn way_to_hut(mut p: Pen, g: range.Game) {
         let cy = g.py + uy * 72.0
         p.tri(cx + ux * 20.0, cy + uy * 20.0, cx - uy * 11.0, cy + ux * 11.0, cx + uy * 11.0, cy - ux * 11.0, 0xffc928)
     }
+}
+
+/// A hot ball glows from red to yellow, and stops when it has cooled down.
+priv fn glow(mut p: Pen, b: range.Ball, time: f32) {
+    let heat = range.heat(time - b.born)
+    if heat < 2 { return }
+    let r = 8.0 + heat.to_f32() * 2.0
+    p.oval(b.x, b.y, r, r, if heat == 4 { 0xff3b1f } else if heat == 3 { 0xff8a1f } else { 0xffc928 }, 0.6)
 }
 
 priv fn ball(mut p: Pen, area: u64, b: range.Ball, near: bool, hover: bool, time: f32) {
@@ -939,9 +947,9 @@ priv fn shot(mut p: Pen, s: range.Shot) {
 /// Draw a whole frame. `hx`/`hy` is the pointer, or a point off the field.
 pub fn frame(g: range.Game, hx: f32, hy: f32, top: f32, bottom: f32) -> Vec<f32> {
     let p = Pen { out: Vec.with_capacity<f32>(8192), top: top, bottom: bottom }
-    let scene = if g.area == range.ROAD { range.ROAD + range.road.look(g.done) } else { g.area }
-    field(mut p, scene, g.funnels, g.time)
-    for one in g.rolls { rolling(mut p, g.area, one) }
+    let scene = if g.weekly.rule > 0 { g.weekly.scene } else if g.area == range.ROAD { range.ROAD + range.road.look(g.done) } else { g.area }
+    field(mut p, g, scene, g.funnels, g.time)
+    for one in g.rolls { rolling(mut p, g, one) }
     hut(mut p, g)
     let room = g.held < g.capacity()
     p.ring(g.px, g.py, g.reach(), g.reach(), 2.0, 0xfff8e7, 0.35)
@@ -951,7 +959,7 @@ pub fn frame(g: range.Game, hx: f32, hy: f32, top: f32, bottom: f32) -> Vec<f32>
     // Balls behind the picker first, then the picker, then balls in front.
     for i in 0..g.balls.len() {
         let b = g.balls[i]
-        if b.y <= g.py { ball(mut p, g.area, b, room && g.in_reach(b), hot is .Some(h) && h == i, g.time) }
+        if b.y <= g.py { if g.weekly.rule == range.HOT { glow(mut p, b, g.time) }; ball(mut p, g.area, b, room && g.in_reach(b), hot is .Some(h) && h == i, g.time) }
     }
     for i in 0..g.helpers.len() {
         if g.helpers[i].y <= g.py { helper(mut p, g, i); wading(mut p, g.area, g.helpers[i].x, g.helpers[i].y, if g.drives(i) { 46.0 } else { 17.0 }) }
@@ -963,9 +971,11 @@ pub fn frame(g: range.Game, hx: f32, hy: f32, top: f32, bottom: f32) -> Vec<f32>
     }
     for i in 0..g.balls.len() {
         let b = g.balls[i]
-        if b.y > g.py { ball(mut p, g.area, b, room && g.in_reach(b), hot is .Some(h) && h == i, g.time) }
+        if b.y > g.py { if g.weekly.rule == range.HOT { glow(mut p, b, g.time) }; ball(mut p, g.area, b, room && g.in_reach(b), hot is .Some(h) && h == i, g.time) }
     }
     for one in g.puffs { puff(mut p, one) }
+    // With the lights out, a wide dark ring leaves only a circle around the picker.
+    if g.weekly.rule == range.DARK { p.put(6.0, g.px, g.py, range.LIGHT + 1_500.0, range.LIGHT + 1_500.0, 3_000.0, 0.0, 0x060d18, 0.94) }
     for i in 0..g.golfers.len() { if !g.is_playing(i) { golfer(mut p, i, g.golfers[i], g.skills[i], g.time) } }
     for i in 0..g.golfers.len() { if !g.is_playing(i) && g.with_buddy(i) { heart(mut p, range.mat_x(range.mat_of(i)) - 25.0, range.TEE_Y + range.floor_of(i).to_f32() * range.FLOOR_H - 27.0 + std.f32.sin(g.time * 3.0 + i.to_f32()) * 2.0) } }
     for s in g.shots { shot(mut p, s) }

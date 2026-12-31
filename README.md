@@ -10,7 +10,7 @@ A golf ball picking game written in Blood 0.0.27 (pinned: Blood breaks compatibi
 Needs clang 16+, wasm-ld, node, and Blood from https://github.com/anomalyco/blood/releases/tag/v0.0.27 on PATH.
 Run `blood test`, then `./build.sh`.
 
-Balance: `node tools/balance-bot.js 1` plays over two simulated hours of the built game (give 20000 seconds to see it through to the last cup) and prints when each big upgrade is bought. `node tools/balance-bot.js 1 7000 idle` stops picking by hand once the auto cart is bought.
+Balance: `node tools/balance-bot.js 1` plays over two simulated hours of the built game (give 20000 seconds to see it through to the last cup) and prints when each big upgrade is bought. `node tools/balance-bot.js 1 7000 idle` stops picking by hand once the auto cart is bought. `node tools/weekly-bot.js` plays eight weeks of the weekly course and shows each score beside the medal goals.
 
 `node tools/compare-tools.js` shows what each tool earns in ten minutes.
 

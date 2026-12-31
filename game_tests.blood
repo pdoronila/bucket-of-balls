@@ -1525,7 +1525,7 @@ test "goals unlock styles, which last" {
     assert g.restart() && g.style[1] == 7
     // Something that is not unlocked does not come back from a save.
     let s = g.save()
-    s[s.len() - 75] = 5.0
+    s[s.len() - 79] = 5.0
     let .Some(c) = Game.load(3, s) else { assert false; return }
     assert c.style[2] == 0 && c.style[0] == 1
 }
@@ -2054,4 +2054,202 @@ test "the auto cart takes a ball that it stands on" {
     g.balls.push(Ball { x: g.px + 0.5, y: g.py })
     run(mut g, 1.0)
     assert g.held == 1 || g.collected == 1
+}
+
+/// A game that has been on the road, so that the weekly course is open.
+fn traveller(seed: u64) -> Game {
+    let g = Game.new(seed)
+    g.best_stop = 30
+    g
+}
+
+test "a weekly run is the same for everyone in the Lucky Draw" {
+    for w in 2_976..2_984u64 {
+        let a = Game.play_week(w, [])
+        let b = Game.play_week(w, [])
+        assert a.weekly.rule == w % 8 + 1 && a.golfer_count() == TEAM
+        for i in 0..TEAM { assert a.skills[i] == b.skills[i] && a.skills[i].level() == 8 }
+        for i in 0..TEAM { for j in 0..i { assert a.skills[i].who != a.skills[j].who } }
+        assert a.money == 0.0 && a.weekly.left == WEEK_TIME && a.medal() == 0
+        assert a.medal_goal(1) < a.medal_goal(2) && a.medal_goal(2) < a.medal_goal(3)
+        assert Game.play_week(w + 1, []).weekly.rule != a.weekly.rule
+    }
+}
+
+test "a weekly run ends when its time is up, and sells what is being carried" {
+    let g = Game.play_week(2_976, [])
+    run(mut g, 5.0)
+    g.held = 3
+    g.held_worth = 3
+    let before = g.earned
+    g.weekly.left = 0.02
+    let _ = g.step(0.05, 0.0, 0.0)
+    assert g.weekly.left == 0.0 && g.held == 0 && g.earned > before
+    let after = g.earned
+    let many = g.balls.len()
+    run(mut g, 10.0)
+    assert g.earned == after && g.balls.len() == many
+}
+
+test "the ordinary game's extras stay out of a weekly run" {
+    let g = Game.play_week(2_976, [])
+    g.money = 1.0e12
+    g.earned = 1.0e12
+    assert !g.scout() && !g.go(1) && !g.enter_cup(0) && !g.star(0) && !g.restart()
+    run(mut g, 2.0)
+    assert g.goals_done() == 0
+}
+
+fn ruled_week(rule: u64) -> Game { Game.play_week(2_976 + rule - 1, []) }
+
+test "each weekly rule does what it says" {
+    // Small baskets hold 5, whatever carries them.
+    let g = ruled_week(SMALL)
+    g.tool = AUTO
+    assert g.capacity() == 5 && g.worth_of(Ball { x: 0.0, y: TEE_Y - 10.0 }) == 6
+    // Everyone has a driver, and keeps it.
+    let g = ruled_week(DRIVERS)
+    assert g.skills[0].club == LAST_CLUB && !g.use_club(0, 0)
+    // Nobody helps, and nothing drives.
+    let g = ruled_week(ALONE)
+    g.money = 1.0e9
+    assert !g.buy(.Helpers) && !g.buy(.Robots) && !g.buy(.Funnels) && g.buy(.Shoes)
+    for i in 0..5u64 { let _ = g.buy(.Tool) }
+    assert g.tool == ROLLER
+    // Hot balls cool down.
+    let g = ruled_week(HOT)
+    g.time = 100.0
+    assert g.worth_of(Ball { x: 0.0, y: TEE_Y - 10.0, born: 99.0 }) == 4 && g.worth_of(Ball { x: 0.0, y: TEE_Y - 10.0, born: 50.0 }) == 1
+    // Holes wander, and shots follow them.
+    let g = ruled_week(MOVING)
+    let was = g.hole(0).x
+    g.time += 9.0
+    assert std.f32.abs(g.hole(0).x - was) > 20.0
+    // Gold everywhere.
+    let g = ruled_week(RUSH)
+    assert g.gold_odds() > 0.3
+    // The wind turns.
+    let g = ruled_week(WINDY)
+    g.time = 15.0
+    let one = g.wind()
+    g.time = 46.0
+    assert one > 100.0 && g.wind() < -100.0
+}
+
+test "medals pay the difference, and golds raise all sales" {
+    let g = traveller(5)
+    let before = g.value(1_000)
+    let bronze = g.medal_trophies(1)
+    let gold = g.medal_trophies(3)
+    assert bronze > 0 && gold > g.medal_trophies(2) && g.medal_trophies(2) > bronze
+    assert g.bank_week(2_976, 1, 500.0, 1) == bronze && g.trophies == bronze
+    assert g.bank_week(2_976, 1, 300.0, 1) == 0
+    assert g.bank_week(2_976, 1, 900.0, 3) == gold - bronze && g.trophies == gold
+    assert g.golds == 1 && g.medals == 1 && g.result_of(2_976).best[1] == 900.0
+    g.trophies = 0
+    assert g.value(1_000) > before
+    // Both leagues count apart.
+    assert g.bank_week(2_976, 0, 50.0, 3) == gold && g.golds == 2
+    // Nothing before the road is open, and nothing for no sales.
+    let new = Game.new(1)
+    assert new.bank_week(2_976, 1, 900.0, 3) == 0 && g.bank_week(2_977, 1, 0.0, 0) == 0
+}
+
+test "the caddie plays the weeks that were missed" {
+    let g = traveller(6)
+    assert g.turn_week(2_976) == 0
+    assert g.turn_week(2_978) == 0
+    g.tour.caddie = 1
+    let _ = g.bank_week(2_978, 0, 10.0, 2)
+    assert g.turn_week(2_981) == 2
+    assert !g.result_of(2_978).caddie && g.result_of(2_979).caddie && g.result_of(2_979).medals[1] == 1
+    assert g.turn_week(2_981) == 0 && g.turn_week(2_980) == 0 && g.this_week == 2_981
+    // The caddie's weeks do not make a row, and a long time away counts eight weeks at most.
+    assert g.weeks_in_a_row() == 1
+    assert g.turn_week(3_100) == 8
+    for w in 3_100..3_104u64 { let _ = g.bank_week(w, 1, 5.0, 1) }
+    assert g.weeks_in_a_row() == 4
+}
+
+test "weekly medals last through saves, restarts and careers" {
+    let g = traveller(7)
+    for w in 2_900..2_930u64 { let _ = g.bank_week(w, w % 2, 1_234.0 + w.to_f64(), 3) }
+    g.this_week = 2_930
+    assert g.results.len() == MOST_WEEKS && g.golds == 30
+    let b = Game.load(3, g.save()) ?? Game.new(1)
+    assert b.golds == 30 && b.medals == 30 && b.this_week == 2_930 && b.results.len() == MOST_WEEKS
+    for i in 0..MOST_WEEKS { assert b.results[i] == g.results[i] }
+    assert g.save().len() < 1_000
+    b.earned = 25_000.0
+    assert b.restart() && b.golds == 30 && b.results.len() == MOST_WEEKS
+    b.best_stop = b.hall_goal()
+    assert b.retire(0, 0) && b.golds == 30 && b.results.len() == MOST_WEEKS && b.this_week == 2_930 && b.has_weekly()
+}
+
+fn hired_here(g: Game, who: u64) -> bool { for one in g.skills { if one.who == who { return true } }; false }
+
+test "the All-Stars come as they are, or at their best" {
+    let g = traveller(8)
+    let here = g.skills[0]
+    here.xp = xp_for(9)
+    g.skills[0] = here
+    assert g.all_star(here.who).level() == 9 && g.all_star(here.who).lessons == 0
+    let who = (here.who + 30) % PEOPLE
+    while hired_here(g, who) { who = (who + 1) % PEOPLE }
+    assert !g.has_met_anywhere(who)
+    g.album[2 + who / ALBUM_BITS * 4] = 1 << (who % ALBUM_BITS)
+    g.careers[who].best_level = 25
+    let one = g.all_star(who)
+    assert one.tier == 2 && one.level() == level_cap(2) && one.points() == 0
+    let run = Game.play_week(2_976, [one, one])
+    assert run.skills[0].who == who && run.skills[1].who != who && run.golfer_count() == TEAM
+    assert run.weekly.power > 0.0
+}
+
+test "a weekly run knows when each medal came, and what it earned a second" {
+    let g = Game.play_week(2_976, [])
+    run(mut g, 30.0)
+    assert g.tally.reached == [0.0; 3] && g.best_minute() == 0.0
+    let silver = g.medal_goal(2)
+    g.earned = silver
+    run(mut g, 1.0)
+    let at = g.tally.reached
+    assert at[0] > 29.0 && at[0] < 32.0 && at[1] == at[0] && at[2] == 0.0
+    run(mut g, 40.0)
+    assert g.tally.reached == at
+    assert g.best_minute() >= silver / 60.0
+    assert std.f64.abs(g.week_rate() - g.earned / g.week_time().to_f64()) < 0.01
+    // The very last sale can still win gold.
+    g.weekly.left = 0.02
+    g.held = 1
+    g.held_worth = 100_000_000
+    let _ = g.step(0.05, 0.0, 0.0)
+    assert g.medal() == 3 && g.tally.reached[2] > 599.0
+}
+
+test "golfers can prestige in a weekly run" {
+    let g = Game.play_week(2_976, [])
+    let one = g.skills[0]
+    one.xp = xp_for(level_cap(one.tier))
+    g.skills[0] = one
+    let was = g.skills[0].stat(PACE)
+    assert g.prestige(0, PACE) && g.skills[0].prestige == 1 && g.skills[0].level() == 1
+    assert g.skills[0].raised[PACE] == 1 && was > 0
+}
+
+test "the fastest gold of a week stays" {
+    let g = traveller(9)
+    let _ = g.bank_week(2_976, 1, 10.0, 2)
+    assert !g.note_gold(2_976, 1, 500.0)
+    let _ = g.bank_week(2_976, 1, 20.0, 3)
+    let _ = g.bank_week(2_977, 0, 20.0, 3)
+    assert !g.note_gold(2_976, 1, 0.0) && g.note_gold(2_976, 1, 540.5) && !g.note_gold(2_976, 1, 560.0) && g.note_gold(2_976, 1, 431.2) && g.note_gold(2_977, 0, 100.0)
+    let s = g.save()
+    let b = Game.load(3, s) ?? Game.new(1)
+    assert b.result_of(2_976).fastest[1] == g.result_of(2_976).fastest[1] && b.result_of(2_976).fastest[1] >= 4_311 && b.result_of(2_977).fastest[0] == 1_000
+    // A save from before these times still has its medals.
+    let _ = s.pop() ?? 0.0
+    let _ = s.pop() ?? 0.0
+    let c = Game.load(3, s) ?? Game.new(1)
+    assert c.result_of(2_976).medals[1] == 3 && c.result_of(2_976).fastest[1] == 0 && c.golds == 2
 }

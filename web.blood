@@ -515,7 +515,7 @@ pub fn g_info(h: u64, mut out: [f64]) {
     let v: Vec<f64> = [
         g.money, g.held.to_f64(), g.capacity().to_f64(), g.collected.to_f64(),
         now, now * (2 + g.washer).to_f64() / (1 + g.washer).to_f64(),
-        g.room_of(g.tool + 1).to_f64(), helper_room(g.training).to_f64(), helper_room(g.training + 1).to_f64(),
+        g.room_of(g.tool + 1).to_f64(), if g.weekly.rule == SMALL { 5.0 } else { helper_room(g.training).to_f64() }, if g.weekly.rule == SMALL { 5.0 } else { helper_room(g.training + 1).to_f64() },
         g.area.to_f64(), g.open.to_f64(), area_lease(1).to_f64(), area_lease(2).to_f64(),
         g.trophies.to_f64(), ready.to_f64(), g.earned, trophy_goal(std.num.min(HOME_MOST, g.trophies_home() + 1)).to_f64(), TROPHY_BONUS.to_f64(),
         area_worth(0).to_f64(), area_worth(1).to_f64(), area_worth(2).to_f64(),
@@ -543,8 +543,7 @@ pub fn g_info(h: u64, mut out: [f64]) {
         v.push(max_level(u).to_f64())
         v.push(match g.cost(u) { .Some(c) => c, .None => -1.0 })
     }
-    v.push(robot_room(g.software).to_f64())
-    v.push(robot_room(g.software + 1).to_f64())
+    for n in [robot_room(g.software), robot_room(g.software + 1)] { v.push(if g.weekly.rule == SMALL { 5.0 } else { n.to_f64() }) }
     for one in g.zones { v.push(one.to_f64()) }
     v.push(g.carts.to_f64())
     v.push(max_level(.Carts).to_f64())
@@ -612,8 +611,104 @@ pub fn g_info(h: u64, mut out: [f64]) {
     v.push(g.second.left.to_f64())
     v.push(g.skills[g.second.golfer].who.to_f64())
     v.push(g.cup_last.to_f64())
+    // From 164 a weekly run: its rule, the seconds left, what it earned, what bronze, silver and gold take, the
+    // medal so far, the wind, and whether the weekly course is open.
+    let run: [f64; 9] = [g.weekly.rule.to_f64(), g.weekly.left.to_f64(), g.earned, g.medal_goal(1), g.medal_goal(2), g.medal_goal(3), g.medal().to_f64(),
+        if g.weekly.rule == WINDY { g.wind().to_f64() } else { 0.0 }, if g.has_weekly() { 1.0 } else { 0.0 }]
+    for n in run { v.push(n) }
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
+}
+
+/// The weekly course: the week's rule and look, golds and medals ever, what bronze, silver and gold are worth
+/// in trophies, and the five borrowed golfers (who and tier). At 17 the number of weeks on the shelf, then for
+/// each: the week, the best score in both leagues, both medals, whether the caddie played, and the seconds that the
+/// fastest gold took in both leagues.
+@export("g_weekly")
+pub fn g_weekly(h: u64, week: u32, mut out: [f64]) {
+    let g = std.hot.box_take<Game>(h)
+    let w = week.to_u64()
+    let v: Vec<f64> = [week_rule(w).to_f64(), week_scene(w).to_f64(), g.golds.to_f64(), g.medals.to_f64()]
+    for m in 1..4u64 { v.push(g.medal_trophies(m).to_f64()) }
+    for one in lucky_team(w) { v.push(one.who.to_f64()); v.push(one.tier.to_f64()) }
+    v.push(g.results.len().to_f64())
+    for one in g.results {
+        v.push(one.week.to_f64())
+        for n in one.best { v.push(n) }
+        for n in one.medals { v.push(n.to_f64()) }
+        v.push(if one.caddie { 1.0 } else { 0.0 })
+        for n in one.fastest { v.push(n.to_f64() / 10.0) }
+    }
+    std.hot.box_put<Game>(h, move g)
+    for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
+}
+
+/// Everyone in the collection as they would play for the All-Stars: who, tier, shiny, level, prestige, the four
+/// stats and how many swings a minute. Returns how many there are, best first is up to the page.
+@export("g_all_stars")
+pub fn g_all_stars(h: u64, mut out: [f64]) -> u32 {
+    let g = std.hot.box_take<Game>(h)
+    let v: Vec<f64> = []
+    let n: u32 = 0
+    for who in 0..PEOPLE {
+        if !g.has_met_anywhere(who) { continue }
+        let one = g.all_star(who)
+        for x in [who, one.tier, if one.perfect() { 1 } else { 0 }, one.level(), one.prestige.to_u64(), one.stat(0), one.stat(1), one.stat(2), one.stat(3)] { v.push(x.to_f64()) }
+        v.push((60.0 / one.swing_time()).to_f64())
+        n += 1
+    }
+    std.hot.box_put<Game>(h, move g)
+    for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
+    n
+}
+
+/// Begin a run on the course of a week, as a game of its own. For the All-Stars, `team` holds who comes along;
+/// it is empty for the Lucky Draw.
+@export("g_play_week")
+pub fn g_play_week(h: u64, week: u32, team: [f64]) -> u64 {
+    let g = std.hot.box_take<Game>(h)
+    let picked: Vec<Skill> = []
+    for x in team {
+        let who = if x >= 0.0 && x < PEOPLE.to_f64() { x.to_u64() } else { 0 }
+        if g.has_met_anywhere(who) { picked.push(g.all_star(who)) }
+    }
+    std.hot.box_put<Game>(h, move g)
+    std.hot.box_new<Game>(Game.play_week(week.to_u64(), picked))
+}
+
+/// How a weekly run goes: seconds played, earned, dollars a second in all and in the best minute, the seconds that
+/// bronze, silver and gold took (0 is not reached), balls collected, golden ones, holes in one, the most
+/// balls sold in one trip and shots hit.
+@export("g_tally")
+pub fn g_tally(h: u64, mut out: [f64]) {
+    let g = std.hot.box_take<Game>(h)
+    let hits: u64 = 0
+    for one in g.careers { hits += one.hits.to_u64() }
+    let r = g.tally.reached
+    let v: Vec<f64> = [g.week_time().to_f64(), g.earned, g.week_rate(), g.best_minute(), r[0].to_f64(), r[1].to_f64(), r[2].to_f64()]
+    for n in [g.collected, g.gold_found, g.aces, g.best_load, hits] { v.push(n.to_f64()) }
+    std.hot.box_put<Game>(h, move g)
+    for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
+}
+
+/// Write down a run's score and medal for a league (0 All-Stars, 1 Lucky Draw), and how many seconds gold took.
+/// Returns the trophies it won.
+@export("g_bank_week")
+pub fn g_bank_week(h: u64, week: u32, league: u32, score: f64, medal: u32, seconds: f32) -> f64 {
+    let g = std.hot.box_take<Game>(h)
+    let won = g.bank_week(week.to_u64(), league.to_u64(), score, medal.to_u64())
+    let _ = g.note_gold(week.to_u64(), league.to_u64(), seconds)
+    std.hot.box_put<Game>(h, move g)
+    won.to_f64()
+}
+
+/// Tell the game which week it is. Returns how many missed weeks the caddie played.
+@export("g_turn_week")
+pub fn g_turn_week(h: u64, week: u32) -> u32 {
+    let g = std.hot.box_take<Game>(h)
+    let n = g.turn_week(week.to_u64())
+    std.hot.box_put<Game>(h, move g)
+    n.to_u32()
 }
 
 /// Where the picker stands, for the page's camera.
@@ -767,6 +862,11 @@ pub fn root(flag: u32) -> u32 {
         g_hall(h, mut save)
         g_agent(h)
         let _ = g_race(h)
+        g_weekly(h, 0, mut save)
+        g_tally(h, mut save)
+        let _ = g_all_stars(h, mut save) + g_turn_week(h, 0)
+        if g_bank_week(h, 0, 0, 0.0, 0, 0.0) < 0.0 { return 0 }
+        g_free(g_play_week(h, 0, save))
         g_caddie(h)
         g_plan(h, 0)
         g_round(h, mut save)
