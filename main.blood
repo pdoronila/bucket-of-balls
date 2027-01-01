@@ -146,10 +146,10 @@ pub struct Career {
     pub eagles: u32 = 0
 }
 
-/// What the player did with the club in cups: full rounds, holes under par, holes in one, a cup won against the odds.
-/// The best round is kept with 100 added, so that 0 means none yet, and the longest putt is in feet.
-@derive(Copy, Eq)
-pub struct Hand { pub rounds: u64 = 0, pub birdies: u64 = 0, pub eagles: u64 = 0, pub aces: u64 = 0, pub upsets: u64 = 0, pub best: u64 = 0, pub putt: u64 = 0 }
+/// What the player did with the club in cups: full rounds, holes under par, holes in one, a cup won against the odds,
+/// holes under par in strong wind, wedges holed, cups won without the driver, and the longest drive in yards. The best round is kept with 100 added, so that 0 means none yet, and the longest putt is in feet.
+@derive(Eq)
+pub struct Hand { pub rounds: u64 = 0, pub birdies: u64 = 0, pub eagles: u64 = 0, pub aces: u64 = 0, pub upsets: u64 = 0, pub best: u64 = 0, pub putt: u64 = 0, pub windy: u64 = 0, pub chips: u64 = 0, pub light: u64 = 0, pub drive: u64 = 0 }
 
 /// Pick up `need` balls by hand before `left` seconds run out. Nobody is asking while `left` is 0.
 @derive(Copy)
@@ -654,7 +654,7 @@ priv fn Game.begin(mut g: Game, trophies: u64, perks: [u64; 14]) {
     let careers = g.careers
     let buddies = g.buddies
     let style = g.style
-    let hand = g.hand
+    let hand = g.hand.clone()
     let cups = g.cups
     let seasons = g.seasons
     let tour = g.tour
@@ -781,6 +781,7 @@ priv fn Game.play_cup(mut g: Game, dt: f32) -> u32 {
     if g.round.open { g.round.won = g.round.verdict() ?? (if g.round.by_hand & PLAYED_OFF > 0 { g.round.won } else { g.random() < 0.5 }) }
     let won = g.round.won
     let played = g.round.hands()
+    let drove = g.round.by_hand & DROVE > 0
     let odds = g.round.odds
     g.round.open = false
     let golfer = g.cup_golfer
@@ -799,6 +800,7 @@ priv fn Game.play_cup(mut g: Game, dt: f32) -> u32 {
     g.careers[who].played += 1
     if won && g.skills[golfer].tier == 0 { g.underdog = true }
     if won && played >= HANDS_ON && odds < 30 { g.hand.upsets += 1 }
+    if won && played == range.course.HOLES && !drove { g.hand.light += 1 }
     if won { g.careers[who].cups += 1; if g.cups + 1 == CUPS { g.careers[who].titles += 1 } }
     g.learn(golfer, (if won { CUP_XP } else { CUP_XP / 4 }) * std.num.min(24, g.cups_won() + 1).to_u32() * (if won && played >= HANDS_ON { 2 } else { 1 }))
     if !won { return 2 }
@@ -813,6 +815,10 @@ priv fn Game.play_cup(mut g: Game, dt: f32) -> u32 {
 pub const HANDS_ON: u64 = 5
 /// Marks a round whose playoff was played by hand, above its nine holes.
 priv const PLAYED_OFF: u16 = 512
+/// Marks a round in which the player used the driver.
+priv const DROVE: u16 = 1024
+/// Wind of this many miles an hour is a strong one.
+pub const STRONG_WIND: f32 = 10.0
 /// How long a golfer waits on the first tee for the player.
 pub const TEE_WAIT: f32 = 10.0
 
@@ -837,6 +843,15 @@ pub fn Game.take_club(mut g: Game) -> Option<u64> {
 /// What comes after a hole.
 @derive(Copy, Eq)
 pub enum After { Hole, Playoff, Done }
+/// What a hole by hand adds to the records, before `hole_done`.
+pub fn Game.note_hole(mut g: Game, one: range.swing.Play, auto: bool) {
+    if !g.hands { return }
+    g.hand.putt = std.num.max(g.hand.putt, std.f32.round(one.putt).to_u64())
+    g.hand.drive = std.num.max(g.hand.drive, std.f32.round(one.drive).to_u64())
+    if one.drove { g.round.by_hand = g.round.by_hand | DROVE }
+    if one.chip { g.hand.chips += 1 }
+    if !auto && one.sunk && one.score() < 0 && one.mph() >= STRONG_WIND { g.hand.windy += 1 }
+}
 /// A hole is over after `strokes` shots. When auto finished it, the player gave the club back.
 pub fn Game.hole_done(mut g: Game, strokes: u64, auto: bool) -> After {
     if !g.hands { return .Done }
@@ -1324,7 +1339,7 @@ priv fn Game.work_office(mut g: Game) -> bool {
 /// Each finished goal adds this many percent to every sale.
 pub const GOAL_BONUS: u64 = 3
 /// A save keeps one bit for each. A single number holds exactly 53, so the rest are in another one.
-pub const GOALS: u64 = 75
+pub const GOALS: u64 = 78
 priv const FIRST_GOALS: u64 = 53
 /// From this one on, goals are kept in `late_goals`.
 pub const LATE: u64 = 63
@@ -1405,6 +1420,9 @@ pub fn Game.goal(g: Game, i: u64) -> (u64, u64) {
         72 => (g.hand.eagles, 1),
         73 => (g.hand.aces, 1),
         74 => (g.hand.upsets, 1),
+        75 => (g.hand.light, 1),
+        76 => (g.hand.windy, 1),
+        77 => (g.hand.chips, 1),
         52 => (if g.underdog { 1 } else { 0 }, 1),
         _ => (g.album_size(), 100),
     }
@@ -3124,6 +3142,7 @@ pub fn Game.save(g: Game) -> Vec<f64> {
     for one in g.careers { if one.birdies + one.eagles > 0 { under += 1 } }
     v.push(under.to_f64())
     for who in 0..PEOPLE { let one = g.careers[who]; if one.birdies + one.eagles > 0 { v.push(pack_parts([who.to_u32(), one.birdies, one.eagles, 0], [8, 20, 20, 1])) } }
+    for n in [g.hand.windy, g.hand.chips, g.hand.light, g.hand.drive] { v.push(n.to_f64()) }
     v
 }
 
@@ -3143,7 +3162,7 @@ priv fn Game.read_round(mut g: Game, xs: [f64], at: u64) {
     let golfer = whole(xs, at, MOST_GOLFERS)
     if golfer == 0 || golfer > g.golfer_count() { return }
     let r = range.course.Round { open: true, cup: whole(xs, at + 3, CUPS - 1).to_u8(), seed: g.seed }
-    let odds = whole(xs, at + 4, 256 * 1024 - 1)
+    let odds = whole(xs, at + 4, 256 * 2048 - 1)
     r.odds = std.num.min(odds % 256, 95).to_u8()
     r.by_hand = (odds / 256).to_u16()
     let rivals = whole(xs, at + 5, 32_767)
@@ -3541,6 +3560,11 @@ pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
                 g.careers[who].birdies = one[1]
                 g.careers[who].eagles = one[2]
             }
+            let last = at + 18 + whole(xs, at + 17, PEOPLE)
+            g.hand.windy = whole(xs, last, 1_000_000_000)
+            g.hand.chips = whole(xs, last + 1, 1_000_000_000)
+            g.hand.light = whole(xs, last + 2, 1_000_000_000)
+            g.hand.drive = whole(xs, last + 3, 1_000)
         }
     } else {
         // Careers came later: begin with what shows on the golfers who are here.

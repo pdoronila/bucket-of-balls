@@ -258,6 +258,15 @@ pub fn g_career(h: u64, who: u32, mut out: [f64]) {
     if out.len() > 10 { out[10] = xp }
     if out.len() > 11 { out[11] = under.to_f64() }
 }
+/// What the stats of a golfer at the range do in cups: percent more time, percent less landing ring, yards more, and
+/// the chance in percent to skip off water.
+@export("g_feel")
+pub fn g_feel(h: u64, golfer: u32, mut out: [f64]) {
+    let g = std.hot.box_take<Game>(h)
+    let v = g.player(std.num.min(golfer.to_u64(), g.golfer_count() - 1), 50).feel()
+    std.hot.box_put<Game>(h, move g)
+    for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i].to_f64() }
+}
 /// The shapes of one golfer, for their card.
 @export("g_portrait")
 pub fn g_portrait(who: u32, club: u32, tier: u32, shiny: u32, mut out: [f32]) -> u32 {
@@ -315,11 +324,10 @@ pub fn g_p_cup(h: u64, hole: u32, seed: u32, playoff: u32) -> u64 {
 pub fn g_hole(h: u64, p: u64, auto: u32) -> u32 {
     let one = std.hot.box_take<range.swing.Play>(p)
     let shots = if auto == 1 { one.finish() } else { one.strokes }
-    let putt = one.putt
     let fresh = one.strokes == 0
-    std.hot.box_put<range.swing.Play>(p, move one)
     let g = std.hot.box_take<Game>(h)
-    g.hand.putt = std.num.max(g.hand.putt, std.f32.round(putt).to_u64())
+    g.note_hole(one, auto == 1)
+    std.hot.box_put<range.swing.Play>(p, move one)
     // Nothing was hit yet, so auto plays the hole as it was dealt.
     let r = if auto == 1 && fresh { g.give_back(); After.Done } else { g.hole_done(shots, auto == 1) }
     std.hot.box_put<Game>(h, move g)
@@ -383,7 +391,8 @@ pub fn g_p_draw(p: u64, time: f32, top: f32, bottom: f32, mut out: [f32]) -> u32
 /// good, early, late, missed), shots, hole, par, yards, yards left, ball x and y, cup x, reach, whether the ring
 /// is out, its x and y, how long the ring takes, seconds in this phase, whether it was wet, who plays, whether it is in, cup y,
 /// the club (wedge to driver, putter), how many yards each of the five goes from here, the wind's push to the right
-/// and down for each yard with this club, and its speed.
+/// and down for each yard with this club, its
+/// speed, and the golfer's edge in the four stats.
 @export("g_p_info")
 pub fn g_p_info(p: u64, mut out: [f64]) {
     let one = std.hot.box_take<range.swing.Play>(p)
@@ -396,7 +405,8 @@ pub fn g_p_info(p: u64, mut out: [f64]) {
     let (wx, wy) = one.drift(1.0)
     let v: Vec<f64> = [phase, lie, hit, one.strokes.to_f64(), one.hole.to_f64(), hole.par.to_f64(), hole.yards.to_f64(), (one.left() / range.course.YARD).to_f64(), x.to_f64(), y.to_f64(),
         cx.to_f64(), one.reach().to_f64(), if one.placed { 1.0 } else { 0.0 }, one.tx.to_f64(), one.ty.to_f64(), one.closing().to_f64(), one.t.to_f64(), if one.wet { 1.0 } else { 0.0 }, one.player.who.to_f64(), if one.sunk { 1.0 } else { 0.0 }, cy.to_f64(),
-        one.club.to_f64(), one.reach_of(0).to_f64(), one.reach_of(1).to_f64(), one.reach_of(2).to_f64(), one.reach_of(3).to_f64(), one.reach_of(4).to_f64(), wx.to_f64(), wy.to_f64(), one.mph().to_f64()]
+        one.club.to_f64(), one.reach_of(0).to_f64(), one.reach_of(1).to_f64(), one.reach_of(2).to_f64(), one.reach_of(3).to_f64(), one.reach_of(4).to_f64(), wx.to_f64(), wy.to_f64(), one.mph().to_f64(),
+        one.player.edge[0].to_f64(), one.player.edge[1].to_f64(), one.player.edge[2].to_f64(), one.player.edge[3].to_f64()]
     std.hot.box_put<range.swing.Play>(p, move one)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
 }
@@ -544,8 +554,8 @@ pub fn g_away(h: u64, seconds: f32) -> f64 {
 @export("g_records")
 pub fn g_records(h: u64, mut out: [f64]) {
     let g = std.hot.box_take<Game>(h)
-    let v: [u64; 19] = [g.collected, g.best_load, g.gold_found, g.aces, g.album_size(), 5 * PEOPLE, g.maxed, g.shinies,
-        g.prestiges, g.cups_won(), g.seasons, g.tour_points(), g.trophies, g.goals_done(), GOALS, g.cup_bonus(), g.furthest(), g.hand.best, g.hand.putt]
+    let v: [u64; 20] = [g.collected, g.best_load, g.gold_found, g.aces, g.album_size(), 5 * PEOPLE, g.maxed, g.shinies,
+        g.prestiges, g.cups_won(), g.seasons, g.tour_points(), g.trophies, g.goals_done(), GOALS, g.cup_bonus(), g.furthest(), g.hand.best, g.hand.putt, g.hand.drive]
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i].to_f64() }
 }
@@ -1016,6 +1026,7 @@ pub fn root(flag: u32) -> u32 {
         g_p_free(mine)
         g_p_free(hole)
         g_career(h, 0, mut save)
+        g_feel(h, 0, mut save)
         let _ = g_portrait(0, 0, 0, 0, mut buf)
         let _ = g_buy_perk(h, 0)
         let _ = g_away(h, 0.0)

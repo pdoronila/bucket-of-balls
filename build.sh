@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds dist/index.html, one self-contained page. Needs Blood 0.0.27, clang, wasm-ld and node.
+# Builds dist/index.html, one self-contained page. Needs Blood 0.0.30, clang, wasm-ld and node.
 set -eu
 cd "$(dirname "$0")"
 mkdir -p dist

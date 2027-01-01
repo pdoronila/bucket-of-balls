@@ -46,25 +46,38 @@ pub struct Player {
     pub close: f32 = 0.95
     pub wild: f32 = 1.0
     pub luck: f32 = 3.0
+    /// How much better than usual they are at pace, aim, power and luck, mostly from -0.5 to 0.5.
+    pub edge: [f32; 4] = [0.0; 4]
 }
 
 /// How a golfer plays a cup that they win `odds` percent of the time without help. Better odds make every shot
-/// easier. Pace, aim, power and luck then count against each other, so that no two golfers play alike.
+/// easier. Pace, aim, power and luck then count against each other, so that no two golfers play alike. Someone with
+/// high stats all round, like a shiny, is a little better at everything.
 pub fn player(who: u64, tier: u64, club: u64, lessons: u64, stats: [u64; 4], odds: u64) -> Player {
     let hard = 1.0 - std.num.min(odds, 95).to_f32() / 100.0
     let usual = std.f32.max(1.0, (stats[0] + stats[1] + stats[2] + stats[3]).to_f32() / 4.0)
     let edge: [f32; 4] = [0.0; 4]
-    for i in 0..4u64 { edge[i] = std.f32.clamp(stats[i].to_f32() / usual - 1.0, -0.5, 0.5) }
+    // Beginners are more alike than golfers who have trained.
+    let trained = std.f32.clamp(usual / 7.0, 0.4, 1.0)
+    let all = 0.22 * std.f32.clamp((usual - 5.0) / 20.0, 0.0, 1.0)
+    for i in 0..4u64 { edge[i] = std.f32.min(0.6, std.f32.clamp(stats[i].to_f32() / usual - 1.0, -0.5, 0.5) * trained + all) }
     Player {
         who: who, tier: tier, club: club,
-        yards: 232.0 + 12.0 * club.to_f32() + 40.0 * edge[2],
-        ring: (0.08 + 0.235 * hard) * (1.0 - 0.3 * edge[1]) * (1.0 - 0.02 * lessons.to_f32()),
+        yards: 213.0 + 3.0 * club.to_f32() + MORE_YARDS * edge[2],
+        ring: (0.09 + 0.26 * hard) * (1.0 - LESS_RING * edge[1]) * (1.03 - 0.006 * lessons.to_f32()),
         wide: 80.0 + 70.0 * hard,
-        close: (1.2 - 0.4 * hard) * (1.0 + 0.2 * edge[0]),
+        close: (1.2 - 0.4 * hard) * (1.0 + MORE_TIME * edge[0]),
         wild: 0.48 + 0.08 * hard,
-        luck: 10.0 + 16.0 * edge[3],
+        luck: std.f32.max(1.0, 10.0 + 24.0 * edge[3]), edge: edge,
     }
 }
+/// What an edge of 1 would do to the longest shot in yards, the landing ring and the time until the rings meet.
+priv const MORE_YARDS: f32 = 50.0
+priv const LESS_RING: f32 = 0.5
+priv const MORE_TIME: f32 = 0.6
+/// What the four stats do in numbers: percent more time, percent less ring, yards more, and the chance in percent
+/// to skip off water.
+pub fn Player.feel(p: Player) -> [f32; 4] { [100.0 * MORE_TIME * p.edge[0], 100.0 * LESS_RING * p.edge[1], MORE_YARDS * p.edge[2], p.luck] }
 
 pub struct Play {
     pub player: Player
@@ -97,6 +110,10 @@ pub struct Play {
     pub hops: u64 = 0
     pub run: f32 = 0.0
     pub putt: f32 = 0.0
+    /// Whether the driver was used, how many yards it went, and whether the wedge holed out.
+    pub drove: bool = false
+    pub drive: f32 = 0.0
+    pub chip: bool = false
     /// One shot from the tee of a par 3, for the closest ball.
     pub playoff: bool = false
     /// The club in hand.
@@ -317,6 +334,7 @@ priv fn Play.strike(mut p: Play, off: f32) {
     p.strokes += 1
     p.t = 0.0
     p.phase = .Fly
+    if p.club == DRIVER { p.drove = true }
     p.wet = false
     p.sunk = false
     let far = std.f32.max(0.01, range.dist(p.x, p.y, p.tx, p.ty))
@@ -483,7 +501,8 @@ pub fn Play.step(mut p: Play, dt: f32) -> u32 {
                 p.drop(was, from)
                 return SPLASH
             }
-            if p.sunk { return HOLED }
+            if p.club == DRIVER { p.drive = range.dist(was, from, p.x, p.y) / range.course.YARD }
+            if p.sunk { p.chip = p.club == WEDGE && !p.putting; return HOLED }
             // Trees stop whatever flies too far to the side or over the green.
             let end = 0.0 - range.course.hole(p.hole).yards * range.course.YARD
             p.y = std.f32.clamp(p.y, end - 150.0, 120.0)

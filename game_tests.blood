@@ -1502,7 +1502,7 @@ test "goals unlock styles, which last" {
     assert g.restart() && g.style[1] == 7
     // Something that is not unlocked does not come back from a save.
     let s = g.save()
-    s[s.len() - 97] = 5.0
+    s[s.len() - 101] = 5.0
     let .Some(c) = Game.load(3, s) else { assert false; return }
     assert c.style[2] == 0 && c.style[0] == 1
 }
@@ -2225,7 +2225,7 @@ test "the fastest gold of a week stays" {
     let b = Game.load(3, s) ?? Game.new(1)
     assert b.result_of(2_976).fastest[1] == g.result_of(2_976).fastest[1] && b.result_of(2_976).fastest[1] >= 4_311 && b.result_of(2_977).fastest[0] == 1_000
     // A save from before these times still has its medals.
-    for i in 0..20u64 { let _ = s.pop() ?? 0.0 }
+    for i in 0..24u64 { let _ = s.pop() ?? 0.0 }
     let c = Game.load(3, s) ?? Game.new(1)
     assert c.result_of(2_976).medals[1] == 3 && c.result_of(2_976).fastest[1] == 0 && c.golds == 2
 }
@@ -2457,6 +2457,59 @@ test "the wind pushes high shots most, and is the same again for the same hole" 
         b.blow(key, 90)
         assert b.mph() < a.mph()
     }
+}
+test "stats shape how a golfer plays, and a shiny is good at everything" {
+    let plain = range.swing.player(0, 0, 0, 0, [8; 4], 50)
+    let sharp = range.swing.player(0, 0, 0, 0, [4, 16, 8, 4], 50)
+    let shiny = range.swing.player(0, 3, 0, 0, [25; 4], 50)
+    assert sharp.ring < plain.ring * 0.8 && sharp.close < plain.close * 0.85 && sharp.luck < plain.luck
+    assert sharp.yards == plain.yards
+    assert shiny.ring < plain.ring && shiny.close > plain.close && shiny.yards > plain.yards + 8.0 && shiny.luck > plain.luck
+    for one in [plain, sharp, shiny] { assert one.luck >= 1.0 && one.ring > 0.03 && one.close > 0.6 }
+}
+test "a hole by hand counts for the goals and records, and they last" {
+    let g = at_a_cup(3)
+    assert g.take_club() != .None
+    let one = range.swing.Play.start(g.player(1, 50), 0, 7)
+    one.strokes = 3
+    one.sunk = true
+    one.chip = true
+    one.drive = 251.4
+    one.wx = 0.12
+    g.note_hole(one, false)
+    assert g.hand.windy == 1 && g.hand.chips == 1 && g.hand.drive == 251
+    one.wx = 0.05
+    one.chip = false
+    one.drive = 100.0
+    g.note_hole(one, false)
+    assert g.hand.windy == 1 && g.hand.chips == 1 && g.hand.drive == 251
+    let b = Game.load(5, g.save()) ?? Game.new(1)
+    assert b.hand == g.hand
+}
+/// Play a whole cup by hand and win it, with or without the driver.
+priv fn win_a_cup(driver: bool) -> Game {
+    let g = at_a_cup(3)
+    let _ = g.take_club()
+    let one = range.swing.Play.start(g.player(1, 50), 0, 7)
+    one.drove = driver
+    for n in 0..range.course.HOLES {
+        g.note_hole(one, false)
+        one.drove = false
+        let _ = g.hole_done(range.course.hole(n).par - 2, false)
+        // A reload in the middle does not forget the driver.
+        if n == 4 {
+            let back = Game.load(3, g.save()) ?? Game.new(1)
+            g.round.by_hand = back.round.by_hand
+        }
+    }
+    for i in 0..100u64 { let _ = g.step(0.1, 0.0, 0.0) }
+    g
+}
+test "a cup won without the driver is a goal" {
+    let with = win_a_cup(true)
+    let without = win_a_cup(false)
+    assert with.cups == 1 && without.cups == 1
+    assert with.hand.light == 0 && without.hand.light == 1
 }
 test "the game picks a club that gets there, and the driver stays on the tee" {
     let p = range.swing.Play.start(range.swing.Player {}, 0, 7)
