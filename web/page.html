@@ -45,6 +45,8 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 #dress{width:100%;border:0;border-radius:12px;background:#fff8e7;color:#1d3a2a;margin-bottom:8px}
 #watch{position:absolute;top:12px;right:12px;border:4px solid #1d3a2a;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:0 14px}
 #board{position:absolute;top:12px;left:12px;width:212px;background:#fff8e7;border:4px solid #1d3a2a;border-radius:12px;padding:6px 10px 8px;pointer-events:none;font-size:14px;line-height:1.25}#board>b{display:block;font-size:16px}#board small{font-size:13px}#board ol{list-style:none;margin:4px 0 6px;padding:0}#board li{display:flex;justify-content:space-between;gap:8px;padding:1px 5px;border-radius:6px}#board .us{background:#ffc928}#board>div{display:grid;grid-template-columns:repeat(9,1fr);gap:2px}#board>div span{height:19px;border-radius:4px;background:#efe4c8;text-align:center;font-size:12px;line-height:19px}#board>div .low{background:#3fae62;color:#fff}#board>div .high{background:#ff9a7a}#board>div .now{box-shadow:inset 0 0 0 2px #1d3a2a}
+#hole{position:absolute;bottom:16px;left:12px;background:#fff8e7;border:4px solid #1d3a2a;border-radius:12px;padding:6px 12px 8px;pointer-events:none;font-size:15px;line-height:1.3}#hole b{display:block;font-size:17px}#hole span{display:block}
+#auto{position:absolute;right:12px;bottom:16px;border:4px solid #1d3a2a;border-radius:12px;color:#1d3a2a;padding:0 18px;min-height:52px;background:#ffc928}.watching #watch{background:#fff8e7}.playing #c{cursor:grab}
 #road{border-top:2px solid #d8c9a6;margin-top:6px;padding-top:5px;max-width:172px;font-size:15px}#road small{display:block;font-size:14px;line-height:1.25}#road .bar{width:100%;background:#d8c9a6}#road .bar i{background:#3fae62}#road .them i{background:#7b46c9}
 #race{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);border:4px solid #1d3a2a;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:4px 16px}#stage:has(#watch:not([hidden])) #tip{right:124px}
 #newsList h3{font-size:17px;margin:12px 0 4px}#newsList ul{margin:0;padding-left:20px}#newsList li{margin:4px 0}
@@ -100,7 +102,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
  aside{padding:8px 12px 10px;gap:8px;overflow:visible}
  aside>.title{display:none}#watch{right:72px;height:48px;padding:0 10px}#board{width:196px}
- .watching aside{display:none}#stage #tip{left:12px;right:72px;margin:0;font-size:15px;padding:6px 12px}.sign,#board,#watch{transform:translateY(var(--down,0));transition:transform .2s}.watching #watch{transform:none;top:auto;bottom:16px;right:12px;padding:0 20px}.gear.stage{display:grid}.version.stage{display:block}#quit{top:12px;right:72px;height:48px;padding:0 10px;transform:translateY(var(--down,0))}.weekly #tip{right:72px!important}
+ .watching aside{display:none}#stage #tip{left:12px;right:72px;margin:0;font-size:15px;padding:6px 12px}.sign,#board,#watch{transform:translateY(var(--down,0));transition:transform .2s}.watching #watch{transform:none;top:auto;bottom:16px;right:12px;padding:0 20px}#hole{padding:4px 10px 5px;font-size:14px;border-width:3px}#hole b{font-size:16px}.watching #auto{bottom:76px;padding:0 20px}.playing #board{display:none}.gear.stage{display:grid}.version.stage{display:block}#quit{top:12px;right:72px;height:48px;padding:0 10px;transform:translateY(var(--down,0))}.weekly #tip{right:72px!important}
  .cards{grid-auto-flow:column;grid-auto-columns:158px;overflow-x:auto;padding:3px}
  .cards button{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:start;padding:8px 10px;min-height:112px}.cards .cost{grid-area:auto;font-size:18px;padding:4px 8px;text-align:center;align-self:end}
  #team{grid-auto-flow:column;grid-auto-columns:262px;overflow-x:auto;padding:4px}.pro{padding:8px;gap:5px}.pro p{font-size:13px}#team:has(#guest:not([hidden])){grid-template-columns:340px}.out{grid-template-columns:repeat(3,1fr)}
@@ -116,6 +118,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 <button type="button" id="race" hidden></button><button type="button" id="quit" hidden></button>
 <button type="button" class="gear stage"></button><button type="button" class="version stage"></button>
 <div id="board" hidden><b></b><small></small><ol></ol><div></div></div><button type="button" id="watch" hidden></button>
+<div id="hole" hidden><b></b><span></span><span></span><span></span></div><button type="button" id="auto" hidden></button>
 <p id="tip" role="status"></p>
 <div id="back" role="dialog" aria-labelledby="backT" hidden><h1 id="backT">Welcome back</h1><p id="backP"></p><div class="big" id="backN"></div><button type="button" id="backOk">Nice</button></div>
 </main>
@@ -157,6 +160,7 @@ const WASM = "%%WASM%%";
 const SAVE = 'range-picker-save';
 // What changed, newest first. Every new version adds its own entry at the top.
 const VERSIONS = [
+  ['0.20', 'Play the course', ['Play cups yourself: pull back to aim, let go, then tap as the rings meet', 'Leave a cup alone and it plays itself, or press Auto to finish one you started', 'Balls hop and roll more the harder you hit them, less in the rough, and sand stops them dead', 'Every hole you play counts, and a tie for the lead goes to a playoff', 'Win after playing at least 5 holes yourself for double XP', 'Five new goals, your best round, your longest putt, and holes under par on golfer cards']],
   ['0.19', 'A tidier range', ['The pro tour no longer takes anything away: every 100 trophies win a tour point, and your trophies, perks and staff stay', 'Buy all: one button for every upgrade, club and lesson you can afford, once you have won a trophy', 'The first run shows upgrades one by one, and takes longer, with higher prices', 'No more range robots: funnels and the auto cart do their job. If you own some, you get back what they cost', 'Two helpers at most, and the Loyal crew perk has 2 levels. Trophies spent on more come back', 'Balls that roll into a funnel pay 50% more, and stops on the road ask for a bit more', 'Long arms and Deep pockets are one perk now, Better gear. You keep the better level of the two, and get the other trophies back', 'Golfers earn double XP in rush hours', 'Veteran, on the pro tour, now gives golfers 20% more XP a level', 'New medal goals for the weekly course']],
   ['0.18', 'Welcome back', ['Everyone really works while the game is closed: the coach and the manager buy upgrades, and your caddie and agent do all that they do while you play', 'On the road trip, stops go by and rivals get raced while you are away', 'Come back to a list of what came in, what happened and what is waiting for you', 'Whoever is on a break stays on a break', 'The sign shows how much money you make each second, over the last minute']],
   ['0.17', 'The weekly course', ['A new course every Monday, once you have been on the road: ten minutes, starting from nothing', 'Eight special rules that take turns, from wind and wandering holes to lights out', 'Two leagues: bring five golfers from your collection to the All-Stars, or play the Lucky Draw with a borrowed team', 'Win bronze, silver and gold medals for trophies. Every gold makes all sales pay 1% more, for good', 'See how much you earn each second, and after each run when you reached every medal', 'Your caddie plays a week that you miss, and brings home a bronze', 'Five new goals']],
@@ -257,7 +261,8 @@ const GOALS = ['Collect 100 balls', 'Collect 1,000 balls', 'Collect 10,000 balls
   'Dynasty: one golfer wins 3 world titles', 'Living legend: prestige one golfer 5 times', 'Underdog: win a cup with a common golfer',
   'Take your range on the road', 'Beat a rival range', 'Reach stop 25 on the road', 'Reach stop 50 on the road', 'Reach stop 100 on the road', 'Reach stop 200 on the road', 'Reach stop 300 on the road',
   'Promote a golfer', 'Promote a golfer all the way to legendary', 'Promote every golfer to legendary', 'Retire a golfer into the Hall of Fame', 'Retire 7 golfers into the Hall of Fame',
-  'Win a medal on the weekly course', 'Win a weekly gold', 'Win 10 weekly golds', 'Win gold in both leagues in one week', 'Win a weekly medal 4 weeks in a row'];
+  'Win a medal on the weekly course', 'Win a weekly gold', 'Win 10 weekly golds', 'Win gold in both leagues in one week', 'Win a weekly medal 4 weeks in a row',
+  'Play all nine holes of a cup yourself', 'Make a birdie yourself', 'Make an eagle yourself', 'Make a hole in one yourself', 'Against the odds: win a cup below 30%, playing 5 holes or more yourself'];
 // The eight rules of the weekly course: a name, and what it does.
 const WEEKLY = [['Windy', 'The wind carries shots sideways, and it keeps turning.'], ['Small baskets', 'Everyone carries 5 balls at most, but each one pays 6 times as much.'], ['Gold rush', 'More than a third of all balls are golden.'], ['Lights out', 'You only see what is close to you.'],
   ['All alone', 'No helpers, and nothing that you can drive.'], ['Big hitters', 'Everyone swings a driver, so most balls land far out.'], ['Hot balls', 'A fresh ball pays 4 times as much, and cools down while it lies there.'], ['Wandering holes', 'The holes move from side to side, and shots go with them.']];
@@ -283,7 +288,7 @@ const SECRETS = {
 };
 const secret = w => SECRETS[PEOPLE[w]] || 'The one and only ' + PEOPLE[w];
 // Goals that go on from one another: each shows once the one before it is done.
-const CHAINS = [[0, 1, 2, 3], [5, 6], [9, 10], [12, 13, 18, 19, 20], [14, 15], [21, 22, 23], [24, 25, 41, 26, 42, 43, 44], [27, 28], [29, 30, 38, 39], [31, 32], [33, 34, 37, 35], [53, 54, 55, 56, 57, 58, 59], [65, 66, 67]];
+const CHAINS = [[0, 1, 2, 3], [5, 6], [9, 10], [12, 13, 18, 19, 20], [14, 15], [21, 22, 23], [24, 25, 41, 26, 42, 43, 44], [27, 28], [29, 30, 38, 39], [31, 32], [33, 34, 37, 35], [53, 54, 55, 56, 57, 58, 59], [65, 66, 67], [71, 72, 73]];
 const BEFORE = new Map(CHAINS.flatMap(c => c.slice(1).map((g, i) => [g, c[i]])));
 const boot = async () => {
   const { instance } = await WebAssembly.instantiate(Uint8Array.from(atob(WASM), c => c.charCodeAt(0)));
@@ -297,7 +302,7 @@ const boot = async () => {
   const load = () => {
     let v = null;
     try { v = JSON.parse(localStorage.getItem(SAVE)); } catch { }
-    if (!Array.isArray(v) || v.length > 1000) return e.g_new(seed());
+    if (!Array.isArray(v) || v.length > 1400) return e.g_new(seed());
     f64(v.length).set(v.map(x => typeof x === 'number' ? x : 0));
     return e.g_load(seed(), ptr, v.length);
   };
@@ -307,13 +312,13 @@ const boot = async () => {
   const mine = () => home || h;
   const bank = () => { if (!home) return; e.g_info(h, ptr, 173); const v = f64(173), score = v[166], medal = v[170]; runWon += e.g_bank_week(home, runWeek, league, score, medal, tally().reached[2]); };
   const tally = () => { e.g_tally(h, ptr, 12); const v = [...f64(12)]; return { time: v[0], score: v[1], rate: v[2], best: v[3], reached: v.slice(4, 7), balls: v[7], gold: v[8], aces: v[9], load: v[10], hits: v[11] }; };
-  const save = () => { try { bank(); const n = e.g_save(mine(), ptr, 1000); localStorage.setItem(SAVE, JSON.stringify([...f64(n)])); canSave = true; } catch { canSave = false; } };
+  const save = () => { try { bank(); const n = e.g_save(mine(), ptr, 1400); localStorage.setItem(SAVE, JSON.stringify([...f64(n)])); canSave = true; } catch { canSave = false; } };
   setInterval(save, 5000);
   addEventListener('pagehide', save);
   document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 
   const goals = () => {
-    const n = e.g_goals(h, ptr, 212), v = f64(212);
+    const n = e.g_goals(h, ptr, 227), v = f64(227);
     return { rush: v[0], percent: v[1], list: GOALS.slice(0, n).map((name, i) => ({ name, done: v[2 + i * 3] === 1, have: v[3 + i * 3], need: v[4 + i * 3] })) };
   };
   const perks = () => {
@@ -334,8 +339,8 @@ const boot = async () => {
     return STYLES.map(([kind, names], k) => names.map((name, i) => { const a = (k * 8 + i) * 3; return { kind, name, colour: v[a], goal: v[a + 1], open: v[a + 2] === 1, on: v[72 + k] === i }; }));
   };
   const round = () => {
-    e.g_round(h, ptr, 48); const v = [...f64(48)], line = i => v.slice(12 + i * 9, 21 + i * 9);
-    return { hole: v[0], par: v[1], yards: v[2], shots: v[3], over: v[4] === 1, x: v[5], y: v[6], done: v[7], cup: v[8], rivals: v.slice(9, 12), ours: line(0), theirs: [line(1), line(2), line(3)] };
+    e.g_round(h, ptr, 52); const v = [...f64(52)], line = i => v.slice(12 + i * 9, 21 + i * 9);
+    return { hole: v[0], par: v[1], yards: v[2], shots: v[3], over: v[4] === 1, x: v[5], y: v[6], done: v[7], cup: v[8], rivals: v.slice(9, 12), ours: line(0), theirs: [line(1), line(2), line(3)], wait: v[48], odds: v[49], hands: v[50], ball: v[51] };
   };
   const golfers = () => {
     e.g_golfers(h, ptr, 460); const v = [...f64(460)];
@@ -521,7 +526,7 @@ const boot = async () => {
       put(t, x.lessons + ' of ' + q.most + ' lessons' + (full || !left ? '' : x.opens ? ', next at level ' + x.opens : ', next ' + cash(x.cost))); t.className = 'wide teach' + (can ? ' can' : ''); t.setAttribute('aria-disabled', !can);
       const p = el.children[4].children[1], away = s.cup.left > 0 && s.cup.who === x.who, also = s.hall.left > 0 && s.hall.who === x.who, fit = !also && (!s.cup.left || s.hall.rules[5] && !s.hall.left) && x.chance > 0 && s.money >= s.cup.fee;
       p.hidden = !s.fame; el.children[4].style.gridTemplateColumns = p.hidden ? '1fr' : '';
-      put(p, away ? 'Watch' : also ? 'Playing' : 'Play cup, ' + x.chance + '%'); p.className = 'play' + (away || also ? ' on' : fit ? ' can' : ''); p.setAttribute('aria-disabled', !fit && !away);
+      put(p, away ? 'Play' : also ? 'Playing' : 'Play cup, ' + x.chance + '%'); p.className = 'play' + (away || also ? ' on' : fit ? ' can' : ''); p.setAttribute('aria-disabled', !fit && !away);
     }
   };
   const put = (el, s) => { if (el.textContent !== s) el.textContent = s; };
@@ -539,19 +544,115 @@ const boot = async () => {
   };
   const result = s => {
     if (performance.now() < nagEnd) return nag;
-    const c = round(); if (!c.over) return '';
+    if (performance.now() < saidEnd) return said;
+    const c = round(); if (wait && info().cup.left) return c.wait ? 'You have the club.' : 'You take over at the next tee.'; if (!c.over) return '';
     return c.par + c.ours[c.hole] === 1 ? 'Hole in one!' : SCORE[c.ours[c.hole]];
   };
   $('board').children[2].innerHTML = '<li><span></span><span></span></li>'.repeat(4); $('board').children[3].innerHTML = '<span></span>'.repeat(9);
-  const watch = on => { watching = on; document.body.classList.toggle('watching', on); watchEnd = 0; camHole = -1; keys.clear(); down = 0; mx = my = -9999; if (on) nagEnd = 0; hud(); };
+  const watch = on => { if (!on) toAuto(''); watching = on; wait = on && info().cup.left > 0 && round().hole < 8; document.body.classList.toggle('watching', on); watchEnd = 0; camHole = -1; keys.clear(); down = 0; mx = my = -9999; if (on) nagEnd = 0; hud(); };
   // Messages sit at the top: beside the sign on a computer, and on a phone above it, where it makes room.
-  const fit = new ResizeObserver(() => { const st = $('stage').style, t = $('tip').offsetHeight; st.setProperty('--beside', (document.querySelector('.sign').offsetWidth || $('board').offsetWidth) + 'px'); st.setProperty('--down', (t ? t + 8 : 0) + 'px'); });
-  for (const el of [document.querySelector('.sign'), $('board'), $('tip')]) fit.observe(el);
+  const fit = new ResizeObserver(() => { const st = $('stage').style, t = $('tip').offsetHeight; st.setProperty('--beside', (document.querySelector('.sign').offsetWidth || $('board').offsetWidth || $('hole').offsetWidth) + 'px'); st.setProperty('--down', (t ? t + 8 : 0) + 'px'); });
+  for (const el of [document.querySelector('.sign'), $('board'), $('hole'), $('tip')]) fit.observe(el);
   $('watch').onclick = () => { wake(); play(fx[1]); watch(!watching); };
+  // Playing a hole by hand. `ph` is the hole that the game keeps, or 0.
+  const LIES = ['On the tee', 'On the fairway', 'In the rough, 75% distance', 'In the sand, half distance', 'On the green'];
+  const TAPS = ['', 'Perfect!', 'Good hit.', 'Too early.', 'Too late.', 'No tap, so the golfer swung alone.'];
+  const IDLE = 20000;
+  let ph = 0, pull = null, cam = null, putted = 0;
+  const holeInfo = () => { e.g_p_info(ph, ptr, 21); const v = [...f64(21)]; return { phase: v[0], lie: v[1], hit: v[2], shots: v[3], hole: v[4], par: v[5], yards: v[6], left: v[7], x: v[8], y: v[9], cupX: v[10], reach: v[11], placed: v[12] === 1, tx: v[13], ty: v[14], closing: v[15], t: v[16], wet: v[17] === 1, who: v[18], sunk: v[19] === 1, cupY: v[20] }; };
+  // Take the club on the next tee, a hole that is over and waits for the next one, a playoff, and the last touch.
+  let wait = false, trying = false, overAt = 0, playoff = false, touched = 0, said = '', saidEnd = 0;
+  const callOut = m => { said = m; saidEnd = performance.now() + 3500; };
+  const setHole = p => { if (ph) e.g_p_free(ph); ph = p; pull = null; overAt = 0; cam = null; camHole = -1; mx = my = -9999; keys.clear(); document.body.classList.toggle('playing', !!p); };
+  const nextHole = () => { setHole(e.g_p_cup(h, playoff ? 1 : round().hole, seed(), +playoff)); touched = performance.now(); };
+  const takeClub = () => { if (ph || !wait || home) return; const n = e.g_take(h); if (!n) return; wait = false; playoff = false; nextHole(); cv.focus({ preventScroll: true }); save(); hud(); };
+  // Auto plays on: the rest of this hole at once, and then the others.
+  const toAuto = why => {
+    wait = false; if (!ph) return;
+    if (home) { e.g_give_back(home); playoff = false; setHole(0); return; }
+    if (playoff) e.g_give_back(h); else { const c = round(), n = holeInfo().shots; e.g_hole(h, ph, 1); if (n && !holeInfo().sunk) callOut('Auto finished the hole: ' + scoreName(round().ours[c.hole]) + '.'); else if (why) callOut(why); }
+    playoff = false; setHole(0); save(); hud();
+  };
+  const holeOver = () => {
+    if (playoff) { const won = e.g_playoff(h, ph); playoff = false; callOut(won ? 'Closest to the pin! You win the playoff.' : 'The rival was closer.'); setHole(0); return; }
+    const r = e.g_hole(h, ph, 0); save();
+    if (r === 2) { setHole(0); return; }
+    if (r === 1) { playoff = true; play(fx[2]); }
+    nextHole();
+  };
+  const scoreName = n => SCORE[n] || against(n);
+  const holeTip = o => {
+    const left = Math.ceil((touched + IDLE - performance.now()) / 1000);
+    if (o.phase === 4) { const yd = (o.wet ? 'in the water' : Math.max(1, Math.round(o.left)) + ' yd away'); return playoff ? 'You are ' + yd + ', and the rival is ' + Math.round(round().ball) + ' yd away.' : o.sunk ? o.shots === 1 ? 'Hole in one!' : scoreName(o.shots - o.par) : 'Picked up after ' + o.shots + ' shots.'; }
+    if (o.phase === 1) return o.t < o.closing * 1.25 ? 'Tap when the yellow ring meets the white one!' : 'Missed it? Tap as it grows back out!';
+    if (o.phase > 1) return o.phase === 3 && o.wet ? TAPS[o.hit] + ' Splash! That costs a shot.' : o.phase === 3 && o.sunk ? 'In the hole!' : TAPS[o.hit];
+    if (left <= 8) return 'Auto takes over in ' + Math.max(1, left) + (left > 1 ? ' seconds.' : ' second.');
+    if (performance.now() < saidEnd) return said;
+    if (playoff) return 'Playoff! One shot each, and the closest ball wins. The rival is ' + Math.round(round().ball) + ' yd away.';
+    if (o.lie === 4) return putted < 3 ? 'The arrows point downhill, and the ball will bend that way. Aim to the other side.' : '';
+    return o.shots || putted ? '' : 'Pull back anywhere to aim, and let go. Then tap as the rings meet.';
+  };
+  // How our golfer stands against the best rival.
+  const place = () => {
+    const c = round(), sum = l => l.slice(0, c.done).reduce((a, b) => a + b, 0), us = sum(c.ours), best = Math.min(...c.theirs.map(sum));
+    return against(us) + (c.done ? us < best ? ', leading by ' + (best - us) : us > best ? ', ' + (us - best) + ' behind' : ', sharing the lead' : '');
+  };
+  const holeCard = o => {
+    const c = $('hole').children, left = o.lie === 4 && o.phase !== 2 ? Math.max(1, Math.round(o.left * 3)) + ' ft to go' : Math.round(o.left) + ' yd to go';
+    put(c[0], playoff ? 'Playoff' : 'Hole ' + (o.hole + 1) + ', par ' + o.par); put(c[1], o.phase === 4 ? o.yards + ' yd' : 'Shot ' + (o.shots + (o.phase < 2 ? 1 : 0)) + ', ' + left); put(c[2], o.phase === 4 ? 'Done in ' + o.shots : LIES[o.lie]); put(c[3], playoff ? 'Tied for the lead' : place());
+  };
+  const holeView = (t, dt) => {
+    const o = holeInfo(), green = o.lie === 4;
+    // Show the ball and the hole, or else as far as the golfer can hit, and the landing ring. All of it goes
+    // where no sign is in the way.
+    if (o.phase !== 2 || !cam) {
+      const near = o.left * 3 <= o.reach, u = near ? 1 : o.reach / (o.left * 3), xs = [o.x - 35, o.x + 20, o.x + (o.cupX - o.x) * u], ys = [o.y - 30, o.y + 30, o.y + (o.cupY - o.y) * u - (near && !green ? 62 : 0)];
+      if (near) { xs.push(o.cupX - 40, o.cupX + 40); ys.push(o.cupY + 25); }
+      if (o.placed && o.phase < 2) { xs.push(o.tx - 30, o.tx + 30); ys.push(o.ty - 25, o.ty + 25); }
+      const l = Math.min(...xs), r = Math.max(...xs), hi = Math.min(...ys), lo = Math.max(...ys), phone = W < 600;
+      const top = phone ? 100 : 110, foot = phone ? 105 : 90;
+      // A pull starts on the ball and goes away from the hole, so there has to be room for it behind the ball.
+      const long = Math.max(1, Math.hypot(o.cupX - o.x, o.cupY - o.y)), pullBy = 24 + pullFar() * Math.min(1, 1.15 * o.left * 3 / o.reach), ux = (o.cupX - o.x) / long, uy = (o.cupY - o.y) / long, below = innerHeight - cv.getBoundingClientRect().bottom;
+      const pl = pullBy * Math.max(.35, ux), pr = pullBy * Math.max(.35, -ux), pt = pullBy * Math.max(0, uy), pb = pullBy * Math.max(0, -uy) - Math.max(0, below);
+      const z = Math.min(k * (green ? 1.9 : 1.4), (W - 40) / (r - l), (H - top - foot) / (lo - hi), (W - 20 - pl) / (r - o.x), (W - 20 - pr) / (o.x - l), (H - foot - pt) / (lo - o.y), (H - top - pb) / (o.y - hi));
+      // Where the ball goes: in the middle of what is left.
+      const mid = (a, b, size) => a + (size - a - b) / 2, bx = mid(Math.max(20 + (o.x - l) * z, pl), Math.max(20 + (r - o.x) * z, pr), W), by = mid(Math.max(top + (o.y - hi) * z, pt), Math.max(foot + (lo - o.y) * z, pb), H);
+      const want = { z, x: bx - o.x * z, y: by - o.y * z };
+      if (!cam) cam = want; else { const s = 1 - Math.exp(-dt * 6); for (const i in want) cam[i] += (want[i] - cam[i]) * s; }
+    } else {
+      // The view holds still while the ball is in the air, unless the ball would leave it.
+      const x = cam.x + o.x * cam.z, y = cam.y + o.y * cam.z; cam.x += Math.max(0, 30 - x) - Math.max(0, x - W + 30); cam.y += Math.max(0, 100 - y) - Math.max(0, y - H + 60);
+    }
+    ox = cam.x; oy = cam.y;
+    const n = e.g_p_draw(ph, t / 1000 % 1000, -oy / cam.z, (H - oy) / cam.z, ptr, CAP);
+    cx.setTransform(cam.z * dpr, 0, 0, cam.z * dpr, ox * dpr, oy * dpr); paint(cx, n);
+  };
+  const holeStep = dt => {
+    const now = performance.now(), o = holeInfo();
+    // A restart calls the cup off.
+    if (!trying && !info().cup.left) { setHole(0); watch(false); return; }
+    if (o.phase === 4) { if (!overAt) overAt = now + 2200; else if (now > overAt) holeOver(); return; }
+    // An idle range never waits for long.
+    if (document.querySelector('dialog[open]')) touched = now;
+    if (o.phase > 0) touched = Math.max(touched, now - IDLE + 12000);
+    if (now > touched + IDLE) { toAuto('Auto plays on. Press Play to take the club back.'); return; }
+    if (keys.size || pull) touched = now;
+    const x = keys.has('r') - keys.has('l'), y = keys.has('d') - keys.has('u'); if (x || y) e.g_p_do(ph, 1, x * dt, y * dt);
+    const ev = e.g_p_step(ph, dt);
+    if (ev & 1 && o.lie === 4) putted++; if (ev & 1) play(fx[0]); if (ev & 2) play(pops[1], .4); if (ev & 4) play(pops[0], 1); if (ev & 8) { play(fx[3]); play(fx[4]); }
+  };
+  const holeTap = () => { touched = performance.now(); if (holeInfo().lie === 4) putted++; if (e.g_p_do(ph, 3, 0, 0)) play(fx[0]); };
+  const holeKey = v => {
+    if (v.code !== 'Space' && v.code !== 'Enter' || v.repeat || v.target.closest?.('button')) return;
+    v.preventDefault(); wake(); touched = performance.now(); const f = holeInfo().phase; if (f === 1) holeTap(); else if (f === 4) overAt = 1; else e.g_p_do(ph, 2, 0, 0);
+  };
+  const pullFar = () => Math.min(160, H * .3, W * .3);
+  const pullTo = v => { move(v); const far = pullFar(); e.g_p_do(ph, 0, (mx - pull.x) / far, (my - pull.y) / far); };
+  $('auto').onclick = () => { wake(); play(fx[1]); if (ph || wait) toAuto(''); else { wait = true; takeClub(); } hud(); };
   // The road trip on the sign: the stop, or the race against a rival.
   const roadSign = s => {
     const R = s.road, on = s.area === 5, racing = R.race > 0, el = $('road'), share = Math.min(1, R.sold / R.need); el.hidden = !on; document.body.classList.toggle('onroad', on);
-    $('race').hidden = !on || watching || !R.rival || racing || !R.losses;
+    $('race').hidden = !on || watching || ph || !R.rival || racing || !R.losses;
     if (!on) return;
     put(el.children[0], racing || R.rival ? R.name : 'Stop ' + (R.done + 1)); el.children[2].hidden = R.rival && !racing; el.children[3].hidden = !racing;
     put(el.children[1], racing ? Math.ceil(R.race) + ' seconds left' : R.rival ? 'waits at stop ' + (R.done + 1) : LANDS[Math.floor(R.done / 10) % 5]);
@@ -728,10 +829,11 @@ const boot = async () => {
     $('agent').hidden = !T.ups[1].level; put($('agent'), T.paused ? 'Agent is on a break' : 'Agent is working'); $('agent').setAttribute('aria-pressed', !T.paused);
     $('caddie').hidden = !s.caddie.level; put($('caddie'), s.caddie.rests ? 'Caddie is on a break' : 'Caddie is working'); $('caddie').setAttribute('aria-pressed', !s.caddie.rests);
     roadSign(s); trialSign(s);
-    $('watch').hidden = !watching && !s.cup.left; put($('watch'), watching ? 'Back' : 'Watch');
-    $('board').hidden = !watching; document.querySelector('.sign').hidden = watching;
+    $('watch').hidden = !watching && !s.cup.left; put($('watch'), watching ? 'Back' : 'Play cup'); $('auto').hidden = !watching || !s.cup.left || !ph && round().hole === 8; put($('auto'), ph || wait ? 'Auto' : 'Play');
+    $('board').hidden = !watching; document.querySelector('.sign').hidden = watching || !!ph;
     if (watching) board(s);
-    const t = watching ? result(s) : advice(s); put(tip, t); tip.hidden = !t;
+    const o = ph && holeInfo(); $('hole').hidden = !ph; if (ph) holeCard(o);
+    const t = ph ? holeTip(o) : watching ? result(s) : advice(s); put(tip, t); tip.hidden = !t;
   };
   SHELF.forEach(i => $('up' + i).onclick = () => { wake(); if (e.g_buy(h, i)) { play(fx[2]); save(); hud(); if (i === 3) { const x = golfers().list.pop(); floor = x.floor; meet(x, x.name + ' joins you.'); } } });
   $('buyAll').onclick = () => {
@@ -844,10 +946,15 @@ const boot = async () => {
   // viewport's limit, so the pinch itself is stopped too.
   for (const x of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(x, v => v.preventDefault(), { passive: false });
   document.addEventListener('touchmove', v => { if (v.touches.length > 1 && v.cancelable) v.preventDefault(); }, { passive: false });
-  cv.addEventListener('pointermove', move);
+  cv.addEventListener('pointermove', v => { if (ph) { if (pull) pullTo(v); } else move(v); });
   cv.addEventListener('pointerleave', () => { mx = my = -9999; });
   cv.addEventListener('pointerdown', v => {
-    if (watching) { wake(); return; }
+    if (watching && !ph) { wake(); return; }
+    if (ph) {
+      if (v.button || !v.isPrimary) return; wake(); cv.focus({ preventScroll: true });
+      touched = performance.now(); if (holeInfo().phase === 1) holeTap(); else if (holeInfo().phase === 4) overAt = 1; else { move(v); pull = { x: mx, y: my }; }
+      return;
+    }
     if (v.button) return; move(v); wake(); cv.focus({ preventScroll: true });
     // A click on a golfer opens their card.
     const wx = (mx - ox) / k, wy = (my - oy) / k, who = wy > 2322 && golfers().list.find(g => g.floor === Math.floor((wy - 2310) / 112) && Math.abs(g.x - 12 - wx) < 42);
@@ -861,8 +968,8 @@ const boot = async () => {
   // Holding the pointer down walks towards it, which suits a finger on a phone.
   let down = 0;
   cv.addEventListener('pointerdown', v => { if (!v.button) { down = performance.now(); try { cv.setPointerCapture(v.pointerId); } catch { } } });
-  for (const x of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(x, v => { down = 0; if (v.pointerType === 'touch') mx = my = -9999; });
-  const steer = () => { if (down && !watching && performance.now() - down > 200) e.g_walk(h, (mx - ox) / k, (my - oy) / k); };
+  for (const x of ['pointerup', 'pointercancel', 'lostpointercapture']) cv.addEventListener(x, v => { down = 0; if (pull && v.isPrimary) { if (x === 'pointerup') e.g_p_do(ph, 2, 0, 0); else e.g_p_do(ph, 4, 0, 0); pull = null; } if (v.pointerType === 'touch') mx = my = -9999; });
+  const steer = () => { if (down && !watching && !ph && performance.now() - down > 200) e.g_walk(h, (mx - ox) / k, (my - oy) / k); };
 
   // Time away: from the last moment the game was running to now.
   const seen = () => { try { localStorage.setItem(SAVE + '-seen', Date.now()); } catch { } };
@@ -958,7 +1065,7 @@ const boot = async () => {
   $('dress').onclick = () => { wake(); play(fx[1]); keys.clear(); fillStyles(); $('styles').showModal(); $('styleBody').scrollTop = 0; mirror(); };
   $('styleBody').onclick = v => { const b = v.target.closest('[data-kind]'); if (b && e.g_wear(h, +b.dataset.kind, +b.dataset.style)) { play(fx[2]); fillStyles(); save(); } };
   // A golfer's card, from their name in the Golfers or the Goals tab.
-  const FACTS = ['Balls hit', 'Holes in one', 'Cups played', 'Cups won', 'World titles', 'Prestiges', 'Restarts with you', 'Best level'];
+  const FACTS = ['Balls hit', 'Holes in one', 'Cups played', 'Cups won', 'World titles', 'Prestiges', 'Restarts with you', 'Best level', 'Holes you played under par'];
   $('facts').innerHTML = FACTS.map(x => `<div><dt>${x}</dt><dd></dd></div>`).join('');
   $('cardMet').innerHTML = TIERS.map(t => `<span style="--c:${t[1]};--i:${'#1d3a2a,#fff8e7,#fff8e7,#1d3a2a'.split(',')[TIERS.indexOf(t)]}">${t[0]}</span>`).join('') + '<span class="gem">Shiny</span>';
   $('cardStats').innerHTML = STATS.map(x => `<div>${x[0]}<b></b></div>`).join('');
@@ -966,14 +1073,14 @@ const boot = async () => {
   const fillCard = first => {
     const s = info(), q = golfers(), x = q.list.find(x => x.who === shown), guest = !x && q.guest && q.guest.who === shown ? q.guest : null, one = x || guest;
     const bit = v => Math.floor(v / 2 ** (shown % 53)) % 2 === 1, word = Math.floor(shown / 53), met = [0, 1, 2, 3].map(t => bit(s.album[t + word * 4])), gem = bit(s.rainbow[word]);
-    e.g_career(h, shown, ptr, 11); const v = [...f64(11)], saved = v.pop(), rose = v.pop(), pal = v.pop() - 1; if (x) v[7] = Math.max(v[7], x.level);
+    e.g_career(h, shown, ptr, 12); const v = [...f64(12)], under = v.pop(), saved = v.pop(), rose = v.pop(), pal = v.pop() - 1; v.push(under); if (x) v[7] = Math.max(v[7], x.level);
     put($('cardT'), PEOPLE[shown]);
     put($('cardP'), one ? TIERS[one.tier][0] + ', level ' + one.level + ' of ' + one.cap + (one.prestige ? ', prestige ' + one.prestige + (one.tier < 3 ? ' of ' + one.again : '') : '') + (guest ? '. Waiting for a mat.' : s.stars.includes(shown + 1) ? '. Starred, so they stay through restarts.' : '. At your range now.') : met.includes(true) ? 'Not at your range right now.' + (rose ? ' They will come back as ' + A[rose] + ' golfer.' : '') + (saved ? ' ' + saved.toLocaleString('en-US') + ' XP is waiting for them.' : '') : 'You have not met them yet. Scout to find them.');
     [...$('cardMet').children].forEach((d, i) => d.classList.toggle('met', i < 4 ? met[i] : gem));
     $('cardB').hidden = pal < 0; if (pal >= 0) put($('cardB'), '♥ Buddies with ' + PEOPLE[pal] + '. When both are at the range, they swing 25% faster and learn twice as fast.');
     $('cardS').hidden = !sets.includes(shown); put($('cardS'), '★ ' + secret(shown));
     $('cardStats').hidden = !one; if (one) [...$('cardStats').children].forEach((d, i) => put(d.lastChild, one.stats[i]));
-    v.forEach((n, i) => put($('facts').children[i].lastChild, n || i < 7 ? n.toLocaleString('en-US') : 'None yet'));
+    v.forEach((n, i) => put($('facts').children[i].lastChild, n || i !== 7 ? n.toLocaleString('en-US') : 'None yet'));
     if (!first) return;
     const c = $('face'), r = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, t = c.getContext('2d'), z = 1.75; c.width = w * r; c.height = 150 * r;
     t.setTransform(z * r, 0, 0, z * r, w / 2 * r, 128 * r);
@@ -996,7 +1103,7 @@ const boot = async () => {
         if (check[0] !== want[0] || check[1] !== want[1]) continue;
         const list = []; let n = 0, place = 1;
         for (const x of bytes) { n += x % 128 * place; if (x > 127) place *= 128; else { list.push(n); n = 0; place = 1; } }
-        if (list.length >= 10 && list.length <= 1000 && list[0] >= 1) return list;
+        if (list.length >= 10 && list.length <= 1400 && list[0] >= 1) return list;
       } catch { }
     }
     return null;
@@ -1007,11 +1114,12 @@ const boot = async () => {
   const about = list => { const now = h; h = open(list); const s = info(); e.g_free(h); h = now; return cupsOf(s.cups) + ', ' + cash(s.money) + ' and ' + s.collected.toLocaleString('en-US') + ' balls collected'; };
   const note = m => { $('moveText').textContent = m; $('moveText').hidden = !m; };
   let coming = null;
-  const RECORDS = [['Balls collected', 0], ['Most balls sold in one trip', 1], ['Golden balls', 2], ['Holes in one', 3], ['Golfers collected', 4, 5], ['Golfers at top level', 6], ['Shiny golfers', 7], ['Prestiges', 8], ['Cups won', 9], ['Cup seasons finished', 10], ['Tour points', 11], ['Trophies now', 12], ['Goals done', 13, 14], ['Furthest stop on the road', 16]];
+  const RECORDS = [['Balls collected', 0], ['Most balls sold in one trip', 1], ['Golden balls', 2], ['Holes in one', 3], ['Golfers collected', 4, 5], ['Golfers at top level', 6], ['Shiny golfers', 7], ['Prestiges', 8], ['Cups won', 9], ['Cup seasons finished', 10], ['Tour points', 11], ['Trophies now', 12], ['Goals done', 13, 14], ['Furthest stop on the road', 16], ['Best round by hand', 17], ['Longest putt', 18]];
   $('records').innerHTML = RECORDS.map(x => `<div><dt>${x[0]}</dt><dd></dd></div>`).join('');
   const fresh = () => {
-    e.g_records(mine(), ptr, 17); const v = [...f64(17)], n = i => v[i].toLocaleString('en-US');
+    e.g_records(mine(), ptr, 19); const v = [...f64(19)], n = i => v[i].toLocaleString('en-US');
     RECORDS.forEach((x, i) => { $('records').children[i].lastChild.textContent = n(x[1]) + (x[2] ? ' of ' + n(x[2]) : ''); });
+    put($('records').children[14].lastChild, v[17] ? against(v[17] - 100) : 'None yet'); put($('records').children[15].lastChild, v[18] ? v[18] + ' ft' : 'None yet');
     calm(); coming = null; $('paste').value = ''; $('code').hidden = true; $('take').hidden = true; $('undo').hidden = !kept(); note(''); };
   const swap = (list, m) => {
     if (home) endRun(true); save(); let now = null; try { now = localStorage.getItem(SAVE); localStorage.setItem(KEPT, now); } catch { }
@@ -1021,13 +1129,13 @@ const boot = async () => {
     sing(); hud(); fresh(); $('settings').close(); say(m);
   };
   $('copy').onclick = async () => {
-    save(); const box = $('code'); box.value = encode([...f64(e.g_save(mine(), ptr, 1000))]); box.hidden = false; box.focus(); box.select();
+    save(); const box = $('code'); box.value = encode([...f64(e.g_save(mine(), ptr, 1400))]); box.hidden = false; box.focus(); box.select();
     let ok = false; try { await navigator.clipboard.writeText(box.value); ok = true; } catch { try { box.select(); ok = document.execCommand('copy'); } catch { } }
     note(ok ? 'Copied. Send it to your other device, and paste it there.' : 'Select the whole code above and copy it.');
   };
   $('paste').oninput = () => {
     const text = $('paste').value; coming = text.trim() ? decode(text) : null; $('take').hidden = !coming;
-    note(!text.trim() ? '' : coming ? 'This game has ' + about(coming) + '. The one on this device has ' + about([...f64(e.g_save(mine(), ptr, 1000))]) + '.' : 'That is not a whole save code. Copy it again and paste all of it.');
+    note(!text.trim() ? '' : coming ? 'This game has ' + about(coming) + '. The one on this device has ' + about([...f64(e.g_save(mine(), ptr, 1400))]) + '.' : 'That is not a whole save code. Copy it again and paste all of it.');
   };
   $('take').onclick = () => { if (coming) { play(fx[4]); swap(coming, 'Your game is here. Welcome back!'); } };
   let sure = 0;
@@ -1041,11 +1149,12 @@ const boot = async () => {
   $('backOk').onclick = () => { wake(); play(fx[1]); $('back').hidden = true; };
   welcome(); turnWeek(); setInterval(() => { if (!document.hidden) { seen(); turnWeek(); } }, 5000);
   addEventListener('pagehide', seen);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { down = 0; seen(); } else welcome(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { down = 0; seen(); } else { touched = performance.now(); welcome(); } });
 
   const DIR = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
   addEventListener('keydown', v => { if (v.code === 'Escape' && watching && !document.querySelector('dialog[open]')) watch(false); });
-  addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !$('settings').open && !$('news').open && !$('card').open && !$('styles').open && !$('ceremony').open && !$('week').open && !$('finish').open && !watching && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
+  addEventListener('keydown', v => { if (ph && !document.querySelector('dialog[open]')) holeKey(v); });
+  addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !$('settings').open && !$('news').open && !$('card').open && !$('styles').open && !$('ceremony').open && !$('week').open && !$('finish').open && (!watching || ph) && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
   addEventListener('keyup', v => keys.delete(DIR[v.code]));
   addEventListener('blur', () => keys.clear());
 const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], ['music', 'music', 'Music']]) { $(id).textContent = name + (muted[k] ? ' off' : ' on'); $(id).className = muted[k] ? 'off' : ''; } };
@@ -1058,7 +1167,7 @@ const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], [
     const dt = Math.min(.05, Math.max(0, (t - t0) / 1000)); t0 = t;
     steer();
     played += dt;
-    const ev = watching ? e.g_step(h, dt, 0, 0) : e.g_step(h, dt, keys.has('r') - keys.has('l'), keys.has('d') - keys.has('u'));
+    const ev = watching || ph ? e.g_step(h, dt, 0, 0) : e.g_step(h, dt, keys.has('r') - keys.has('l'), keys.has('d') - keys.has('u'));
     if (ev & 1) play(fx[0]);
     if (ev & 16) play(fx[3], ev & 256 ? .3 : 1); else if (ev & 2) pop(ev & 256 ? .2 : 1);
     if (ev & 32) play(fx[2]);
@@ -1083,10 +1192,10 @@ const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], [
     if (ev & 65536 && t - sunk > 350) { sunk = t; play(pops[2], .15); }
     if (ev & 8) play(fx[1], .25);
     if (ev & 4) { play(fx[1], ev & 256 ? .4 : 1); save(); }
-    if (watching) courseView(); else { camera(); draw(); } hud(); if (home && info().run.left <= 0) endRun(); if ($('styles').open) mirror(); if (shown >= 0) fillCard(); requestAnimationFrame(loop);
+    if (watching) takeClub(); if (ph) holeStep(dt); if (ph) holeView(t, dt); else if (watching) courseView(); else { camera(); draw(); } hud(); if (home && info().run.left <= 0) endRun(); if ($('styles').open) mirror(); if (shown >= 0) fillCard(); requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
-  window.rangeDebug = { e, ptr, show, song: () => song && { on: songArea, long: song.buffer.duration }, draw, info, golfers, save, handle: () => h, view: () => ({ k, ox, oy }) };
+  window.rangeDebug = { e, ptr, show, song: () => song && { on: songArea, long: song.buffer.duration }, draw, info, golfers, save, hole: () => ph && holeInfo(), round, practice: (n, odds) => { watch(true); wait = false; trying = true; setHole(e.g_p_new(h, n, seed(), odds)); touched = performance.now(); hud(); }, handle: () => h, view: () => ({ k, ox, oy, z: ph && cam ? cam.z : 0 }) };
 };
 boot().catch(err => { tip.textContent = 'The game could not start in this browser.'; console.error(err); });
 }

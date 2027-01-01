@@ -785,13 +785,9 @@ pub fn portrait(who: u64, club: u64, tier: u64, shiny: bool) -> Vec<f32> {
 
 // ── The course ─────────────────────────────────────────────────────────────────────────────────
 
-/// The hole that a cup is on: fairway, hazards, green, our golfer and the ball.
-pub fn course(g: range.Game, top: f32, bottom: f32) -> Vec<f32> {
-    let p = Pen { out: Vec.with_capacity<f32>(8192), top: top, bottom: bottom }
-    let m = range.course.moment(g.round, range.CUP_TIME - g.cup_left)
-    let n = m.hole
+/// The ground of hole `n`: rough, fairway, hazards, tee, green and trees.
+priv fn grounds(mut p: Pen, n: u64, k: Paint, time: f32) {
     let one = range.course.hole(n)
-    let k = paint_of(match g.round.cup { 1 => 1, 3 => 2, _ => 0 })
     let end = one.yards * range.course.YARD
     // Rough, with stripes, then the fairway from the tee to the green.
     let y = 420.0
@@ -802,7 +798,7 @@ pub fn course(g: range.Game, top: f32, bottom: f32) -> Vec<f32> {
         i += 1
     }
     let steps = (end / 12.0).to_u64()
-    let from = if one.par == 3 { steps * 6 / 10 } else { steps / 9 }
+    let from = (steps.to_f32() * range.course.fairway_from(n)).to_u64()
     for wide in 0..2u64 {
         for s in from..steps + 1 {
             let (x, y) = range.course.place(n, s.to_f32() / steps.to_f32(), 0.0)
@@ -811,7 +807,7 @@ pub fn course(g: range.Game, top: f32, bottom: f32) -> Vec<f32> {
     }
     for h in range.course.hazards(n) {
         let (x, y) = range.course.place(n, h.t, h.side)
-        if h.sand { bunker(mut p, x, y, h.r) } else { pond(mut p, range.Pond { x: x, y: y, rx: h.r, ry: h.r * 0.55 }, g.time) }
+        if h.sand { bunker(mut p, x, y, h.r) } else { pond(mut p, range.Pond { x: x, y: y, rx: h.r, ry: h.r * 0.55 }, time) }
     }
     p.rect(range.course.MIDDLE - 58.0, -22.0, 116.0, 52.0, 10.0, k.tee_edge)
     p.rect(range.course.MIDDLE - 54.0, -19.0, 108.0, 44.0, 8.0, k.stripe)
@@ -831,6 +827,22 @@ pub fn course(g: range.Game, top: f32, bottom: f32) -> Vec<f32> {
             tree(mut p, if side == 0 { x - away } else { x + away }, y - c.to_f32() * 6.0, 0.9 + (c % 4).to_f32() * 0.16)
         }
     }
+}
+/// Which grass a cup is played on.
+priv fn cup_paint(cup: u64) -> Paint { paint_of(match cup { 1 => 1, 3 => 2, _ => 0 }) }
+priv fn flag(mut p: Pen, k: Paint, x: f32, y: f32, time: f32) {
+    p.line(x, y, x, y - 62.0, 3.0, k.pole)
+    p.tri(x, y - 62.0, x + 33.0, y - 51.0 + std.f32.sin(time * 3.0) * 3.0, x, y - 40.0, 0xff5a3c)
+}
+
+/// The hole that a cup is on: fairway, hazards, green, our golfer and the ball.
+pub fn course(g: range.Game, top: f32, bottom: f32) -> Vec<f32> {
+    let p = Pen { out: Vec.with_capacity<f32>(8192), top: top, bottom: bottom }
+    let m = range.course.moment(g.round, range.CUP_TIME - g.cup_left)
+    let n = m.hole
+    let k = cup_paint(g.round.cup.to_u64())
+    grounds(mut p, n, k, g.time)
+    let (cx, cy) = range.course.place(n, 1.0, 0.0)
     let (bx, by, high) = range.course.ball(g.round, m)
     let (x, y) = range.course.lie(g.round, n, m.shots)
     let skill = g.skills[g.cup_golfer]
@@ -845,8 +857,7 @@ pub fn course(g: range.Game, top: f32, bottom: f32) -> Vec<f32> {
     }
     // The flag is out while they putt.
     if !putt || m.shots == m.need {
-        p.line(cx, cy, cx, cy - 62.0, 3.0, k.pole)
-        p.tri(cx, cy - 62.0, cx + 33.0, cy - 51.0 + std.f32.sin(g.time * 3.0) * 3.0, cx, cy - 40.0, 0xff5a3c)
+        flag(mut p, k, cx, cy, g.time)
     }
     if m.shots < m.need {
         p.oval(bx + high * 0.15, by + 2.0, 6.0, 3.6, SHADE, 0.35)
@@ -854,6 +865,102 @@ pub fn course(g: range.Game, top: f32, bottom: f32) -> Vec<f32> {
         p.oval(bx, by - high, r, r, 0xffffff, 1.0)
     }
     p.out
+}
+
+/// A hole that is played by hand: the ground, the golfer, the ring where the ball should land and the one that
+/// closes on it.
+pub fn play(one: range.swing.Play, time: f32, top: f32, bottom: f32) -> Vec<f32> {
+    let p = Pen { out: Vec.with_capacity<f32>(8192), top: top, bottom: bottom }
+    let k = cup_paint(0)
+    grounds(mut p, one.hole, k, time)
+    let (cx, cy) = one.cup()
+    let green = one.lie() == .Green
+    if green || (one.phase == .Fly && one.putting) { slope(mut p, one, cx, cy, time) }
+    let aiming = one.phase == .Aim || one.phase == .Time
+    if aiming && one.placed {
+        let far = range.dist(one.x, one.y, one.tx, one.ty)
+        let r = one.ring(far)
+        // The way there, in dots, and the pull on the other side of the ball.
+        let dots = std.num.max(3, (far / 24.0).to_u64())
+        for i in 1..dots {
+            let u = i.to_f32() / dots.to_f32()
+            let up = if green { 0.0 } else { std.f32.sin(3.1415927 * u) * std.f32.min(130.0, far * 0.24) }
+            p.oval(one.x + (one.tx - one.x) * u, one.y + (one.ty - one.y) * u - up, if green { 1.1 } else { 2.6 }, if green { 1.1 } else { 2.6 }, 0xfff8e7, 0.9)
+        }
+        if one.phase == .Aim {
+            let back = one.pull * (if green { 26.0 } else { 70.0 }) / std.f32.max(1.0, far)
+            p.line(one.x, one.y, one.x - (one.tx - one.x) * back, one.y - (one.ty - one.y) * back, if green { 2.0 } else { 5.0 }, 0xffc928)
+        }
+        let thin = if green { 1.2 } else { 3.5 }
+        p.oval(one.tx, one.ty, r, r * 0.6, 0xfff8e7, 0.3)
+        p.ring(one.tx, one.ty, r, r * 0.6, thin, 0xfff8e7, 1.0)
+        if one.phase == .Time {
+            let now = one.scale() * std.f32.max(r, if green { 7.0 } else { 26.0 })
+            let meet = std.f32.max(r, if green { 7.0 } else { 26.0 })
+            if meet > r { p.ring(one.tx, one.ty, meet, meet * 0.6, thin, 0xfff8e7, 1.0) }
+            p.ring(one.tx, one.ty, now, now * 0.6, thin * 1.5, 0xffc928, 1.0)
+        }
+    }
+    let who = one.player
+    let small: f32 = if one.putting && one.phase != .Aim { 0.25 } else if green { 0.25 } else { 1.0 }
+    let a: f32 = match one.phase {
+        .Time => -2.1 * std.f32.min(1.0, one.t / (one.closing() * 0.8)),
+        .Fly => 2.5 * std.f32.min(1.0, one.t * 7.0),
+        _ => 0.0,
+    }
+    if !one.sunk || one.phase == .Fly {
+        let from = p.out.len()
+        if who.tier > 0 { p.ring(one.x - 25.0, one.y + 18.0, 21.0, 10.0, 3.0, match who.tier { 1 => 0x4da3ff, 2 => 0xb57bff, _ => 0xffc928 }, 1.0) }
+        stance(mut p, one.x - 25.0, one.y + 17.0, a * small, if small < 1.0 { 1 } else { who.club }, look_of(who.who))
+        // The view of the green is a close one. There the golfer stands on the side away from the cup.
+        if green { p.fit(from, one.x, one.y, 0.6, cx < one.x) }
+    }
+    if !green && !(one.phase == .Fly && one.putting) { flag(mut p, k, cx, cy, time) }
+    if !one.sunk || one.phase == .Fly {
+        let (x, y, high) = one.ball()
+        let r = if green || one.putting { 2.8 } else { 5.4 + high * 0.03 }
+        p.oval(x + high * 0.15, y + 1.5, r * 1.1, r * 0.66, SHADE, 0.35)
+        p.oval(x, y - high, r, r, 0xffffff, 1.0)
+    }
+    p.out
+}
+/// Shrink what was drawn since `from` towards (x, y), and mirror it if asked.
+priv fn Pen.fit(mut p: Pen, from: u64, x: f32, y: f32, size: f32, mirror: bool) {
+    let way = if mirror { 0.0 - size } else { size }
+    let i = from
+    while i + 8 < p.out.len() {
+        let kind = p.out[i]
+        let a = p.out[i + 1]
+        let c = p.out[i + 3]
+        p.out[i + 1] = x + ((if kind == 1.0 && mirror { a + c } else { a }) - x) * way
+        p.out[i + 2] = y + (p.out[i + 2] - y) * size
+        if kind == 3.0 || kind == 4.0 {
+            p.out[i + 3] = x + (c - x) * way
+            p.out[i + 4] = y + (p.out[i + 4] - y) * size
+            if kind == 3.0 { p.out[i + 5] *= size } else { p.out[i + 5] = x + (p.out[i + 5] - x) * way; p.out[i + 6] = y + (p.out[i + 6] - y) * size }
+        } else {
+            for n in 3..6u64 { p.out[i + n] *= size }
+        }
+        i += 9
+    }
+}
+/// Small arrows that creep downhill over the green. More of them where it is steeper.
+priv fn slope(mut p: Pen, one: range.swing.Play, cx: f32, cy: f32, time: f32) {
+    let long = std.f32.max(0.00001, range.dist(0.0, 0.0, one.sx, one.sy))
+    let ux = one.sx / long
+    let uy = one.sy / long
+    let gone = time * long * 2600.0
+    for i in 0..5u64 { for j in 0..5u64 {
+        let u = (i.to_f32() * 26.0 + gone) % 130.0 - 65.0
+        let v = (j.to_f32() - 2.0) * 24.0
+        let x = cx + ux * u - uy * v
+        let y = cy + uy * u + ux * v
+        let gx = (x - cx) / 72.0
+        let gy = (y - cy) / 42.0
+        if gx * gx + gy * gy > 1.0 { continue }
+        p.line(x, y, x - ux * 4.0 - uy * 3.0, y - uy * 4.0 + ux * 3.0, 1.2, 0x4f9a2e)
+        p.line(x, y, x - ux * 4.0 + uy * 3.0, y - uy * 4.0 - ux * 3.0, 1.2, 0x4f9a2e)
+    } }
 }
 
 /// Over the heads of buddies who stand at the range together.

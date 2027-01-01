@@ -141,7 +141,15 @@ pub struct Career {
     /// Restarts and tours that they came along for.
     pub restarts: u32 = 0
     pub best_level: u32 = 0
+    /// Holes that the player played for them, one and two under par.
+    pub birdies: u32 = 0
+    pub eagles: u32 = 0
 }
+
+/// What the player did with the club in cups: full rounds, holes under par, holes in one, a cup won against the odds.
+/// The best round is kept with 100 added, so that 0 means none yet, and the longest putt is in feet.
+@derive(Copy, Eq)
+pub struct Hand { pub rounds: u64 = 0, pub birdies: u64 = 0, pub eagles: u64 = 0, pub aces: u64 = 0, pub upsets: u64 = 0, pub best: u64 = 0, pub putt: u64 = 0 }
 
 /// Pick up `need` balls by hand before `left` seconds run out. Nobody is asking while `left` is 0.
 @derive(Copy)
@@ -195,6 +203,9 @@ pub struct Game {
     pub second: Entry
     /// What the cup being played cost, and who came back from the last one.
     pub cup_paid: u64
+    /// The player has the club in the cup that is on, so its clock stands still.
+    pub hands: bool
+    pub hand: Hand
     pub cup_last: u64
     pub px: f32
     pub py: f32
@@ -335,7 +346,7 @@ pub fn Game.random(mut g: Game) -> f32 {
 
 pub fn Game.new(seed: u64) -> Game {
     let g = Game {
-        income: 0.0, closed: false, weekly: Weekly {}, tally: Tally {}, results: [], golds: 0, medals: 0, this_week: 0, hall: Hall {}, plaques: [], bench: [0; 69], second: Entry {}, cup_paid: 0, cup_last: 0, px: WORLD_W / 2.0, py: TEE_Y - 50.0, facing: 1.0, stride: 0.0, moving: false,
+        income: 0.0, closed: false, weekly: Weekly {}, tally: Tally {}, results: [], golds: 0, medals: 0, this_week: 0, hall: Hall {}, plaques: [], bench: [0; 69], second: Entry {}, cup_paid: 0, hands: false, hand: Hand {}, cup_last: 0, px: WORLD_W / 2.0, py: TEE_Y - 50.0, facing: 1.0, stride: 0.0, moving: false,
         going: false, gx: 0.0, gy: 0.0, balls: [], shots: [], rolls: [], funnels: 0, golfers: [], notes: [], puffs: [], helpers: [],
         held: 0, held_worth: 0, money: 0.0, collected: 0, tool: 0, shoes: 0, washer: 0, extra_golfers: 0, skills: [Skill {}; 15], guest: .None, scouted: 0, stars: [0; 6], album: [0; 12], rainbow: [0; 3], risen: [0; 69], careers: [Career {}; 69],
         wallet: .None, lost: 45.0, found: false, favor: Favor {}, quiet: 100.0, cups: 0, seasons: 0, cup_left: 0.0, cup_golfer: 0, round: range.course.Round {}, buddies: 0, buddy_news: 0, style: [0; 3], underdog: false, tour: Tour {}, caddie_did: 0, caddie_who: 0, waited: 0.0, new_levels: 0,
@@ -552,6 +563,8 @@ priv fn Game.reset_field(mut g: Game) {
     // Cups that are cut short cost nothing.
     g.money += g.fees_out()
     g.cup_left = 0.0
+    g.hands = false
+    g.round.open = false
     g.second = Entry {}
     // Whoever leaves a rival behind begins against them again.
     g.race = 0.0
@@ -641,6 +654,7 @@ priv fn Game.begin(mut g: Game, trophies: u64, perks: [u64; 14]) {
     let careers = g.careers
     let buddies = g.buddies
     let style = g.style
+    let hand = g.hand
     let cups = g.cups
     let seasons = g.seasons
     let tour = g.tour
@@ -675,6 +689,7 @@ priv fn Game.begin(mut g: Game, trophies: u64, perks: [u64; 14]) {
     g.careers = careers
     g.buddies = buddies
     g.style = style
+    g.hand = hand
     g.cups = cups
     g.seasons = seasons
     g.tour = tour
@@ -722,6 +737,11 @@ pub fn Game.strength(g: Game, s: Skill) -> u64 {
     let shine: u64 = if s.perfect() { SHINY_STAGE } else { 0 }
     2 * s.tier + s.stat_sum() / 4 + s.best + s.lessons + s.level() / 5 + top + shine + (s.prestige.to_u64() - top) / 3 + 2 * g.tour.levels[2]
 }
+/// A golfer as the course sees them.
+pub fn Game.player(g: Game, golfer: u64, odds: u64) -> range.swing.Player {
+    let s = g.skills[golfer]
+    range.swing.player(s.who, s.tier, s.best, s.lessons, [s.stat(0), s.stat(1), s.stat(2), s.stat(3)], odds)
+}
 /// The chance in percent that a golfer wins the next cup.
 pub fn Game.cup_chance(g: Game, s: Skill) -> u64 {
     let have = 50 + 10 * g.strength(s)
@@ -737,6 +757,7 @@ pub fn Game.enter_cup(mut g: Game, golfer: u64) -> bool {
     let won = (g.random() * 100.0).to_u64() < g.cup_chance(g.skills[golfer])
     let _ = g.random()
     let round = range.course.deal(g.seed, won, g.cups)
+    round.odds = g.cup_chance(g.skills[golfer]).to_u8()
     if busy { g.second = Entry { left: CUP_TIME, golfer: golfer, round: round, fee: g.entry_fee() }; return true }
     g.round = round
     g.cup_left = CUP_TIME
@@ -751,11 +772,17 @@ priv fn Game.fees_out(g: Game) -> f64 { (if g.cup_left > 0.0 { g.cup_paid.to_f64
 /// Returns 1 when a cup is won and 2 when it is lost.
 priv fn Game.play_cup(mut g: Game, dt: f32) -> u32 {
     if g.cup_left <= 0.0 { return 0 }
-    g.cup_left -= dt
     if g.second.left > 0.0 { g.second.left = std.f32.max(0.001, g.second.left - dt) }
+    if g.hands { return 0 }
+    g.cup_left -= dt
     if g.cup_left > 0.0 { return 0 }
     g.cup_left = 0.0
+    // An open round is won on its holes. Without a playoff by hand, a shared lead is a coin toss.
+    if g.round.open { g.round.won = g.round.verdict() ?? (if g.round.by_hand & PLAYED_OFF > 0 { g.round.won } else { g.random() < 0.5 }) }
     let won = g.round.won
+    let played = g.round.hands()
+    let odds = g.round.odds
+    g.round.open = false
     let golfer = g.cup_golfer
     let paid = g.cup_paid
     let who = g.skills[golfer].who
@@ -771,8 +798,9 @@ priv fn Game.play_cup(mut g: Game, dt: f32) -> u32 {
     }
     g.careers[who].played += 1
     if won && g.skills[golfer].tier == 0 { g.underdog = true }
+    if won && played >= HANDS_ON && odds < 30 { g.hand.upsets += 1 }
     if won { g.careers[who].cups += 1; if g.cups + 1 == CUPS { g.careers[who].titles += 1 } }
-    g.learn(golfer, (if won { CUP_XP } else { CUP_XP / 4 }) * std.num.min(24, g.cups_won() + 1).to_u32())
+    g.learn(golfer, (if won { CUP_XP } else { CUP_XP / 4 }) * std.num.min(24, g.cups_won() + 1).to_u32() * (if won && played >= HANDS_ON { 2 } else { 1 }))
     if !won { return 2 }
     g.earn((paid * CUP_PURSE).to_f64())
     g.cups += 1
@@ -780,6 +808,77 @@ priv fn Game.play_cup(mut g: Game, dt: f32) -> u32 {
     if g.cups == CUPS { g.cups = 0; g.seasons += 1 }
     1
 }
+
+/// Holes to play by hand for the double XP of a win.
+pub const HANDS_ON: u64 = 5
+/// Marks a round whose playoff was played by hand, above its nine holes.
+priv const PLAYED_OFF: u16 = 512
+/// How long a golfer waits on the first tee for the player.
+pub const TEE_WAIT: f32 = 10.0
+
+/// The hole that the player could take over right now: only on its tee.
+pub fn Game.on_tee(g: Game) -> Option<u64> {
+    if g.cup_left <= 0.0 || g.hands || g.weekly.rule > 0 { return .None }
+    let spent = CUP_TIME - g.cup_left
+    if spent < 0.0 { return .Some(0) }
+    let n = (spent / range.course.HOLE_TIME).to_u64()
+    if n < range.course.HOLES && spent - n.to_f32() * range.course.HOLE_TIME < range.course.LOOK { .Some(n) } else { .None }
+}
+/// Hand the club to the player. From here on every hole counts.
+pub fn Game.take_club(mut g: Game) -> Option<u64> {
+    let n = g.on_tee()?
+    let _ = g.random()
+    let seed = g.seed
+    g.round.reopen(n, seed)
+    g.cup_left = CUP_TIME - n.to_f32() * range.course.HOLE_TIME
+    g.hands = true
+    .Some(n)
+}
+/// What comes after a hole.
+@derive(Copy, Eq)
+pub enum After { Hole, Playoff, Done }
+/// A hole is over after `strokes` shots. When auto finished it, the player gave the club back.
+pub fn Game.hole_done(mut g: Game, strokes: u64, auto: bool) -> After {
+    if !g.hands { return .Done }
+    let n = range.course.moment(g.round, CUP_TIME - g.cup_left).hole
+    let par = range.course.hole(n).par
+    g.round.scores[0][n] = std.num.min(6, strokes + 2 - std.num.min(par, strokes + 2)).to_u8()
+    g.hands = !auto
+    if !auto {
+        g.round.by_hand = g.round.by_hand | (1 << n.to_u16())
+        let who = g.skills[g.cup_golfer].who
+        if strokes + 1 == par { g.hand.birdies += 1; g.careers[who].birdies += 1 }
+        if strokes + 2 == par { g.hand.eagles += 1; g.careers[who].eagles += 1 }
+        if strokes == 1 { g.hand.aces += 1; g.careers[who].aces += 1 }
+    }
+    if n + 1 < range.course.HOLES {
+        g.cup_left = CUP_TIME - (n + 1).to_f32() * range.course.HOLE_TIME
+        return .Hole
+    }
+    if g.round.hands() == range.course.HOLES {
+        g.hand.rounds += 1
+        // Every score has 2 added, so par is 18. A best round of par is kept as 100.
+        let card = 82 + range.course.total(g.round.scores[0])
+        if g.hand.best == 0 || card < g.hand.best { g.hand.best = card }
+    }
+    // The last score stays up for a moment.
+    g.cup_left = 0.4
+    if g.hands && g.round.verdict() == .None { return .Playoff }
+    g.hands = false
+    .Done
+}
+/// The rival's ball in a playoff, in yards from the hole.
+pub fn Game.playoff_ball(g: Game) -> f32 { 3.0 + (g.round.seed % 97).to_f32() * 0.16 }
+/// One shot each, and the closest ball wins.
+pub fn Game.playoff_done(mut g: Game, yards: f32) -> bool {
+    if !g.hands { return false }
+    g.hands = false
+    g.round.won = yards < g.playoff_ball()
+    g.round.by_hand = g.round.by_hand | PLAYED_OFF
+    g.round.won
+}
+/// The player walks away from a tee: auto plays on from there.
+pub fn Game.give_back(mut g: Game) { g.hands = false }
 
 // ── Buddies ─────────────────────────────────────────────────────────────────────────────────────
 
@@ -1225,7 +1324,7 @@ priv fn Game.work_office(mut g: Game) -> bool {
 /// Each finished goal adds this many percent to every sale.
 pub const GOAL_BONUS: u64 = 3
 /// A save keeps one bit for each. A single number holds exactly 53, so the rest are in another one.
-pub const GOALS: u64 = 70
+pub const GOALS: u64 = 75
 priv const FIRST_GOALS: u64 = 53
 /// From this one on, goals are kept in `late_goals`.
 pub const LATE: u64 = 63
@@ -1301,6 +1400,11 @@ pub fn Game.goal(g: Game, i: u64) -> (u64, u64) {
         67 => (g.golds, 10),
         68 => (if g.has_both_golds() { 1 } else { 0 }, 1),
         69 => (g.weeks_in_a_row(), 4),
+        70 => (g.hand.rounds, 1),
+        71 => (g.hand.birdies, 1),
+        72 => (g.hand.eagles, 1),
+        73 => (g.hand.aces, 1),
+        74 => (g.hand.upsets, 1),
         52 => (if g.underdog { 1 } else { 0 }, 1),
         _ => (g.album_size(), 100),
     }
@@ -2927,8 +3031,9 @@ priv fn Game.head_for(mut g: Game, x: f32, y: f32) {
 pub const SAVE_VERSION: f64 = 6.0
 
 pub fn Game.save(g: Game) -> Vec<f64> {
-    // A cup is not saved, so its fee goes back.
-    let fee = g.fees_out()
+    // A cup is not saved, so its fee goes back. Only a round that the player took over is.
+    let open = g.cup_left > 0.0 && g.round.open
+    let fee = g.fees_out() - if open { g.cup_paid.to_f64() } else { 0.0 }
     let v: Vec<f64> = [SAVE_VERSION, std.f64.floor(g.money + fee), g.collected.to_f64(), g.held.to_f64(), g.balls.len().to_f64(),
      g.tool.to_f64(), g.shoes.to_f64(), g.washer.to_f64(), g.extra_golfers.to_f64(), 0.0,
      g.help.to_f64(), g.training.to_f64(), g.area.to_f64(), g.open.to_f64(), g.trophies.to_f64(), std.f64.floor(g.earned),
@@ -3012,7 +3117,46 @@ pub fn Game.save(g: Game) -> Vec<f64> {
         v.push((one.medals[0] + 4 * one.medals[1] + if one.caddie { 16 } else { 0 }).to_f64())
     }
     for one in g.results { v.push((one.fastest[0] + 10_000 * one.fastest[1]).to_f64()) }
+    // Cups by hand: what was done, the round that is on, and whose holes were under par.
+    for n in [g.hand.rounds, g.hand.birdies, g.hand.eagles, g.hand.aces, g.hand.upsets, g.hand.best, g.hand.putt] { v.push(n.to_f64()) }
+    push_round(mut v, g, open)
+    let under: u64 = 0
+    for one in g.careers { if one.birdies + one.eagles > 0 { under += 1 } }
+    v.push(under.to_f64())
+    for who in 0..PEOPLE { let one = g.careers[who]; if one.birdies + one.eagles > 0 { v.push(pack_parts([who.to_u32(), one.birdies, one.eagles, 0], [8, 20, 20, 1])) } }
     v
+}
+
+/// Ten numbers for a round that every hole counts in, all 0 when there is none.
+priv fn push_round(mut v: Vec<f64>, g: Game, open: bool) {
+    if !open { for i in 0..10u64 { v.push(0.0) }; return }
+    let r = g.round
+    let done = range.course.moment(r, CUP_TIME - g.cup_left).done
+    for n in [1 + g.cup_golfer, g.cup_paid, done, r.cup.to_u64(), r.odds.to_u64() + 256 * r.by_hand.to_u64(), r.rivals[0].to_u64() + 32 * r.rivals[1].to_u64() + 1024 * r.rivals[2].to_u64()] { v.push(n.to_f64()) }
+    for line in r.scores {
+        let n: u64 = 0
+        for one in line { n = n * 8 + one.to_u64() }
+        v.push(n.to_f64())
+    }
+}
+priv fn Game.read_round(mut g: Game, xs: [f64], at: u64) {
+    let golfer = whole(xs, at, MOST_GOLFERS)
+    if golfer == 0 || golfer > g.golfer_count() { return }
+    let r = range.course.Round { open: true, cup: whole(xs, at + 3, CUPS - 1).to_u8(), seed: g.seed }
+    let odds = whole(xs, at + 4, 256 * 1024 - 1)
+    r.odds = std.num.min(odds % 256, 95).to_u8()
+    r.by_hand = (odds / 256).to_u16()
+    let rivals = whole(xs, at + 5, 32_767)
+    for i in 0..3u64 { r.rivals[i] = std.num.min(rivals % 32, range.course.RIVALS - 1).to_u8(); rivals = rivals / 32 }
+    for who in 0..range.course.FIELD {
+        let line = whole(xs, at + 6 + who, (1 << 27) - 1)
+        for i in 0..range.course.HOLES { r.scores[who][range.course.HOLES - 1 - i] = std.num.min(line % 8, 6).to_u8(); line = line / 8 }
+    }
+    g.round = r
+    g.cup_golfer = golfer - 1
+    g.cup_paid = whole(xs, at + 1, 1 << 52)
+    // Auto plays the holes that are left.
+    g.cup_left = std.f32.max(0.4, CUP_TIME - whole(xs, at + 2, range.course.HOLES).to_f32() * range.course.HOLE_TIME)
 }
 
 priv fn read_plaque(xs: [f64], at: u64) -> Plaque {
@@ -3385,6 +3529,17 @@ pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
                 let won = whole(xs, from + 3, 31)
                 let quick = whole(xs, at + 4 + 4 * weeks + i, 99_999_999)
                 g.results.push(Result { week: whole(xs, from, 1_000_000), best: [amount(xs, from + 1), amount(xs, from + 2)], medals: [won % 4, won / 4 % 4], caddie: won >= 16, fastest: [quick % 10_000, quick / 10_000] })
+            }
+            let at = at + 4 + 5 * weeks
+            let n: [u64; 7] = [0; 7]
+            for i in 0..7u64 { n[i] = whole(xs, at + i, 1_000_000_000) }
+            g.hand = Hand { rounds: n[0], birdies: n[1], eagles: n[2], aces: n[3], upsets: n[4], best: std.num.min(n[5], 200), putt: std.num.min(n[6], 1_000) }
+            g.read_round(xs, at + 7)
+            for i in 0..whole(xs, at + 17, PEOPLE) {
+                let one = unpack_parts(whole(xs, at + 18 + i, (1 << 49) - 1), [8, 20, 20, 1])
+                let who = std.num.min(one[0].to_u64(), PEOPLE - 1)
+                g.careers[who].birdies = one[1]
+                g.careers[who].eagles = one[2]
             }
         }
     } else {

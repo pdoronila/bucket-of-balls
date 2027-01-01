@@ -1502,7 +1502,7 @@ test "goals unlock styles, which last" {
     assert g.restart() && g.style[1] == 7
     // Something that is not unlocked does not come back from a save.
     let s = g.save()
-    s[s.len() - 79] = 5.0
+    s[s.len() - 97] = 5.0
     let .Some(c) = Game.load(3, s) else { assert false; return }
     assert c.style[2] == 0 && c.style[0] == 1
 }
@@ -2225,8 +2225,7 @@ test "the fastest gold of a week stays" {
     let b = Game.load(3, s) ?? Game.new(1)
     assert b.result_of(2_976).fastest[1] == g.result_of(2_976).fastest[1] && b.result_of(2_976).fastest[1] >= 4_311 && b.result_of(2_977).fastest[0] == 1_000
     // A save from before these times still has its medals.
-    let _ = s.pop() ?? 0.0
-    let _ = s.pop() ?? 0.0
+    for i in 0..20u64 { let _ = s.pop() ?? 0.0 }
     let c = Game.load(3, s) ?? Game.new(1)
     assert c.result_of(2_976).medals[1] == 3 && c.result_of(2_976).fastest[1] == 0 && c.golds == 2
 }
@@ -2354,4 +2353,210 @@ test "buying everything starts with the cheapest and stops when the money is sho
     let rich = on_the_road()
     rich.money = 1.0e60
     assert rich.buy_all() < 1_000 && !rich.can_buy() && rich.balls_level > 50
+}
+
+// ── Playing a hole by hand ─────────────────────────────────────────────────────────────────────
+
+priv fn until(mut p: range.swing.Play, phase: range.swing.Phase) {
+    let i: u64 = 0
+    while p.phase != phase && i < 1000 { let _ = p.step(0.02); i += 1 }
+}
+
+test "a pull sends the ball the other way, and a perfect tap lands it in the ring" {
+    let p = range.swing.Play.start(range.swing.Player {}, 0, 7)
+    assert !p.swing()
+    p.aim(0.0, 0.9)
+    assert p.placed && p.ty < -400.0
+    assert p.swing() && !p.tap()
+    while p.t < p.closing() { let _ = p.step(0.005) }
+    let (x, y) = (p.tx, p.ty)
+    assert p.tap()
+    assert p.hit == range.swing.Hit.Perfect
+    until(mut p, .Rest)
+    assert range.dist(p.x, p.y, x, y) < p.ring(600.0)
+    assert p.strokes == 1
+}
+test "an early tap falls short, and without a tap the golfer swings alone" {
+    let p = range.swing.Play.start(range.swing.Player {}, 0, 7)
+    p.aim(0.0, 0.9)
+    let _ = p.swing()
+    while p.t < p.closing() * 0.7 { let _ = p.step(0.005) }
+    let y = p.ty
+    assert p.tap()
+    assert p.hit == range.swing.Hit.Early
+    until(mut p, .Rest)
+    assert p.y > y + 30.0
+    let q = range.swing.Play.start(range.swing.Player {}, 0, 7)
+    q.aim(0.0, 0.5)
+    let _ = q.swing()
+    until(mut q, .Rest)
+    assert q.hit == range.swing.Hit.Missed
+    assert q.strokes == 1
+}
+test "the ring grows back out for a second chance" {
+    let p = range.swing.Play.start(range.swing.Player {}, 0, 7)
+    p.aim(0.0, 0.9)
+    let _ = p.swing()
+    let least: f32 = 9.0
+    while p.t < p.closing() * 1.5 { let _ = p.step(0.005); least = std.f32.min(least, p.scale()) }
+    assert least > 0.3 && least < 0.6
+    assert std.f32.abs(p.scale() - 1.0) < 0.05
+    assert p.phase == range.swing.Phase.Time
+    assert p.tap()
+    assert p.hit == range.swing.Hit.Perfect
+}
+test "a short putt drops, and water costs a shot" {
+    let p = range.swing.Play.start(range.swing.Player {}, 0, 7)
+    let (cx, cy) = p.cup()
+    p.strokes = 2
+    p.x = cx
+    p.y = cy + 30.0
+    assert p.lie() == range.swing.Lie.Green
+    p.aim(0.0, 30.0 / p.reach())
+    let _ = p.swing()
+    while p.t < p.closing() { let _ = p.step(0.005) }
+    let _ = p.tap()
+    until(mut p, .Over)
+    assert p.sunk
+    assert p.strokes == 3
+    let q = range.swing.Play.start(range.swing.Player { luck: 0.0 }, 1, 7)
+    q.aim(0.0, 225.0 / q.reach())
+    let _ = q.swing()
+    while q.t < q.closing() { let _ = q.step(0.005) }
+    let _ = q.tap()
+    until(mut q, .Rest)
+    assert q.wet
+    assert q.strokes == 2
+    assert q.lie() == range.swing.Lie.Rough
+}
+
+/// A game whose second golfer is out playing the first cup, with fair odds.
+priv fn at_a_cup(seed: u64) -> Game {
+    let g = Game.new(seed)
+    g.trophies = 1
+    g.money = 100_000.0
+    g.skills[1] = master(5)
+    let _ = g.enter_cup(1)
+    g.round.odds = 50
+    g
+}
+
+test "an open round that auto plays keeps the golfer's odds" {
+    for odds in [15u64, 50, 80] {
+        let won: u64 = 0
+        for i in 0..3_000u64 {
+            let r = range.course.deal(i * 7_919 + 3, i % 2 == 0, 0)
+            r.odds = odds.to_u8()
+            r.reopen(0, i * 104_729 + 11)
+            match r.verdict() { .Some(w) => if w { won += 2 }, .None => { won += 1 } }
+        }
+        let percent = won.to_f64() / 60.0
+        assert std.f64.abs(percent - odds.to_f64()) < 4.0
+    }
+}
+
+test "the player takes over on a tee, plays holes, and gives the club back" {
+    let g = at_a_cup(4)
+    assert g.on_tee() == .Some(0)
+    run(mut g, 2.0)
+    assert g.on_tee() == .None && g.take_club() == .None
+    while g.on_tee() == .None { run(mut g, 0.1) }
+    let left = g.cup_left
+    assert g.take_club() == .Some(1) && g.round.open
+    run(mut g, 8.0)
+    assert std.f32.abs(g.cup_left - left) < 0.7
+    // A birdie on the par 3 at hole 2, then auto finishes the next one in 6.
+    assert g.hole_done(2, false) == After.Hole
+    assert g.round.scores[0][1] == 1 && g.hand.birdies == 1 && g.careers[5].birdies == 1 && g.round.hands() == 1
+    assert g.hands
+    assert g.hole_done(6, true) == After.Hole
+    assert g.round.scores[0][2] == 3 && !g.hands && g.round.hands() == 1
+    run(mut g, 40.0)
+    assert g.cup_left == 0.0 && g.careers[5].played == 1 && !g.round.open
+}
+
+test "a whole round by hand is won on its holes, and doubles the XP" {
+    let g = at_a_cup(4)
+    g.round.odds = 20
+    let _ = g.take_club()
+    g.skills[1].xp = 0
+    for n in 0..range.course.HOLES {
+        assert g.hands
+        let after = g.hole_done(range.course.hole(n).par - 1, false)
+        assert after == (if n == 8 { After.Done } else { After.Hole })
+    }
+    run(mut g, 1.0)
+    assert g.cups == 1 && g.hand.rounds == 1 && g.hand.best == 91 && g.hand.upsets == 1
+    assert g.skills[1].xp >= 2 * CUP_XP
+}
+
+test "a shared lead by hand takes a playoff, and the closest ball wins" {
+    for yards in [0.5f32, 90.0] {
+        let g = at_a_cup(6)
+        let _ = g.take_club()
+        for n in 0..8u64 { let _ = g.hole_done(range.course.hole(n).par, false) }
+        // The best rival is level.
+        for who in 1..range.course.FIELD { g.round.scores[who] = [3; 9] }
+        g.round.scores[1] = [2; 9]
+        assert g.hole_done(range.course.hole(8).par, false) == After.Playoff
+        assert g.playoff_done(yards) == (yards < 1.0)
+        run(mut g, 1.0)
+        assert g.cup_left == 0.0 && g.cups == (if yards < 1.0 { 1 } else { 0 })
+    }
+}
+
+test "a round that the player took over is saved, and auto finishes it" {
+    let g = at_a_cup(4)
+    let _ = g.take_club()
+    let _ = g.hole_done(3, false)
+    let _ = g.hole_done(3, false)
+    g.hand.putt = 21
+    let money = g.money
+    let .Some(b) = Game.load(9, g.save()) else { assert false; return }
+    assert b.money == std.f64.floor(money) && b.hand == g.hand && b.careers[5].birdies == 1
+    assert b.is_playing(1) && b.round.open && !b.hands && b.round.scores == g.round.scores && b.round.rivals == g.round.rivals && b.round.hands() == 2
+    assert b.on_tee() == .Some(2)
+    run(mut b, 40.0)
+    assert b.cup_left == 0.0 && b.careers[5].played == 1
+    // A cup that nobody took over still gives its fee back.
+    let c = at_a_cup(4)
+    let .Some(d) = Game.load(9, c.save()) else { assert false; return }
+    assert d.money == 100_000.0 && d.cup_left == 0.0
+}
+
+/// How often a shot with this much of a full pull touches the ground, and how far it runs from there.
+priv fn hops(across: f32, pull: f32) -> (u64, f32) {
+    let p = range.swing.Play.start(range.swing.Player {}, 0, 7)
+    p.aim(across, pull)
+    let _ = p.swing()
+    while p.t < p.closing() { let _ = p.step(0.005) }
+    let _ = p.tap()
+    let downs: u64 = 0
+    let was: f32 = 0.0
+    let far: f32 = 1.0
+    let first: f32 = 0.0
+    let falling = false
+    while p.phase == range.swing.Phase.Fly {
+        let (_, y, high) = p.ball()
+        assert y <= far + 0.01
+        far = y
+        if falling && was > 0.0 && (high > was || high == 0.0) { downs += 1; if downs == 1 { first = y } }
+        falling = high < was
+        was = high
+        let _ = p.step(0.01)
+    }
+    assert std.f32.abs(p.y - far) < 3.0
+    (downs, first - p.y)
+}
+test "the harder a shot is hit, the more the ball hops and the farther it runs" {
+    // The first yards are rough, and so is everything beside the fairway.
+    let (few, short) = hops(0.0, 0.3)
+    let (more, longer) = hops(0.0, 0.6)
+    let (most, longest) = hops(0.0, 1.0)
+    assert few >= 2 && more > few && most > more
+    assert short > 0.0 && longer > 1.5 * short && longest > 1.3 * longer
+    let (soft, near) = hops(0.4, 0.5)
+    let (hard, stop) = hops(0.5, 0.8)
+    assert soft == 2 && hard == 3 && hard < most
+    assert near > 0.0 && stop > near && stop < 0.4 * longest
 }

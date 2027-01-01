@@ -1,0 +1,454 @@
+/// Playing a hole of the course by hand. Pull back to place a landing ring and let go, then tap as a second
+/// ring closes on it. The golfer's stats set how far, how close and how easy a shot is.
+namespace range.swing
+
+/// A shot goes from one to the next.
+@derive(Copy, Eq)
+pub enum Phase { Aim, Time, Fly, Rest, Over }
+@derive(Copy, Eq)
+pub enum Lie { Tee, Fairway, Rough, Sand, Green }
+/// How the last tap was, and where the ball went.
+@derive(Copy, Eq)
+pub enum Hit { None, Perfect, Good, Early, Late, Missed }
+
+/// The golfer who plays: looks, then what counts for a shot.
+@derive(Copy)
+pub struct Player {
+    pub who: u64 = 0
+    pub tier: u64 = 0
+    pub club: u64 = 0
+    /// The longest shot in yards, and the landing ring's size as a share of a shot.
+    pub yards: f32 = 215.0
+    pub ring: f32 = 0.16
+    /// The widest that ring gets.
+    pub wide: f32 = 110.0
+    /// Seconds until the ring closes, how much a mistimed tap costs, and the chance in percent to skip off water.
+    pub close: f32 = 0.95
+    pub wild: f32 = 1.0
+    pub luck: f32 = 3.0
+}
+
+/// How a golfer plays a cup that they win `odds` percent of the time without help. Better odds make every shot
+/// easier. Pace, aim, power and luck then count against each other, so that no two golfers play alike.
+pub fn player(who: u64, tier: u64, club: u64, lessons: u64, stats: [u64; 4], odds: u64) -> Player {
+    let hard = 1.0 - std.num.min(odds, 95).to_f32() / 100.0
+    let usual = std.f32.max(1.0, (stats[0] + stats[1] + stats[2] + stats[3]).to_f32() / 4.0)
+    let edge: [f32; 4] = [0.0; 4]
+    for i in 0..4u64 { edge[i] = std.f32.clamp(stats[i].to_f32() / usual - 1.0, -0.5, 0.5) }
+    Player {
+        who: who, tier: tier, club: club,
+        yards: 200.0 + 12.0 * club.to_f32() + 40.0 * edge[2],
+        ring: (0.07 + 0.25 * hard) * (1.0 - 0.3 * edge[1]) * (1.0 - 0.02 * lessons.to_f32()),
+        wide: 80.0 + 70.0 * hard,
+        close: (1.2 - 0.4 * hard) * (1.0 + 0.2 * edge[0]),
+        wild: 0.42 + 0.08 * hard,
+        luck: 10.0 + 16.0 * edge[3],
+    }
+}
+
+pub struct Play {
+    pub player: Player
+    pub hole: u64
+    pub seed: u64
+    pub phase: Phase = .Aim
+    /// Shots so far, penalties too.
+    pub strokes: u64 = 0
+    pub x: f32 = range.course.MIDDLE
+    pub y: f32 = 0.0
+    /// The middle of the landing ring, and whether there is one yet.
+    pub tx: f32 = range.course.MIDDLE
+    pub ty: f32 = -300.0
+    pub placed: bool = false
+    /// How far the pull is, from 0 to 1.
+    pub pull: f32 = 0.0
+    /// Seconds in this phase, and how long the ball flies.
+    pub t: f32 = 0.0
+    pub fly: f32 = 1.0
+    /// Where the shot ends.
+    pub ex: f32 = 0.0
+    pub ey: f32 = 0.0
+    pub hit: Hit = .None
+    pub wet: bool = false
+    pub sunk: bool = false
+    pub putting: bool = false
+    /// How much of a shot is in the air before the first hop, and how long the putt that dropped was, in feet.
+    pub carry: f32 = 1.0
+    /// Hops after that, and the seconds that they and the roll take.
+    pub hops: u64 = 0
+    pub run: f32 = 0.0
+    pub putt: f32 = 0.0
+    /// One shot from the tee of a par 3, for the closest ball.
+    pub playoff: bool = false
+    /// Downhill on the green, in yards of drift for each yard of putt.
+    pub sx: f32 = 0.0
+    pub sy: f32 = 0.0
+}
+
+/// What happened in a step.
+pub const STRUCK: u32 = 1
+pub const LANDED: u32 = 2
+pub const SPLASH: u32 = 4
+pub const HOLED: u32 = 8
+/// From a perfect tap to one that counts as good, as a share of the time the ring takes.
+pub const PERFECT: f32 = 0.04
+pub const GOOD: f32 = 0.13
+/// A tap is off by this at most.
+priv const WORST: f32 = 0.35
+/// When the ring turns and grows back out, and when it is all the way out again, in closing times. Without a tap
+/// by then, the golfer swings alone.
+priv const TURN: f32 = 1.25
+priv const OUT: f32 = 2.5
+/// A golfer picks up the ball at this many over par.
+pub const MOST_OVER: i64 = 4
+/// The green, from its middle to its edge.
+pub const GREEN_X: f32 = 78.0
+pub const GREEN_Y: f32 = 47.0
+
+@overflow(wrap)
+priv fn Play.random(mut p: Play) -> f32 {
+    p.seed = p.seed * 6364136223846793005 + 1442695040888963407
+    ((p.seed >> 33) % 1_000_000).to_f32() / 1_000_000.0
+}
+
+pub fn Play.start(player: Player, hole: u64, seed: u64) -> Play {
+    let p = Play { player: player, hole: std.num.min(hole, range.course.HOLES - 1), seed: seed }
+    let _ = p.random()
+    // Every green leans its own way, the same each time.
+    let lean = 0.7 + p.hole.to_f32() * 2.4
+    let steep = 0.0045 + (p.hole % 3).to_f32() * 0.0008
+    p.sx = std.f32.cos(lean) * steep
+    p.sy = std.f32.sin(lean) * steep * 0.6
+    p
+}
+
+pub fn Play.cup(p: Play) -> (f32, f32) { range.course.place(p.hole, 1.0, 0.0) }
+/// From the ball to the cup.
+pub fn Play.left(p: Play) -> f32 { let (cx, cy) = p.cup(); range.dist(p.x, p.y, cx, cy) }
+
+pub fn Play.lie(p: Play) -> Lie { if p.strokes == 0 { .Tee } else { ground(p.hole, p.x, p.y) } }
+/// What the ground of hole `n` is like at a spot, as it is drawn.
+pub fn ground(n: u64, x: f32, y: f32) -> Lie {
+    let (cx, cy) = range.course.place(n, 1.0, 0.0)
+    let gx = (x - cx) / GREEN_X
+    let gy = (y - cy) / GREEN_Y
+    if gx * gx + gy * gy < 1.0 { return .Green }
+    for h in range.course.hazards(n) { if h.sand && inside(n, h, x, y) { return .Sand } }
+    // In front of the tee and behind the green is rough too.
+    let from = 0.0 - range.course.hole(n).yards * range.course.YARD * range.course.fairway_from(n)
+    if std.f32.abs(side_of(n, x, y)) < 92.0 && y > cy - 50.0 && y < from + 40.0 { .Fairway } else { .Rough }
+}
+/// How far a spot is to the right of the fairway's middle.
+priv fn side_of(n: u64, x: f32, y: f32) -> f32 {
+    let t = std.f32.clamp(0.0 - y / (range.course.hole(n).yards * range.course.YARD), 0.0, 1.0)
+    let (middle, _) = range.course.place(n, t, 0.0)
+    x - middle
+}
+
+priv fn inside(n: u64, h: range.course.Hazard, x: f32, y: f32) -> bool {
+    let (hx, hy) = range.course.place(n, h.t, h.side)
+    let a = (x - hx) / h.r
+    let b = (y - hy) / (h.r * (if h.sand { 0.5 } else { 0.55 }))
+    a * a + b * b < 1.0
+}
+
+/// The golfer's longest shot in yards, from a good lie.
+pub fn Play.longest(p: Play) -> f32 {
+    p.player.yards
+}
+/// The farthest that a full pull goes from here. Near the cup it is shorter, for a finer aim.
+pub fn Play.reach(p: Play) -> f32 {
+    let left = p.left()
+    if p.lie() == .Green { return left * 1.6 + 16.0 }
+    let most = p.longest() * range.course.YARD * (match p.lie() { .Sand => 0.5, .Rough => 0.75, _ => 1.0 })
+    std.f32.min(most, left * 1.35 + 20.0)
+}
+/// How long the ring takes to close.
+pub fn Play.closing(p: Play) -> f32 { p.player.close }
+/// The size of the landing ring for a shot this long.
+pub fn Play.ring(p: Play, far: f32) -> f32 {
+    if p.lie() == .Green { return 7.0 }
+    // Never much wider than the fairway.
+    std.f32.clamp(far * p.player.ring, 9.0, p.player.wide)
+}
+/// The size of the closing ring against the landing ring. They meet at 1, on the way in and on the way out.
+pub fn Play.scale(p: Play) -> f32 {
+    let u = p.t / p.closing()
+    3.2 - 2.2 * (if u < TURN { u } else { 2.0 * TURN - u })
+}
+/// How far off a tap is now, early below 0, against the meeting that is closest.
+priv fn Play.off(p: Play) -> f32 {
+    let u = p.t / p.closing()
+    if u < TURN { u - 1.0 } else { u - (2.0 * TURN - 1.0) }
+}
+
+/// Put the landing ring where a pull from (0, 0) to (dx, dy) sends the ball: the other way, and as far as the
+/// pull is long, up to 1.
+pub fn Play.aim(mut p: Play, dx: f32, dy: f32) {
+    if p.phase != .Aim { return }
+    let long = range.dist(0.0, 0.0, dx, dy)
+    if long < 0.06 { p.placed = false; return }
+    let share = std.f32.min(1.0, long)
+    p.point(p.x - dx / long * share * p.reach(), p.y - dy / long * share * p.reach())
+}
+/// Move the ring with the arrow keys. The first press puts it out towards the cup.
+pub fn Play.nudge(mut p: Play, dx: f32, dy: f32) {
+    if p.phase != .Aim { return }
+    if !p.placed {
+        let (cx, cy) = p.cup()
+        let share = std.f32.min(0.6, 0.6 * p.reach() / std.f32.max(1.0, p.left()))
+        p.point(p.x + (cx - p.x) * share, p.y + (cy - p.y) * share)
+        return
+    }
+    let step = p.reach() * 0.5
+    p.point(p.tx + dx * step, p.ty + dy * step)
+}
+priv fn Play.point(mut p: Play, x: f32, y: f32) {
+    let far = std.f32.max(0.01, range.dist(p.x, p.y, x, y))
+    let cut = std.f32.min(1.0, p.reach() / far)
+    p.tx = p.x + (x - p.x) * cut
+    p.ty = p.y + (y - p.y) * cut
+    p.pull = std.f32.min(1.0, far / p.reach())
+    p.placed = true
+}
+
+/// Begin the backswing. Nothing happens before the ring is out.
+pub fn Play.swing(mut p: Play) -> bool {
+    if p.phase != .Aim || !p.placed { return false }
+    p.phase = .Time
+    p.t = 0.0
+    true
+}
+/// Give up the ring that was placed.
+pub fn Play.cancel(mut p: Play) { if p.phase == .Aim { p.placed = false } }
+/// Hit the ball now.
+pub fn Play.tap(mut p: Play) -> bool {
+    // A finger that comes down twice right after letting go is no tap.
+    if p.phase != .Time || p.t < p.closing() * 0.3 { return false }
+    let off = p.off()
+    let size = std.f32.abs(off)
+    p.hit = if size < PERFECT { .Perfect } else if size < GOOD { .Good } else if off < 0.0 { .Early } else { .Late }
+    p.strike(std.f32.clamp(off, 0.0 - WORST, WORST))
+    true
+}
+
+/// Send the ball off. Early falls short and left, late goes long and right.
+priv fn Play.strike(mut p: Play, off: f32) {
+    p.strokes += 1
+    p.t = 0.0
+    p.phase = .Fly
+    p.wet = false
+    p.sunk = false
+    let far = std.f32.max(0.01, range.dist(p.x, p.y, p.tx, p.ty))
+    let ux = (p.tx - p.x) / far
+    let uy = (p.ty - p.y) / far
+    p.putting = p.strokes > 1 && p.on_green()
+    let miss = if p.hit == .Perfect { 0.0 } else { off * p.player.wild }
+    if p.putting {
+        let long = far * (1.0 + miss * 2.6)
+        let turn = far * miss * 0.7
+        p.ex = p.x + ux * long - uy * turn + p.sx * long * long
+        p.ey = p.y + uy * long + ux * turn + p.sy * long * long
+        p.fly = 0.6 + long / 95.0
+        p.roll_in()
+        return
+    }
+    let ring = p.ring(far) * (if p.hit == .Perfect { 0.85 } else { 1.0 })
+    let a = p.random() * 6.2831853
+    let r = std.f32.sqrt(p.random()) * ring
+    let long = far * (1.0 + miss * 1.2)
+    let turn = far * miss * 0.75
+    p.ex = p.x + ux * long - uy * turn + std.f32.cos(a) * r
+    p.ey = p.y + uy * long + ux * turn + std.f32.sin(a) * r * 0.6
+    p.fly = 0.75 + far / 480.0
+    p.carry = 1.0
+    let (cx, cy) = p.cup()
+    if range.dist(p.ex, p.ey, cx, cy) < 5.0 { p.ex = cx; p.ey = cy; p.sunk = true; p.hop(); return }
+    for h in range.course.hazards(p.hole) {
+        if h.sand || !inside(p.hole, h, p.ex, p.ey) { continue }
+        // Luck skips a ball off the edge of the water now and then.
+        if p.random() * 100.0 < p.player.luck { p.ex = p.x + ux * long * 0.6; p.ey = p.y + uy * long * 0.6; if !inside(p.hole, h, p.ex, p.ey) { p.hop(); return } }
+        p.wet = true
+        return
+    }
+    p.hop()
+}
+/// The ball lands short of where it stops, and hops and rolls the rest. The harder it was hit, the more it hops and
+/// the farther it runs. Rough grabs it after a low hop or two, and sand holds it where it lands.
+priv fn Play.hop(mut p: Play) {
+    let long = std.f32.max(1.0, range.dist(p.x, p.y, p.ex, p.ey))
+    let power = std.f32.min(1.0, long / 690.0)
+    let out = 0.03 + 0.15 * power
+    let carry = 1.0 - out
+    let x = p.x + (p.ex - p.x) * carry
+    let y = p.y + (p.ey - p.y) * carry
+    for h in range.course.hazards(p.hole) {
+        // Nothing rolls across water or sand.
+        for i in 0..6u64 {
+            let u = i.to_f32() * 0.2
+            if inside(p.hole, h, x + (p.ex - x) * u, y + (p.ey - y) * u) { return }
+        }
+    }
+    if ground(p.hole, x, y) == .Rough || ground(p.hole, p.ex, p.ey) == .Rough {
+        p.carry = 1.0 - out * 0.3
+        p.hops = 1 + (power * 1.4).to_u64()
+        p.run = 0.2 + 0.19 * power
+        p.fly += p.run
+        return
+    }
+    p.carry = carry
+    p.hops = 1 + (power * 3.4).to_u64()
+    p.run = 0.42 + power
+    p.fly += p.run
+}
+priv fn Play.on_green(p: Play) -> bool { p.lie() == .Green }
+
+/// How far a shot is off a straight line at `u` of its way: putts bend downhill more and more.
+priv fn Play.at(p: Play, u: f32) -> (f32, f32) {
+    let x = p.x + (p.ex - p.x) * u
+    let y = p.y + (p.ey - p.y) * u
+    if !p.putting { return (x, y) }
+    let long = range.dist(p.x, p.y, p.ex, p.ey)
+    let bend = (u * u - u) * long * long
+    (x + p.sx * bend, y + p.sy * bend)
+}
+/// A putt drops when it crosses the cup without too much pace.
+priv fn Play.roll_in(mut p: Play) {
+    let (cx, cy) = p.cup()
+    let long = range.dist(p.x, p.y, p.ex, p.ey)
+    let wide = 5.4 - 6.0 * p.player.ring
+    for i in 1..101u64 {
+        let u = i.to_f32() / 100.0
+        let (x, y) = p.at(u)
+        if range.dist(x, y, cx, cy) < wide && long * (1.0 - u) < 18.0 {
+            p.ex = cx
+            p.ey = cy
+            p.sunk = true
+            let (x, y) = p.cup()
+            // Three pixels to a yard make one to a foot.
+            p.putt = range.dist(p.x, p.y, x, y)
+            return
+        }
+    }
+}
+
+/// Where the ball is now, and how high.
+pub fn Play.ball(p: Play) -> (f32, f32, f32) {
+    if p.phase != .Fly { return (p.x, p.y, 0.0) }
+    let u = std.f32.min(1.0, p.t / p.fly)
+    if p.putting {
+        // It slows down as it rolls.
+        let (x, y) = p.at(u * (2.0 - u))
+        return (x, y, 0.0)
+    }
+    let long = range.dist(p.x, p.y, p.ex, p.ey)
+    if p.carry < 1.0 {
+        // In the air, then hops that get smaller, and a roll that slows down.
+        let air = (p.fly - p.run) / p.fly
+        let v = (u - air) / (1.0 - air)
+        if v >= 0.0 {
+            let (x, y) = p.at(p.carry + (1.0 - p.carry) * v * (2.0 - v))
+            let from: f32 = 0.0
+            let wide: f32 = 0.3
+            let top = (3.0 + 23.0 * std.f32.min(1.0, long / 690.0)) * (if p.run < 0.4 { 0.4 } else { 1.0 })
+            for i in 0..p.hops {
+                if v < from + wide { return (x, y, std.f32.max(0.0, top * std.f32.sin(3.1415927 * (v - from) / wide))) }
+                from += wide
+                wide *= 0.68
+                top *= 0.6
+            }
+            return (x, y, 0.0)
+        }
+        u = u / air
+    }
+    let (x, y) = p.at(u * p.carry)
+    (x, y, std.f32.max(0.0, std.f32.sin(3.1415927 * u)) * std.f32.min(130.0, long * 0.24))
+}
+
+/// Shots over or under par.
+pub fn Play.score(p: Play) -> i64 { p.strokes.to_i64() - range.course.hole(p.hole).par.to_i64() }
+
+/// Let time pass. Returns what happened.
+pub fn Play.step(mut p: Play, dt: f32) -> u32 {
+    p.t += dt
+    match p.phase {
+        .Time => {
+            if p.t < p.closing() * OUT { return 0 }
+            // Nobody tapped: an ordinary swing.
+            p.hit = .Missed
+            let off = (p.random() - 0.5) * 0.36
+            p.strike(off)
+            STRUCK
+        }
+        .Fly => {
+            if p.t < p.fly { return 0 }
+            let from = p.y
+            let was = p.x
+            p.x = p.ex
+            p.y = p.ey
+            p.t = 0.0
+            p.placed = false
+            p.pull = 0.0
+            p.phase = .Rest
+            if p.wet {
+                p.strokes += 1
+                p.drop(was, from)
+                return SPLASH
+            }
+            if p.sunk { return HOLED }
+            // Trees stop whatever flies too far to the side or over the green.
+            let end = 0.0 - range.course.hole(p.hole).yards * range.course.YARD
+            p.y = std.f32.clamp(p.y, end - 150.0, 120.0)
+            let side = side_of(p.hole, p.x, p.y)
+            p.x += std.f32.clamp(side, -215.0, 215.0) - side
+            LANDED
+        }
+        .Rest => {
+            if p.t < 0.9 { return 0 }
+            p.t = 0.0
+            // A playoff is one shot, and nobody needs more than four over par.
+            if p.sunk || p.playoff || p.score() >= MOST_OVER { p.phase = .Over; return 0 }
+            let (cx, cy) = p.cup()
+            if p.on_green() && range.dist(p.x, p.y, cx, cy) < 7.0 {
+                // Close enough: the golfer taps it in.
+                p.tx = cx
+                p.ty = cy
+                p.strokes += 1
+                p.putting = true
+                p.wet = false
+                p.sunk = true
+                p.ex = cx
+                p.ey = cy
+                p.fly = 0.35
+                p.phase = .Fly
+                return STRUCK
+            }
+            p.phase = .Aim
+            0
+        }
+        _ => 0,
+    }
+}
+/// After the water, play on from the grass in front of it.
+priv fn Play.drop(mut p: Play, was: f32, from: f32) {
+    p.x = was
+    p.y = from
+    for h in range.course.hazards(p.hole) {
+        if h.sand || !inside(p.hole, h, p.ex, p.ey) { continue }
+        let end = range.course.hole(p.hole).yards * range.course.YARD
+        let (x, y) = range.course.place(p.hole, h.t - (h.r * 0.55 + 30.0) / end, 0.0)
+        if y < from { p.x = x; p.y = y }
+    }
+}
+
+/// The golfer finishes the hole alone, from where the ball is. Returns the shots for the whole hole.
+pub fn Play.finish(mut p: Play) -> u64 {
+    if p.phase == .Over || p.sunk { return p.strokes }
+    let most = (range.course.hole(p.hole).par.to_i64() + MOST_OVER).to_u64()
+    let (x, y) = p.cup()
+    let left = if p.phase == .Fly { range.dist(p.ex, p.ey, x, y) } else { p.left() }
+    // Full shots to the green, and then one putt or two.
+    let full = if left < 55.0 { 0 } else { 1 + (left / (p.longest() * range.course.YARD)).to_u64() }
+    let close = std.f32.clamp(1.0 - left / 60.0, 0.25, 0.95)
+    let putts: u64 = if p.random() < (if full == 0 { close } else { 0.4 }) { 1 } else { 2 }
+    std.num.min(most, p.strokes + full + putts)
+}

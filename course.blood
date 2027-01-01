@@ -6,7 +6,7 @@ pub const HOLES: u64 = 9
 /// Seconds for each hole: a look at it, the shots, and a moment for the score.
 pub const HOLE_TIME: f32 = 5.0
 pub const ROUND_TIME: f32 = 45.0
-priv const LOOK: f32 = 0.6
+pub const LOOK: f32 = 0.6
 priv const SHOTS: f32 = 3.6
 /// How long a yard is drawn, and the middle of the course.
 pub const YARD: f32 = 3.0
@@ -58,6 +58,9 @@ pub fn hazards(n: u64) -> Vec<Hazard> {
     }
 }
 
+/// How far from the tee the fairway begins, as a share of the way to the cup.
+pub fn fairway_from(n: u64) -> f32 { if hole(n).par == 3 { 0.6 } else { 0.11 } }
+
 /// A place on hole `n`: `t` from the tee (0) to the cup (1), and `side` to the right of the fairway's middle.
 pub fn place(n: u64, t: f32, side: f32) -> (f32, f32) {
     let one = hole(n)
@@ -74,6 +77,11 @@ pub struct Round {
     /// Which cup it is played for.
     pub cup: u8 = 0
     pub seed: u64 = 1
+    /// The chance to win that our golfer began with, in percent.
+    pub odds: u8 = 50
+    /// Whether every hole counts, because the player took over, and which ones they played.
+    pub open: bool = false
+    pub by_hand: u16 = 0
 }
 
 /// A repeatable number from 0 up to 1 for each `i`.
@@ -84,7 +92,12 @@ priv fn chance(seed: u64, i: u64) -> f32 {
     ((s >> 20) % 1_000_000).to_f32() / 1_000_000.0
 }
 
-priv fn total(scores: [u8; 9]) -> u64 {
+/// The score on hole `n` for a number from 0 to 1.
+priv fn one_score(luck: f32, n: u64, eagle: f32, birdie: f32, par: f32) -> u8 {
+    let x = luck * 100.0 + hole(n).hard.to_f32() * 0.5
+    if x < eagle { 0 } else if x < eagle + birdie { 1 } else if x < eagle + birdie + par { 2 } else if x < 96.0 { 3 } else { 4 }
+}
+pub fn total(scores: [u8; 9]) -> u64 {
     let n: u64 = 0
     for one in scores { n += one.to_u64() }
     n
@@ -97,8 +110,7 @@ pub fn deal(seed: u64, won: bool, cup: u64) -> Round {
         // Percent of eagles, birdies and pars. The rest are bogeys, some of them double.
         let (eagle, birdie, par): (f32, f32, f32) = if who > 0 { (1.0, 24.0, 50.0) } else if won { (5.0, 37.0, 45.0) } else { (0.0, 18.0, 50.0) }
         for n in 0..HOLES {
-            let x = chance(seed, who * 9 + n) * 100.0 + hole(n).hard.to_f32() * 0.5
-            r.scores[who][n] = if x < eagle { 0 } else if x < eagle + birdie { 1 } else if x < eagle + birdie + par { 2 } else if x < 96.0 { 3 } else { 4 }
+            r.scores[who][n] = one_score(chance(seed, who * 9 + n), n, eagle, birdie, par)
         }
     }
     let first = (chance(seed, 50) * 8.0).to_u64()
@@ -117,6 +129,44 @@ pub fn deal(seed: u64, won: bool, cup: u64) -> Round {
         while total(r.scores[best]) >= ours { if r.scores[best][n] > 0 { r.scores[best][n] -= 1 }; n = (n + 4) % HOLES }
     }
     r
+}
+
+/// How many percent of birdies a golfer makes who wins `odds` percent of rounds against this field. Measured
+/// over 20,000 rounds for each step.
+pub fn birdies(odds: u64) -> f32 {
+    let steps: [(f32, f32); 11] = [(0.7, 0.0), (2.3, 6.0), (7.3, 12.0), (15.6, 18.0), (27.3, 24.0), (42.4, 30.0), (57.1, 36.0), (72.2, 42.0), (86.3, 48.0), (90.6, 54.0), (94.3, 60.0)]
+    let at = odds.to_f32()
+    let (x0, y0) = steps[0]
+    for one in steps {
+        let (x, y) = one
+        if at <= x { return if x == x0 { y } else { y0 + (y - y0) * (at - x0) / (x - x0) } }
+        x0 = x
+        y0 = y
+    }
+    y0
+}
+/// From hole `from` on, nothing is settled any more: deal those holes again for everyone, as they come.
+pub fn Round.reopen(mut r: Round, from: u64, seed: u64) {
+    if r.open { return }
+    r.open = true
+    let ours = birdies(r.odds.to_u64())
+    for who in 0..FIELD {
+        let (eagle, birdie, par): (f32, f32, f32) = if who > 0 { (1.0, 24.0, 50.0) } else { (ours / 12.0, ours, 50.0 - std.f32.max(0.0, ours - 46.0)) }
+        for n in from..HOLES { r.scores[who][n] = one_score(chance(seed, who * 9 + n), n, eagle, birdie, par) }
+    }
+}
+/// Whether our golfer won, or nothing when they share the lead.
+pub fn Round.verdict(r: Round) -> Option<bool> {
+    let best = total(r.scores[1])
+    for who in 2..FIELD { best = std.num.min(best, total(r.scores[who])) }
+    let ours = total(r.scores[0])
+    if ours == best { .None } else { .Some(ours < best) }
+}
+/// How many holes the player played.
+pub fn Round.hands(r: Round) -> u64 {
+    let n: u64 = 0
+    for i in 0..HOLES { n += ((r.by_hand >> i.to_u16()) & 1).to_u64() }
+    n
 }
 
 /// Where a round is after `spent` seconds.
