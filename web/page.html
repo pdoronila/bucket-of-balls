@@ -46,7 +46,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 #watch{position:absolute;top:12px;right:12px;border:4px solid #1d3a2a;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:0 14px}
 #board{position:absolute;top:12px;left:12px;width:212px;background:#fff8e7;border:4px solid #1d3a2a;border-radius:12px;padding:6px 10px 8px;pointer-events:none;font-size:14px;line-height:1.25}#board>b{display:block;font-size:16px}#board small{font-size:13px}#board ol{list-style:none;margin:4px 0 6px;padding:0}#board li{display:flex;justify-content:space-between;gap:8px;padding:1px 5px;border-radius:6px}#board .us{background:#ffc928}#board>div{display:grid;grid-template-columns:repeat(9,1fr);gap:2px}#board>div span{height:19px;border-radius:4px;background:#efe4c8;text-align:center;font-size:12px;line-height:19px}#board>div .low{background:#3fae62;color:#fff}#board>div .high{background:#ff9a7a}#board>div .now{box-shadow:inset 0 0 0 2px #1d3a2a}
 #hole{position:absolute;bottom:16px;left:12px;background:#fff8e7;border:4px solid #1d3a2a;border-radius:12px;padding:6px 12px 8px;pointer-events:none;font-size:15px;line-height:1.3}#hole b{display:block;font-size:17px}#hole span{display:block}
-#auto{position:absolute;right:12px;bottom:16px;border:4px solid #1d3a2a;border-radius:12px;color:#1d3a2a;padding:0 18px;min-height:52px;background:#ffc928}.watching #watch{background:#fff8e7}.playing #c{cursor:grab}
+#auto{position:absolute;right:12px;bottom:16px;border:4px solid #1d3a2a;border-radius:12px;color:#1d3a2a;padding:0 18px;min-height:52px;background:#ffc928}#club{position:absolute;right:12px;bottom:76px;border:4px solid #1d3a2a;border-radius:12px;color:#1d3a2a;padding:2px 14px;min-height:52px;background:#fff8e7;line-height:1.15;text-align:center}#club small,#bag small{display:block;font-size:14px}#bag{position:absolute;right:12px;bottom:16px;width:236px;max-height:calc(100% - 90px);overflow-y:auto;display:grid;gap:6px;background:#1d3a2a;border-radius:16px;padding:8px}#bag[hidden],#club[hidden]{display:none}#bag button{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;border:0;border-radius:10px;background:#fff8e7;color:#1d3a2a;padding:2px 12px;min-height:46px}#bag button[aria-pressed=true]{background:#ffc928}#bag button:disabled{opacity:.5}#wind i{display:inline-block;width:18px;height:18px;margin-right:6px;vertical-align:-4px;background:#1d3a2a;clip-path:polygon(0 38%,55% 38%,55% 8%,100% 50%,55% 92%,55% 62%,0 62%)}.watching #watch{background:#fff8e7}.playing #c{cursor:grab}
 #road{border-top:2px solid #d8c9a6;margin-top:6px;padding-top:5px;max-width:172px;font-size:15px}#road small{display:block;font-size:14px;line-height:1.25}#road .bar{width:100%;background:#d8c9a6}#road .bar i{background:#3fae62}#road .them i{background:#7b46c9}
 #race{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);border:4px solid #1d3a2a;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:4px 16px}#stage:has(#watch:not([hidden])) #tip{right:124px}
 #newsList h3{font-size:17px;margin:12px 0 4px}#newsList ul{margin:0;padding-left:20px}#newsList li{margin:4px 0}
@@ -102,7 +102,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
  body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
  aside{padding:8px 12px 10px;gap:8px;overflow:visible}
  aside>.title{display:none}#watch{right:72px;height:48px;padding:0 10px}#board{width:196px}
- .watching aside{display:none}#stage #tip{left:12px;right:72px;margin:0;font-size:15px;padding:6px 12px}.sign,#board,#watch{transform:translateY(var(--down,0));transition:transform .2s}.watching #watch{transform:none;top:auto;bottom:16px;right:12px;padding:0 20px}#hole{padding:4px 10px 5px;font-size:14px;border-width:3px}#hole b{font-size:16px}.watching #auto{bottom:76px;padding:0 20px}.playing #board{display:none}.gear.stage{display:grid}.version.stage{display:block}#quit{top:12px;right:72px;height:48px;padding:0 10px;transform:translateY(var(--down,0))}.weekly #tip{right:72px!important}
+ .watching aside{display:none}#stage #tip{left:12px;right:72px;margin:0;font-size:15px;padding:6px 12px}.sign,#board,#watch{transform:translateY(var(--down,0));transition:transform .2s}.watching #watch{transform:none;top:auto;bottom:16px;right:12px;padding:0 20px}#hole{padding:4px 10px 5px;font-size:14px;border-width:3px}#hole b{font-size:16px}.watching #auto{bottom:76px;padding:0 20px}#club{bottom:136px}.playing #board{display:none}.gear.stage{display:grid}.version.stage{display:block}#quit{top:12px;right:72px;height:48px;padding:0 10px;transform:translateY(var(--down,0))}.weekly #tip{right:72px!important}
  .cards{grid-auto-flow:column;grid-auto-columns:158px;overflow-x:auto;padding:3px}
  .cards button{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:start;padding:8px 10px;min-height:112px}.cards .cost{grid-area:auto;font-size:18px;padding:4px 8px;text-align:center;align-self:end}
  #team{grid-auto-flow:column;grid-auto-columns:262px;overflow-x:auto;padding:4px}.pro{padding:8px;gap:5px}.pro p{font-size:13px}#team:has(#guest:not([hidden])){grid-template-columns:340px}.out{grid-template-columns:repeat(3,1fr)}
@@ -118,7 +118,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 <button type="button" id="race" hidden></button><button type="button" id="quit" hidden></button>
 <button type="button" class="gear stage"></button><button type="button" class="version stage"></button>
 <div id="board" hidden><b></b><small></small><ol></ol><div></div></div><button type="button" id="watch" hidden></button>
-<div id="hole" hidden><b></b><span></span><span></span><span></span></div><button type="button" id="auto" hidden></button>
+<div id="hole" hidden><b></b><span></span><span></span><span></span><span id="wind"><i></i><span style="display:inline"></span></span></div><button type="button" id="club" aria-haspopup="true" hidden><span></span><small></small></button><div id="bag" role="group" aria-label="Clubs" hidden></div><button type="button" id="auto" hidden></button>
 <p id="tip" role="status"></p>
 <div id="back" role="dialog" aria-labelledby="backT" hidden><h1 id="backT">Welcome back</h1><p id="backP"></p><div class="big" id="backN"></div><button type="button" id="backOk">Nice</button></div>
 </main>
@@ -160,6 +160,7 @@ const WASM = "%%WASM%%";
 const SAVE = 'range-picker-save';
 // What changed, newest first. Every new version adds its own entry at the top.
 const VERSIONS = [
+  ['0.21', 'Wind and clubs', ['Choose from five clubs in cups: a driver flies far and rolls on, a wedge drops and stops', 'The game picks a club that gets there, and the club button changes it', 'Every hole has its own wind, stronger in harder cups: aim into it, or keep the ball low', 'A ball that rolls into sand stays there']],
   ['0.20', 'Play the course', ['Play cups yourself: pull back to aim, let go, then tap as the rings meet', 'Leave a cup alone and it plays itself, or press Auto to finish one you started', 'Balls hop and roll more the harder you hit them, less in the rough, and sand stops them dead', 'Every hole you play counts, and a tie for the lead goes to a playoff', 'Win after playing at least 5 holes yourself for double XP', 'Five new goals, your best round, your longest putt, and holes under par on golfer cards']],
   ['0.19', 'A tidier range', ['The pro tour no longer takes anything away: every 100 trophies win a tour point, and your trophies, perks and staff stay', 'Buy all: one button for every upgrade, club and lesson you can afford, once you have won a trophy', 'The first run shows upgrades one by one, and takes longer, with higher prices', 'No more range robots: funnels and the auto cart do their job. If you own some, you get back what they cost', 'Two helpers at most, and the Loyal crew perk has 2 levels. Trophies spent on more come back', 'Balls that roll into a funnel pay 50% more, and stops on the road ask for a bit more', 'Long arms and Deep pockets are one perk now, Better gear. You keep the better level of the two, and get the other trophies back', 'Golfers earn double XP in rush hours', 'Veteran, on the pro tour, now gives golfers 20% more XP a level', 'New medal goals for the weekly course']],
   ['0.18', 'Welcome back', ['Everyone really works while the game is closed: the coach and the manager buy upgrades, and your caddie and agent do all that they do while you play', 'On the road trip, stops go by and rivals get raced while you are away', 'Come back to a list of what came in, what happened and what is waiting for you', 'Whoever is on a break stays on a break', 'The sign shows how much money you make each second, over the last minute']],
@@ -555,15 +556,28 @@ const boot = async () => {
   for (const el of [document.querySelector('.sign'), $('board'), $('hole'), $('tip')]) fit.observe(el);
   $('watch').onclick = () => { wake(); play(fx[1]); watch(!watching); };
   // Playing a hole by hand. `ph` is the hole that the game keeps, or 0.
-  const LIES = ['On the tee', 'On the fairway', 'In the rough, 75% distance', 'In the sand, half distance', 'On the green'];
+  const LIES = ['On the tee', 'On the fairway', 'In the rough', 'In the sand', 'On the green'];
   const TAPS = ['', 'Perfect!', 'Good hit.', 'Too early.', 'Too late.', 'No tap, so the golfer swung alone.'];
   const IDLE = 20000;
   let ph = 0, pull = null, cam = null, putted = 0;
-  const holeInfo = () => { e.g_p_info(ph, ptr, 21); const v = [...f64(21)]; return { phase: v[0], lie: v[1], hit: v[2], shots: v[3], hole: v[4], par: v[5], yards: v[6], left: v[7], x: v[8], y: v[9], cupX: v[10], reach: v[11], placed: v[12] === 1, tx: v[13], ty: v[14], closing: v[15], t: v[16], wet: v[17] === 1, who: v[18], sunk: v[19] === 1, cupY: v[20] }; };
+  const holeInfo = () => { e.g_p_info(ph, ptr, 30); const v = [...f64(30)]; return { phase: v[0], lie: v[1], hit: v[2], shots: v[3], hole: v[4], par: v[5], yards: v[6], left: v[7], x: v[8], y: v[9], cupX: v[10], reach: v[11], placed: v[12] === 1, tx: v[13], ty: v[14], closing: v[15], t: v[16], wet: v[17] === 1, who: v[18], sunk: v[19] === 1, cupY: v[20], club: v[21], goes: v.slice(22, 27), wx: v[27], wy: v[28], mph: v[29] }; };
   // Take the club on the next tee, a hole that is over and waits for the next one, a playoff, and the last touch.
   let wait = false, trying = false, overAt = 0, playoff = false, touched = 0, said = '', saidEnd = 0;
   const callOut = m => { said = m; saidEnd = performance.now() + 3500; };
-  const setHole = p => { if (ph) e.g_p_free(ph); ph = p; pull = null; overAt = 0; cam = null; camHole = -1; mx = my = -9999; keys.clear(); document.body.classList.toggle('playing', !!p); };
+  // The clubs, from wedge to driver. Keys 1 to 5 take them too.
+  const BAG = ['Wedge', '9-iron', '5-iron', '3-wood', 'Driver', 'Putter'], BEST = ['Stops dead', 'High, stops soon', 'Low, runs up', 'Far, rolls on', 'Farthest, rolls most'];
+  const openBag = on => { $('bag').hidden = !on; if (on) $('bag').querySelector('[aria-pressed=true]')?.focus(); };
+  const takeTo = n => { if (!ph) return; wake(); touched = performance.now(); if (e.g_p_do(ph, 5, n, 0)) { play(fx[1]); swapped++; } openBag(false); cv.focus({ preventScroll: true }); hud(); };
+  let swapped = 0, blown = 0;
+  $('bag').innerHTML = BAG.slice(0, 5).map((n, i) => `<button type="button"><span>${n}<small>${BEST[i]}</small></span><span></span></button>`).reverse().join('');
+  [...$('bag').children].forEach((b, i) => b.onclick = () => takeTo(4 - i));
+  $('club').onclick = () => { wake(); touched = performance.now(); play(fx[1]); openBag(true); };
+  const clubSign = o => {
+    $('club').hidden = o.phase > 0 || o.lie === 4; if ($('club').hidden) { $('bag').hidden = true; return; }
+    put($('club').children[0], BAG[o.club]); put($('club').children[1], Math.round(o.goes[o.club]) + ' yd');
+    if (!$('bag').hidden) [...$('bag').children].forEach((b, i) => { const n = 4 - i; b.disabled = !o.goes[n]; b.setAttribute('aria-pressed', n === o.club); put(b.lastChild, o.goes[n] ? Math.round(o.goes[n]) + ' yd' : o.lie === 0 ? '' : 'Tee only'); });
+  };
+  const setHole = p => { if (ph) e.g_p_free(ph); ph = p; $('bag').hidden = true; pull = null; overAt = 0; cam = null; camHole = -1; mx = my = -9999; keys.clear(); document.body.classList.toggle('playing', !!p); };
   const nextHole = () => { setHole(e.g_p_cup(h, playoff ? 1 : round().hole, seed(), +playoff)); touched = performance.now(); };
   const takeClub = () => { if (ph || !wait || home) return; const n = e.g_take(h); if (!n) return; wait = false; playoff = false; nextHole(); cv.focus({ preventScroll: true }); save(); hud(); };
   // Auto plays on: the rest of this hole at once, and then the others.
@@ -590,7 +604,9 @@ const boot = async () => {
     if (performance.now() < saidEnd) return said;
     if (playoff) return 'Playoff! One shot each, and the closest ball wins. The rival is ' + Math.round(round().ball) + ' yd away.';
     if (o.lie === 4) return putted < 3 ? 'The arrows point downhill, and the ball will bend that way. Aim to the other side.' : '';
-    return o.shots || putted ? '' : 'Pull back anywhere to aim, and let go. Then tap as the rings meet.';
+    if (!o.shots && !putted && !blown) return 'Pull back anywhere to aim, and let go. Then tap as the rings meet.';
+    if (o.mph >= 3 && blown < 4) return 'The blue arrows show where the wind pushes the ball. Aim a little the other way.';
+    return !swapped && blown < 7 ? 'You can change the club. Short ones stop sooner, and long ones stay under the wind.' : '';
   };
   // How our golfer stands against the best rival.
   const place = () => {
@@ -600,6 +616,7 @@ const boot = async () => {
   const holeCard = o => {
     const c = $('hole').children, left = o.lie === 4 && o.phase !== 2 ? Math.max(1, Math.round(o.left * 3)) + ' ft to go' : Math.round(o.left) + ' yd to go';
     put(c[0], playoff ? 'Playoff' : 'Hole ' + (o.hole + 1) + ', par ' + o.par); put(c[1], o.phase === 4 ? o.yards + ' yd' : 'Shot ' + (o.shots + (o.phase < 2 ? 1 : 0)) + ', ' + left); put(c[2], o.phase === 4 ? 'Done in ' + o.shots : LIES[o.lie]); put(c[3], playoff ? 'Tied for the lead' : place());
+    const calm = o.mph < 1; $('wind').hidden = o.lie === 4; put($('wind').children[1], calm ? 'No wind' : 'Wind ' + Math.round(o.mph) + ' mph'); $('wind').children[0].hidden = calm; $('wind').children[0].style.transform = 'rotate(' + Math.round(Math.atan2(o.wy, o.wx) * 180 / Math.PI) + 'deg)'; clubSign(o);
   };
   const holeView = (t, dt) => {
     const o = holeInfo(), green = o.lie === 4;
@@ -610,14 +627,16 @@ const boot = async () => {
       if (near) { xs.push(o.cupX - 40, o.cupX + 40); ys.push(o.cupY + 25); }
       if (o.placed && o.phase < 2) { xs.push(o.tx - 30, o.tx + 30); ys.push(o.ty - 25, o.ty + 25); }
       const l = Math.min(...xs), r = Math.max(...xs), hi = Math.min(...ys), lo = Math.max(...ys), phone = W < 600;
-      const top = phone ? 100 : 110, foot = phone ? 105 : 90;
+      const top = phone ? 100 : 110, foot = phone ? 130 : 110;
       // A pull starts on the ball and goes away from the hole, so there has to be room for it behind the ball.
       const long = Math.max(1, Math.hypot(o.cupX - o.x, o.cupY - o.y)), pullBy = 24 + pullFar() * Math.min(1, 1.15 * o.left * 3 / o.reach), ux = (o.cupX - o.x) / long, uy = (o.cupY - o.y) / long, below = innerHeight - cv.getBoundingClientRect().bottom;
       const pl = pullBy * Math.max(.35, ux), pr = pullBy * Math.max(.35, -ux), pt = pullBy * Math.max(0, uy), pb = pullBy * Math.max(0, -uy) - Math.max(0, below);
       const z = Math.min(k * (green ? 1.9 : 1.4), (W - 40) / (r - l), (H - top - foot) / (lo - hi), (W - 20 - pl) / (r - o.x), (W - 20 - pr) / (o.x - l), (H - foot - pt) / (lo - o.y), (H - top - pb) / (o.y - hi));
       // Where the ball goes: in the middle of what is left.
       const mid = (a, b, size) => a + (size - a - b) / 2, bx = mid(Math.max(20 + (o.x - l) * z, pl), Math.max(20 + (r - o.x) * z, pr), W), by = mid(Math.max(top + (o.y - hi) * z, pt), Math.max(foot + (lo - o.y) * z, pb), H);
-      const want = { z, x: bx - o.x * z, y: by - o.y * z };
+      // On a phone the buttons are stacked in the corner on the right.
+      const ballX = phone && by > H - 215 ? Math.min(bx, W - 115) : bx;
+      const want = { z, x: ballX - o.x * z, y: by - o.y * z };
       if (!cam) cam = want; else { const s = 1 - Math.exp(-dt * 6); for (const i in want) cam[i] += (want[i] - cam[i]) * s; }
     } else {
       // The view holds still while the ball is in the air, unless the ball would leave it.
@@ -639,10 +658,11 @@ const boot = async () => {
     if (keys.size || pull) touched = now;
     const x = keys.has('r') - keys.has('l'), y = keys.has('d') - keys.has('u'); if (x || y) e.g_p_do(ph, 1, x * dt, y * dt);
     const ev = e.g_p_step(ph, dt);
-    if (ev & 1 && o.lie === 4) putted++; if (ev & 1) play(fx[0]); if (ev & 2) play(pops[1], .4); if (ev & 4) play(pops[0], 1); if (ev & 8) { play(fx[3]); play(fx[4]); }
+    if (ev & 1) { if (o.lie === 4) putted++; else blown++; } if (ev & 1) play(fx[0]); if (ev & 2) play(pops[1], .4); if (ev & 4) play(pops[0], 1); if (ev & 8) { play(fx[3]); play(fx[4]); }
   };
-  const holeTap = () => { touched = performance.now(); if (holeInfo().lie === 4) putted++; if (e.g_p_do(ph, 3, 0, 0)) play(fx[0]); };
+  const holeTap = () => { touched = performance.now(); const green = holeInfo().lie === 4; if (e.g_p_do(ph, 3, 0, 0)) { if (green) putted++; else blown++; play(fx[0]); } };
   const holeKey = v => {
+    if (/^(Digit|Numpad)[1-5]$/.test(v.code) && !v.repeat && !v.ctrlKey && !v.metaKey && !v.altKey) { takeTo(v.code.slice(-1) - 1); return; }
     if (v.code !== 'Space' && v.code !== 'Enter' || v.repeat || v.target.closest?.('button')) return;
     v.preventDefault(); wake(); touched = performance.now(); const f = holeInfo().phase; if (f === 1) holeTap(); else if (f === 4) overAt = 1; else e.g_p_do(ph, 2, 0, 0);
   };
@@ -832,7 +852,7 @@ const boot = async () => {
     $('watch').hidden = !watching && !s.cup.left; put($('watch'), watching ? 'Back' : 'Play cup'); $('auto').hidden = !watching || !s.cup.left || !ph && round().hole === 8; put($('auto'), ph || wait ? 'Auto' : 'Play');
     $('board').hidden = !watching; document.querySelector('.sign').hidden = watching || !!ph;
     if (watching) board(s);
-    const o = ph && holeInfo(); $('hole').hidden = !ph; if (ph) holeCard(o);
+    const o = ph && holeInfo(); $('hole').hidden = !ph; if (ph) holeCard(o); else $('club').hidden = $('bag').hidden = true;
     const t = ph ? holeTip(o) : watching ? result(s) : advice(s); put(tip, t); tip.hidden = !t;
   };
   SHELF.forEach(i => $('up' + i).onclick = () => { wake(); if (e.g_buy(h, i)) { play(fx[2]); save(); hud(); if (i === 3) { const x = golfers().list.pop(); floor = x.floor; meet(x, x.name + ' joins you.'); } } });
@@ -952,7 +972,7 @@ const boot = async () => {
     if (watching && !ph) { wake(); return; }
     if (ph) {
       if (v.button || !v.isPrimary) return; wake(); cv.focus({ preventScroll: true });
-      touched = performance.now(); if (holeInfo().phase === 1) holeTap(); else if (holeInfo().phase === 4) overAt = 1; else { move(v); pull = { x: mx, y: my }; }
+      touched = performance.now(); if (!$('bag').hidden) { openBag(false); return; } if (holeInfo().phase === 1) holeTap(); else if (holeInfo().phase === 4) overAt = 1; else { move(v); pull = { x: mx, y: my }; }
       return;
     }
     if (v.button) return; move(v); wake(); cv.focus({ preventScroll: true });
@@ -1152,7 +1172,7 @@ const boot = async () => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { down = 0; seen(); } else { touched = performance.now(); welcome(); } });
 
   const DIR = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
-  addEventListener('keydown', v => { if (v.code === 'Escape' && watching && !document.querySelector('dialog[open]')) watch(false); });
+  addEventListener('keydown', v => { if (v.code === 'Escape' && watching && !document.querySelector('dialog[open]')) { if (!$('bag').hidden) openBag(false); else watch(false); } });
   addEventListener('keydown', v => { if (ph && !document.querySelector('dialog[open]')) holeKey(v); });
   addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !$('settings').open && !$('news').open && !$('card').open && !$('styles').open && !$('ceremony').open && !$('week').open && !$('finish').open && (!watching || ph) && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
   addEventListener('keyup', v => keys.delete(DIR[v.code]));

@@ -2430,6 +2430,55 @@ test "a short putt drops, and water costs a shot" {
     assert q.lie() == range.swing.Lie.Rough
 }
 
+test "the wind pushes high shots most, and is the same again for the same hole" {
+    let p = range.swing.Play.start(range.swing.Player { ring: 0.0 }, 0, 7)
+    assert p.mph() == 0.0
+    p.wx = 0.1
+    let (low, _) = p.drift(300.0)
+    assert p.take(range.swing.WEDGE)
+    let (high, _) = p.drift(300.0)
+    assert low > 20.0 && high > 1.8 * low
+    assert p.take(2)
+    p.aim(0.0, 0.5)
+    let x = p.tx
+    let _ = p.swing()
+    while p.t < p.closing() { let _ = p.step(0.005) }
+    let _ = p.tap()
+    let long = range.dist(p.x, p.y, p.tx, p.ty)
+    until(mut p, .Rest)
+    assert p.x > x + 0.1 * long - 10.0
+    let a = range.swing.Play.start(range.swing.Player {}, 3, 1)
+    let b = range.swing.Play.start(range.swing.Player {}, 3, 2)
+    for key in 0..50u64 {
+        a.blow(key, 40)
+        b.blow(key, 40)
+        assert a.wx == b.wx && a.wy == b.wy
+        assert a.mph() > 1.0 && a.mph() <= 20.0
+        b.blow(key, 90)
+        assert b.mph() < a.mph()
+    }
+}
+test "the game picks a club that gets there, and the driver stays on the tee" {
+    let p = range.swing.Play.start(range.swing.Player {}, 0, 7)
+    assert p.club == range.swing.DRIVER
+    p.strokes = 1
+    let (cx, cy) = p.cup()
+    p.x = cx
+    p.y = cy + 130.0 * 3.0
+    assert p.pick() == 2
+    // Into the wind it takes more club.
+    p.wy = 0.2
+    assert p.pick() == 3
+    p.wy = 0.0
+    p.y = cy + 90.0 * 3.0
+    assert p.pick() == 1
+    p.club = 1
+    assert !p.take(range.swing.DRIVER) && p.take(range.swing.WEDGE)
+    assert p.reach() < 70.0 * 3.0
+    p.y = cy
+    assert p.pick() == range.swing.PUTTER
+}
+
 /// A game whose second golfer is out playing the first cup, with fair odds.
 priv fn at_a_cup(seed: u64) -> Game {
     let g = Game.new(seed)

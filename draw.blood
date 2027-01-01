@@ -830,9 +830,11 @@ priv fn grounds(mut p: Pen, n: u64, k: Paint, time: f32) {
 }
 /// Which grass a cup is played on.
 priv fn cup_paint(cup: u64) -> Paint { paint_of(match cup { 1 => 1, 3 => 2, _ => 0 }) }
-priv fn flag(mut p: Pen, k: Paint, x: f32, y: f32, time: f32) {
+/// `blow` from -1 to 1 is which way it flies and how far.
+priv fn flag(mut p: Pen, k: Paint, x: f32, y: f32, time: f32, blow: f32) {
     p.line(x, y, x, y - 62.0, 3.0, k.pole)
-    p.tri(x, y - 62.0, x + 33.0, y - 51.0 + std.f32.sin(time * 3.0) * 3.0, x, y - 40.0, 0xff5a3c)
+    let size = std.f32.abs(blow)
+    p.tri(x, y - 62.0, x + 33.0 * blow, y - 51.0 + (1.0 - size) * 14.0 + std.f32.sin(time * (2.0 + 5.0 * size)) * 3.0, x, y - 40.0, 0xff5a3c)
 }
 
 /// The hole that a cup is on: fairway, hazards, green, our golfer and the ball.
@@ -857,7 +859,7 @@ pub fn course(g: range.Game, top: f32, bottom: f32) -> Vec<f32> {
     }
     // The flag is out while they putt.
     if !putt || m.shots == m.need {
-        flag(mut p, k, cx, cy, g.time)
+        flag(mut p, k, cx, cy, g.time, 1.0)
     }
     if m.shots < m.need {
         p.oval(bx + high * 0.15, by + 2.0, 6.0, 3.6, SHADE, 0.35)
@@ -884,7 +886,9 @@ pub fn play(one: range.swing.Play, time: f32, top: f32, bottom: f32) -> Vec<f32>
         let dots = std.num.max(3, (far / 24.0).to_u64())
         for i in 1..dots {
             let u = i.to_f32() / dots.to_f32()
-            let up = if green { 0.0 } else { std.f32.sin(3.1415927 * u) * std.f32.min(130.0, far * 0.24) }
+            // In the air, then along the ground to where it stops.
+            let air = if green { 1.0 } else { 1.0 - one.rolls(far) }
+            let up = if green || u > air { 0.0 } else { std.f32.sin(3.1415927 * u / air) * one.height(far) }
             p.oval(one.x + (one.tx - one.x) * u, one.y + (one.ty - one.y) * u - up, if green { 1.1 } else { 2.6 }, if green { 1.1 } else { 2.6 }, 0xfff8e7, 0.9)
         }
         if one.phase == .Aim {
@@ -894,6 +898,7 @@ pub fn play(one: range.swing.Play, time: f32, top: f32, bottom: f32) -> Vec<f32>
         let thin = if green { 1.2 } else { 3.5 }
         p.oval(one.tx, one.ty, r, r * 0.6, 0xfff8e7, 0.3)
         p.ring(one.tx, one.ty, r, r * 0.6, thin, 0xfff8e7, 1.0)
+        if !green { gusts(mut p, one, far, time) }
         if one.phase == .Time {
             let now = one.scale() * std.f32.max(r, if green { 7.0 } else { 26.0 })
             let meet = std.f32.max(r, if green { 7.0 } else { 26.0 })
@@ -911,11 +916,14 @@ pub fn play(one: range.swing.Play, time: f32, top: f32, bottom: f32) -> Vec<f32>
     if !one.sunk || one.phase == .Fly {
         let from = p.out.len()
         if who.tier > 0 { p.ring(one.x - 25.0, one.y + 18.0, 21.0, 10.0, 3.0, match who.tier { 1 => 0x4da3ff, 2 => 0xb57bff, _ => 0xffc928 }, 1.0) }
-        stance(mut p, one.x - 25.0, one.y + 17.0, a * small, if small < 1.0 { 1 } else { who.club }, look_of(who.who))
+        stance(mut p, one.x - 25.0, one.y + 17.0, a * small, if small < 1.0 { 1 } else if one.club < 1 { 0 } else { std.num.min(one.club, 4) - 1 }, look_of(who.who))
         // The view of the green is a close one. There the golfer stands on the side away from the cup.
         if green { p.fit(from, one.x, one.y, 0.6, cx < one.x) }
     }
-    if !green && !(one.phase == .Fly && one.putting) { flag(mut p, k, cx, cy, time) }
+    if !green && !(one.phase == .Fly && one.putting) {
+        let side = std.f32.clamp(one.wx * 8.0, -0.65, 0.65)
+        flag(mut p, k, cx, cy, time, if one.wx < 0.0 { side - 0.35 } else { side + 0.35 })
+    }
     if !one.sunk || one.phase == .Fly {
         let (x, y, high) = one.ball()
         let r = if green || one.putting { 2.8 } else { 5.4 + high * 0.03 }
@@ -923,6 +931,21 @@ pub fn play(one: range.swing.Play, time: f32, top: f32, bottom: f32) -> Vec<f32>
         p.oval(x, y - high, r, r, 0xffffff, 1.0)
     }
     p.out
+}
+/// One, two or three arrowheads from the middle of the landing ring: which way the wind will push the ball, and how much.
+priv fn gusts(mut p: Pen, one: range.swing.Play, far: f32, time: f32) {
+    let (dx, dy) = one.drift(1.0)
+    let force = range.dist(0.0, 0.0, dx, dy)
+    if force < 0.015 { return }
+    let (ux, uy) = (dx / force, dy / force)
+    let size = std.f32.clamp(far * 0.04, 8.0, 21.0)
+    let some = if force < 0.06 { 1u64 } else if force < 0.12 { 2u64 } else { 3u64 }
+    for i in 0..some {
+        let out = size * (0.5 + 1.1 * i.to_f32() + 0.35 * std.f32.sin(time * 5.0 - i.to_f32()))
+        let x = one.tx + ux * (out + size)
+        let y = one.ty + uy * (out + size)
+        for way in [-0.8f32, 0.8] { p.line(x, y, x - ux * size - uy * size * way, y - uy * size + ux * size * way, size * 0.35, 0x1d5fd0) }
+    }
 }
 /// Shrink what was drawn since `from` towards (x, y), and mirror it if asked.
 priv fn Pen.fit(mut p: Pen, from: u64, x: f32, y: f32, size: f32, mirror: bool) {

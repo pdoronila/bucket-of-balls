@@ -11,6 +11,26 @@ pub enum Lie { Tee, Fairway, Rough, Sand, Green }
 @derive(Copy, Eq)
 pub enum Hit { None, Perfect, Good, Early, Late, Missed }
 
+/// A club in the bag: how much of the golfer's longest shot it gives, its landing ring, how much the ball hops and
+/// rolls, how much the wind pushes it, how high it flies, and what is left of its distance in the rough and in sand.
+@derive(Copy)
+pub struct Club { pub far: f32, pub ring: f32, pub roll: f32, pub wind: f32, pub high: f32, pub rough: f32, pub sand: f32 }
+/// Everyone carries all five: wedge, 9-iron, 5-iron, 3-wood and driver. The driver is for tee shots.
+pub const CLUBS: u64 = 5
+pub const WEDGE: u64 = 0
+pub const DRIVER: u64 = 4
+/// What the golfer holds on the green.
+pub const PUTTER: u64 = 5
+pub fn bag(club: u64) -> Club {
+    match club {
+        0 => Club { far: 0.27, ring: 0.7, roll: 0.15, wind: 1.6, high: 1.7, rough: 0.95, sand: 1.0 },
+        1 => Club { far: 0.47, ring: 0.8, roll: 0.45, wind: 1.3, high: 1.35, rough: 0.85, sand: 0.5 },
+        2 => Club { far: 0.71, ring: 0.9, roll: 1.0, wind: 1.0, high: 0.95, rough: 0.8, sand: 0.4 },
+        3 => Club { far: 0.89, ring: 1.0, roll: 1.15, wind: 0.8, high: 0.85, rough: 0.55, sand: 0.25 },
+        _ => Club { far: 1.0, ring: 1.05, roll: 1.25, wind: 0.75, high: 0.8, rough: 0.0, sand: 0.0 },
+    }
+}
+
 /// The golfer who plays: looks, then what counts for a shot.
 @derive(Copy)
 pub struct Player {
@@ -37,11 +57,11 @@ pub fn player(who: u64, tier: u64, club: u64, lessons: u64, stats: [u64; 4], odd
     for i in 0..4u64 { edge[i] = std.f32.clamp(stats[i].to_f32() / usual - 1.0, -0.5, 0.5) }
     Player {
         who: who, tier: tier, club: club,
-        yards: 200.0 + 12.0 * club.to_f32() + 40.0 * edge[2],
-        ring: (0.07 + 0.25 * hard) * (1.0 - 0.3 * edge[1]) * (1.0 - 0.02 * lessons.to_f32()),
+        yards: 232.0 + 12.0 * club.to_f32() + 40.0 * edge[2],
+        ring: (0.08 + 0.235 * hard) * (1.0 - 0.3 * edge[1]) * (1.0 - 0.02 * lessons.to_f32()),
         wide: 80.0 + 70.0 * hard,
         close: (1.2 - 0.4 * hard) * (1.0 + 0.2 * edge[0]),
-        wild: 0.42 + 0.08 * hard,
+        wild: 0.48 + 0.08 * hard,
         luck: 10.0 + 16.0 * edge[3],
     }
 }
@@ -79,6 +99,14 @@ pub struct Play {
     pub putt: f32 = 0.0
     /// One shot from the tee of a par 3, for the closest ball.
     pub playoff: bool = false
+    /// The club in hand.
+    pub club: u64 = DRIVER
+    /// Where the wind pushes a ball, in yards for each yard that it flies. One hundredth is a mile an hour.
+    pub wx: f32 = 0.0
+    pub wy: f32 = 0.0
+    /// How far it pushes the ball that is in the air.
+    pub dx: f32 = 0.0
+    pub dy: f32 = 0.0
     /// Downhill on the green, in yards of drift for each yard of putt.
     pub sx: f32 = 0.0
     pub sy: f32 = 0.0
@@ -118,8 +146,24 @@ pub fn Play.start(player: Player, hole: u64, seed: u64) -> Play {
     let steep = 0.0045 + (p.hole % 3).to_f32() * 0.0008
     p.sx = std.f32.cos(lean) * steep
     p.sy = std.f32.sin(lean) * steep * 0.6
+    p.club = p.pick()
     p
 }
+/// Let the wind of this hole blow. The same key always brings the same wind. Cups that are harder to win have more.
+@overflow(wrap)
+pub fn Play.blow(mut p: Play, key: u64, odds: u64) {
+    let bits = (key + 77) * 6364136223846793005 + 1442695040888963407
+    bits = (bits ^ (bits >> 31)) * 6364136223846793005 + 1442695040888963407
+    let way = ((bits >> 33) % 1000).to_f32() * 0.0062831853
+    let some = 0.25 + ((bits >> 45) % 1000).to_f32() * 0.0015
+    let most = 0.02 + 0.12 * (1.0 - std.num.min(odds, 95).to_f32() / 100.0)
+    let force = std.f32.min(0.2, some * most)
+    p.wx = std.f32.cos(way) * force
+    p.wy = std.f32.sin(way) * force
+    p.club = p.pick()
+}
+/// The wind in miles an hour.
+pub fn Play.mph(p: Play) -> f32 { range.dist(0.0, 0.0, p.wx, p.wy) * 100.0 }
 
 pub fn Play.cup(p: Play) -> (f32, f32) { range.course.place(p.hole, 1.0, 0.0) }
 /// From the ball to the cup.
@@ -155,11 +199,46 @@ priv fn inside(n: u64, h: range.course.Hazard, x: f32, y: f32) -> bool {
 pub fn Play.longest(p: Play) -> f32 {
     p.player.yards
 }
+/// How far a club goes from here in yards, or 0 when it can't be used.
+pub fn Play.reach_of(p: Play, club: u64) -> f32 {
+    let c = bag(club)
+    p.longest() * c.far * (match p.lie() { .Tee => 1.0, .Fairway => if club == DRIVER { 0.0 } else { 1.0 }, .Rough => c.rough, .Sand => c.sand, .Green => 0.0 })
+}
+/// The club for this shot: the shortest one that gets to the cup in this wind, or else the longest. Out of the sand
+/// it is the wedge.
+pub fn Play.pick(p: Play) -> u64 {
+    if p.lie() == .Green { return PUTTER }
+    if p.lie() == .Sand { return WEDGE }
+    let (cx, cy) = p.cup()
+    let left = std.f32.max(1.0, p.left())
+    let help = (p.wx * (cx - p.x) + p.wy * (cy - p.y)) / left
+    let best = WEDGE
+    for n in 0..CLUBS {
+        if p.reach_of(n) * (1.0 + help * bag(n).wind) >= left / range.course.YARD * 1.02 { return n }
+        if p.reach_of(n) > p.reach_of(best) { best = n }
+    }
+    best
+}
+/// Take another club. The landing ring stays where it is, or comes closer.
+pub fn Play.take(mut p: Play, club: u64) -> bool {
+    if p.phase != .Aim || club >= CLUBS || p.reach_of(club) < 1.0 { return false }
+    p.club = club
+    if p.placed { p.point(p.tx, p.ty) }
+    true
+}
+/// How far the wind pushes a shot this long with the club in hand.
+pub fn Play.drift(p: Play, far: f32) -> (f32, f32) {
+    let push = far * (if p.club < CLUBS { bag(p.club).wind } else { 0.0 })
+    (p.wx * push, p.wy * push)
+}
+/// How high a shot this long flies, and the last part of it that is hops and roll on the fairway.
+pub fn Play.height(p: Play, far: f32) -> f32 { std.f32.min(150.0, std.f32.min(130.0, far * 0.24) * bag(p.club).high) }
+pub fn Play.rolls(p: Play, far: f32) -> f32 { (0.03 + 0.15 * std.f32.min(1.0, far / 690.0)) * bag(p.club).roll }
 /// The farthest that a full pull goes from here. Near the cup it is shorter, for a finer aim.
 pub fn Play.reach(p: Play) -> f32 {
     let left = p.left()
     if p.lie() == .Green { return left * 1.6 + 16.0 }
-    let most = p.longest() * range.course.YARD * (match p.lie() { .Sand => 0.5, .Rough => 0.75, _ => 1.0 })
+    let most = p.reach_of(p.club) * range.course.YARD
     std.f32.min(most, left * 1.35 + 20.0)
 }
 /// How long the ring takes to close.
@@ -168,7 +247,9 @@ pub fn Play.closing(p: Play) -> f32 { p.player.close }
 pub fn Play.ring(p: Play, far: f32) -> f32 {
     if p.lie() == .Green { return 7.0 }
     // Never much wider than the fairway.
-    std.f32.clamp(far * p.player.ring, 9.0, p.player.wide)
+    let c = bag(p.club)
+    let bad = match p.lie() { .Sand => if p.club == WEDGE { 1.0 } else { 1.7 }, .Rough => if p.club > 2 { 1.4 } else { 1.0 }, _ => 1.0 }
+    std.f32.clamp(far * p.player.ring * c.ring * bad, 9.0, p.player.wide)
 }
 /// The size of the closing ring against the landing ring. They meet at 1, on the way in and on the way out.
 pub fn Play.scale(p: Play) -> f32 {
@@ -257,56 +338,64 @@ priv fn Play.strike(mut p: Play, off: f32) {
     let r = std.f32.sqrt(p.random()) * ring
     let long = far * (1.0 + miss * 1.2)
     let turn = far * miss * 0.75
-    p.ex = p.x + ux * long - uy * turn + std.f32.cos(a) * r
-    p.ey = p.y + uy * long + ux * turn + std.f32.sin(a) * r * 0.6
+    let (dx, dy) = p.drift(long)
+    p.dx = dx
+    p.dy = dy
+    p.ex = p.x + ux * long - uy * turn + std.f32.cos(a) * r + dx
+    p.ey = p.y + uy * long + ux * turn + std.f32.sin(a) * r * 0.6 + dy
     p.fly = 0.75 + far / 480.0
-    p.carry = 1.0
     let (cx, cy) = p.cup()
-    if range.dist(p.ex, p.ey, cx, cy) < 5.0 { p.ex = cx; p.ey = cy; p.sunk = true; p.hop(); return }
+    if range.dist(p.ex, p.ey, cx, cy) < 5.0 { p.ex = cx; p.ey = cy; p.sunk = true }
+    p.hop()
+    if p.sunk { return }
     for h in range.course.hazards(p.hole) {
         if h.sand || !inside(p.hole, h, p.ex, p.ey) { continue }
         // Luck skips a ball off the edge of the water now and then.
-        if p.random() * 100.0 < p.player.luck { p.ex = p.x + ux * long * 0.6; p.ey = p.y + uy * long * 0.6; if !inside(p.hole, h, p.ex, p.ey) { p.hop(); return } }
+        if p.random() * 100.0 < p.player.luck { p.dx = 0.0; p.dy = 0.0; p.ex = p.x + ux * long * 0.6; p.ey = p.y + uy * long * 0.6; if !inside(p.hole, h, p.ex, p.ey) { p.hop(); return } }
         p.wet = true
         return
     }
-    p.hop()
 }
 /// The ball lands short of where it stops, and hops and rolls the rest. The harder it was hit, the more it hops and
-/// the farther it runs. Rough grabs it after a low hop or two, and sand holds it where it lands.
+/// the farther it runs. Rough grabs it after a low hop or two, and sand or water
+/// holds it where it lands or rolls in.
 priv fn Play.hop(mut p: Play) {
     let long = std.f32.max(1.0, range.dist(p.x, p.y, p.ex, p.ey))
     let power = std.f32.min(1.0, long / 690.0)
-    let out = 0.03 + 0.15 * power
-    let carry = 1.0 - out
-    let x = p.x + (p.ex - p.x) * carry
-    let y = p.y + (p.ey - p.y) * carry
-    for h in range.course.hazards(p.hole) {
-        // Nothing rolls across water or sand.
-        for i in 0..6u64 {
-            let u = i.to_f32() * 0.2
-            if inside(p.hole, h, x + (p.ex - x) * u, y + (p.ey - y) * u) { return }
+    let out = p.rolls(long)
+    let roll = bag(p.club).roll
+    let (x, y) = p.at(1.0 - out)
+    p.carry = 1.0
+    p.hops = 0
+    p.run = 0.0
+    let held = false
+    for i in 0..6u64 {
+        let (ax, ay) = p.at(1.0 - out * (1.0 - i.to_f32() * 0.2))
+        for h in range.course.hazards(p.hole) {
+            if !held && inside(p.hole, h, ax, ay) { held = true; p.ex = ax; p.ey = ay; p.sunk = false }
         }
+        if held { return }
     }
     if ground(p.hole, x, y) == .Rough || ground(p.hole, p.ex, p.ey) == .Rough {
         p.carry = 1.0 - out * 0.3
-        p.hops = 1 + (power * 1.4).to_u64()
+        p.hops = 1 + (power * 1.4 * std.f32.min(1.0, roll)).to_u64()
         p.run = 0.2 + 0.19 * power
         p.fly += p.run
         return
     }
-    p.carry = carry
-    p.hops = 1 + (power * 3.4).to_u64()
+    p.carry = 1.0 - out
+    p.hops = 1 + (power * 3.4 * roll).to_u64()
     p.run = 0.42 + power
     p.fly += p.run
 }
 priv fn Play.on_green(p: Play) -> bool { p.lie() == .Green }
 
-/// How far a shot is off a straight line at `u` of its way: putts bend downhill more and more.
+/// How far a shot is off a straight line at `u` of its way: putts bend downhill more and more, and so does
+/// a ball in the wind.
 priv fn Play.at(p: Play, u: f32) -> (f32, f32) {
     let x = p.x + (p.ex - p.x) * u
     let y = p.y + (p.ey - p.y) * u
-    if !p.putting { return (x, y) }
+    if !p.putting { return (x + p.dx * (u * u - u), y + p.dy * (u * u - u)) }
     let long = range.dist(p.x, p.y, p.ex, p.ey)
     let bend = (u * u - u) * long * long
     (x + p.sx * bend, y + p.sy * bend)
@@ -361,7 +450,7 @@ pub fn Play.ball(p: Play) -> (f32, f32, f32) {
         u = u / air
     }
     let (x, y) = p.at(u * p.carry)
-    (x, y, std.f32.max(0.0, std.f32.sin(3.1415927 * u)) * std.f32.min(130.0, long * 0.24))
+    (x, y, std.f32.max(0.0, std.f32.sin(3.1415927 * u)) * p.height(long))
 }
 
 /// Shots over or under par.
@@ -423,6 +512,7 @@ pub fn Play.step(mut p: Play, dt: f32) -> u32 {
                 return STRUCK
             }
             p.phase = .Aim
+            p.club = p.pick()
             0
         }
         _ => 0,

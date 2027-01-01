@@ -284,7 +284,9 @@ pub fn g_p_new(h: u64, hole: u32, seed: u32, odds: u32) -> u64 {
     for i in 0..g.golfer_count() { if g.strength(g.skills[i]) > g.strength(g.skills[best]) { best = i } }
     let who = g.player(best, odds.to_u64())
     std.hot.box_put<Game>(h, move g)
-    std.hot.box_new<range.swing.Play>(range.swing.Play.start(who, hole.to_u64(), seed.to_u64()))
+    let one = range.swing.Play.start(who, hole.to_u64(), seed.to_u64())
+    one.blow(seed.to_u64(), odds.to_u64())
+    std.hot.box_new<range.swing.Play>(move one)
 }
 /// Take over the cup that is on: 1 more than the hole to play, or 0 when the golfer is not on a tee.
 @export("g_take")
@@ -298,9 +300,12 @@ pub fn g_take(h: u64) -> u32 {
 @export("g_p_cup")
 pub fn g_p_cup(h: u64, hole: u32, seed: u32, playoff: u32) -> u64 {
     let g = std.hot.box_take<Game>(h)
-    let who = g.player(g.cup_golfer, g.round.odds.to_u64())
+    let odds = g.round.odds.to_u64()
+    let who = g.player(g.cup_golfer, odds)
+    let wind = g.round.breeze(hole.to_u64() + playoff.to_u64() * 9)
     std.hot.box_put<Game>(h, move g)
     let one = range.swing.Play.start(who, hole.to_u64(), seed.to_u64())
+    one.blow(wind, odds)
     one.playoff = playoff == 1
     std.hot.box_new<range.swing.Play>(move one)
 }
@@ -341,7 +346,7 @@ pub fn g_give_back(h: u64) {
 @export("g_p_free")
 pub fn g_p_free(p: u64) { let _ = std.hot.try_box_drop<range.swing.Play>(p) }
 /// What the player does: 0 aim with a pull of (x, y), up to 1 long, 1 nudge the ring, 2 let go, 3 tap, 4 put the
-/// ring away. Returns 1 when a swing begins or the ball is hit.
+/// ring away, 5 take club x. Returns 1 when a swing begins or the ball is hit.
 @export("g_p_do")
 pub fn g_p_do(p: u64, what: u32, x: f32, y: f32) -> u32 {
     let one = std.hot.box_take<range.swing.Play>(p)
@@ -351,6 +356,7 @@ pub fn g_p_do(p: u64, what: u32, x: f32, y: f32) -> u32 {
         1 => one.nudge(x, y),
         2 => { done = one.swing() }
         3 => { done = one.tap() }
+        5 => { done = one.take(x.to_u64()) }
         _ => one.cancel(),
     }
     std.hot.box_put<range.swing.Play>(p, move one)
@@ -375,7 +381,9 @@ pub fn g_p_draw(p: u64, time: f32, top: f32, bottom: f32, mut out: [f32]) -> u32
 }
 /// Phase (0 aim, 1 time, 2 fly, 3 rest, 4 over), lie (tee, fairway, rough, sand, green), last tap (none, perfect,
 /// good, early, late, missed), shots, hole, par, yards, yards left, ball x and y, cup x, reach, whether the ring
-/// is out, its x and y, how long the ring takes, seconds in this phase, whether it was wet, who plays, whether it is in, cup y.
+/// is out, its x and y, how long the ring takes, seconds in this phase, whether it was wet, who plays, whether it is in, cup y,
+/// the club (wedge to driver, putter), how many yards each of the five goes from here, the wind's push to the right
+/// and down for each yard with this club, and its speed.
 @export("g_p_info")
 pub fn g_p_info(p: u64, mut out: [f64]) {
     let one = std.hot.box_take<range.swing.Play>(p)
@@ -385,8 +393,10 @@ pub fn g_p_info(p: u64, mut out: [f64]) {
     let phase = match one.phase { .Aim => 0.0, .Time => 1.0, .Fly => 2.0, .Rest => 3.0, .Over => 4.0 }
     let lie = match one.lie() { .Tee => 0.0, .Fairway => 1.0, .Rough => 2.0, .Sand => 3.0, .Green => 4.0 }
     let hit = match one.hit { .None => 0.0, .Perfect => 1.0, .Good => 2.0, .Early => 3.0, .Late => 4.0, .Missed => 5.0 }
+    let (wx, wy) = one.drift(1.0)
     let v: Vec<f64> = [phase, lie, hit, one.strokes.to_f64(), one.hole.to_f64(), hole.par.to_f64(), hole.yards.to_f64(), (one.left() / range.course.YARD).to_f64(), x.to_f64(), y.to_f64(),
-        cx.to_f64(), one.reach().to_f64(), if one.placed { 1.0 } else { 0.0 }, one.tx.to_f64(), one.ty.to_f64(), one.closing().to_f64(), one.t.to_f64(), if one.wet { 1.0 } else { 0.0 }, one.player.who.to_f64(), if one.sunk { 1.0 } else { 0.0 }, cy.to_f64()]
+        cx.to_f64(), one.reach().to_f64(), if one.placed { 1.0 } else { 0.0 }, one.tx.to_f64(), one.ty.to_f64(), one.closing().to_f64(), one.t.to_f64(), if one.wet { 1.0 } else { 0.0 }, one.player.who.to_f64(), if one.sunk { 1.0 } else { 0.0 }, cy.to_f64(),
+        one.club.to_f64(), one.reach_of(0).to_f64(), one.reach_of(1).to_f64(), one.reach_of(2).to_f64(), one.reach_of(3).to_f64(), one.reach_of(4).to_f64(), wx.to_f64(), wy.to_f64(), one.mph().to_f64()]
     std.hot.box_put<range.swing.Play>(p, move one)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
 }
