@@ -561,6 +561,24 @@ pub fn g_records(h: u64, mut out: [f64]) {
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i].to_f64() }
 }
 
+/// The weather: its kind, seconds left, which way the wind blows, and 1 where it is night or 2 where it snows.
+@export("g_sky")
+pub fn g_sky(h: u64, mut out: [f64]) {
+    let g = std.hot.box_take<Game>(h)
+    let s = g.sky
+    let place: f64 = if g.area == range.ROAD && range.road.look(g.done) == 2 { 2.0 } else if range.draw.is_night(g.area) { 1.0 } else { 0.0 }
+    std.hot.box_put<Game>(h, move g)
+    let v = [s.kind.to_f64(), std.f32.max(0.0, s.left).to_f64(), s.way.to_f64(), place]
+    for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
+}
+/// Start some weather now, for trying it out.
+@export("g_sky_set")
+pub fn g_sky_set(h: u64, kind: u32, right: u32) {
+    let g = std.hot.box_take<Game>(h)
+    g.begin_sky(std.num.min(kind.to_u64(), range.RAINBOW), if right > 0 { 1.0 } else { -1.0 })
+    std.hot.box_put<Game>(h, move g)
+}
+
 /// Seconds of rush hour left, percent per goal, then done (0 or 1), progress and target for each goal.
 @export("g_goals")
 pub fn g_goals(h: u64, mut out: [f64]) -> u32 {
@@ -1028,6 +1046,8 @@ pub fn root(flag: u32) -> u32 {
         g_p_free(hole)
         g_career(h, 0, mut save)
         g_feel(h, 0, mut save)
+        g_sky(h, mut save)
+        g_sky_set(h, 0, 0)
         let _ = g_portrait(0, 0, 0, 0, mut buf)
         let _ = g_buy_perk(h, 0)
         let _ = g_away(h, 0.0)

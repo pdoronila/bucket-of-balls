@@ -183,7 +183,13 @@ pub struct Result { pub week: u64 = 0, pub best: [f64; 2] = [0.0; 2], pub medals
 /// earned at the end of each minute.
 pub struct Tally { pub reached: [f32; 3] = [0.0; 3], pub minutes: [f64; 10] = [0.0; 10] }
 
+/// The weather on the range: what it is, seconds left of it, how long it lasts in all, and which way the wind blows.
+/// Not saved, so every visit starts dry.
+@derive(Copy)
+pub struct Sky { pub kind: u64 = CLEAR, pub left: f32 = 0.0, pub long: f32 = 0.0, pub way: f32 = 1.0, pub next: f32 = 200.0, pub last: u64 = 0 }
+
 pub struct Game {
+    pub sky: Sky
     pub weekly: Weekly
     pub tally: Tally
     /// All sales since the game was opened or this run began, for the rate on the sign. Not saved.
@@ -346,7 +352,7 @@ pub fn Game.random(mut g: Game) -> f32 {
 
 pub fn Game.new(seed: u64) -> Game {
     let g = Game {
-        income: 0.0, closed: false, weekly: Weekly {}, tally: Tally {}, results: [], golds: 0, medals: 0, this_week: 0, hall: Hall {}, plaques: [], bench: [0; 69], second: Entry {}, cup_paid: 0, hands: false, hand: Hand {}, cup_last: 0, px: WORLD_W / 2.0, py: TEE_Y - 50.0, facing: 1.0, stride: 0.0, moving: false,
+        sky: Sky {}, income: 0.0, closed: false, weekly: Weekly {}, tally: Tally {}, results: [], golds: 0, medals: 0, this_week: 0, hall: Hall {}, plaques: [], bench: [0; 69], second: Entry {}, cup_paid: 0, hands: false, hand: Hand {}, cup_last: 0, px: WORLD_W / 2.0, py: TEE_Y - 50.0, facing: 1.0, stride: 0.0, moving: false,
         going: false, gx: 0.0, gy: 0.0, balls: [], shots: [], rolls: [], funnels: 0, golfers: [], notes: [], puffs: [], helpers: [],
         held: 0, held_worth: 0, money: 0.0, collected: 0, tool: 0, shoes: 0, washer: 0, extra_golfers: 0, skills: [Skill {}; 15], guest: .None, scouted: 0, stars: [0; 6], album: [0; 12], rainbow: [0; 3], risen: [0; 69], careers: [Career {}; 69],
         wallet: .None, lost: 45.0, found: false, favor: Favor {}, quiet: 100.0, cups: 0, seasons: 0, cup_left: 0.0, cup_golfer: 0, round: range.course.Round {}, buddies: 0, buddy_news: 0, style: [0; 3], underdog: false, tour: Tour {}, caddie_did: 0, caddie_who: 0, waited: 0.0, new_levels: 0,
@@ -434,7 +440,7 @@ pub fn Game.value(g: Game, worth: u64) -> f64 {
         * std.f64.pow(2.0, g.tour.levels[0].to_f64())
     let sale = std.f64.floor(sale * (100 + g.cup_bonus()).to_f64() / 100.0)
     let sale = std.f64.floor(sale * (100 + FAME_BONUS * g.perk(.Fame)).to_f64() / 100.0)
-    let sale = std.f64.floor(sale * g.flow().to_f64())
+    let sale = std.f64.floor(sale * g.flow().to_f64() * (if g.sky.kind == RAIN { RAIN_PAY } else { 1.0 }))
     let sale = std.f64.floor(sale * (100 + g.hall.honor + g.golds).to_f64() / 100.0)
     if g.area != ROAD { return sale }
     std.f64.floor(std.f64.min(range.road.MOST, sale * range.road.worth(g.done) * std.f64.pow(BALL_STEP, g.balls_level.to_f64()) * std.f64.pow(NAME_STEP, g.perk(.Road).to_f64())))
@@ -921,7 +927,7 @@ pub fn Game.with_buddy(g: Game, golfer: u64) -> bool {
 }
 /// How often a golfer would swing if there were no limit to it.
 priv fn Game.pace(g: Game, golfer: u64) -> f32 {
-    g.skills[golfer].swing_time() * (if g.with_buddy(golfer) { BUDDY_PACE } else { 1.0 }) / (1.0 + HANDS_PACE * g.perk(.Hands).to_f32())
+    (if g.sky.kind == SUN { SUN_PACE } else { 1.0 }) * g.skills[golfer].swing_time() * (if g.with_buddy(golfer) { BUDDY_PACE } else { 1.0 }) / (1.0 + HANDS_PACE * g.perk(.Hands).to_f32())
 }
 /// Nobody swings faster than this. Whatever pace is left makes every ball worth more instead.
 pub const QUICKEST: f32 = 0.4
@@ -1149,7 +1155,7 @@ priv fn Game.welcome_regulars(mut g: Game) {
 }
 
 pub fn start_money(level: u64) -> u64 { match level { 0 => 0, 1 => 250, 2 => 2_500, _ => 25_000 } }
-pub fn Game.gold_odds(g: Game) -> f32 { if g.weekly.rule > 0 { return if g.weekly.rule == RUSH { 0.35 } else { 0.03 } }; gold_chance(g.area) + 0.02 * g.perk(.Luck).to_f32() }
+pub fn Game.gold_odds(g: Game) -> f32 { if g.weekly.rule > 0 { return if g.weekly.rule == RUSH { 0.35 } else { 0.03 } }; gold_chance(g.area) + 0.02 * g.perk(.Luck).to_f32() + if g.sky.kind == RAINBOW { RAINBOW_GOLD } else { 0.0 } }
 
 /// Trophies already spent on perks.
 pub fn Game.spent(g: Game) -> u64 {
@@ -1311,6 +1317,8 @@ pub fn Game.buy_all(mut g: Game) -> u64 {
     }
     n
 }
+/// The most of the money that the manager spends on better balls.
+pub const BALLS_SHARE: f64 = 0.8
 /// What the staff, the agent and the caddie each do in one go. True after a restart.
 priv fn Game.work_office(mut g: Game) -> bool {
     if g.at_work(.Coach) {
@@ -1323,10 +1331,12 @@ priv fn Game.work_office(mut g: Game) -> bool {
         if g.next_class(g.money / 10.0 + 1.0) is .Some(c) { let _ = g.take_class(c) }
     }
     if g.at_work(.Manager) {
-        // One thing at a time, but better balls as long as there is money.
+        // One thing at a time, for a quarter of the money at most. Better balls may take nearly all of it, since
+        // on the road there is little else to save for.
         for i in 0..20u64 {
-            let .Some((u, _)) = g.next_upgrade(g.money / 4.0 + 1.0) else { break }
-            if !g.buy(u) || u != .Balls { break }
+            if g.next_upgrade(g.money / 4.0 + 1.0) is .Some((u, _)) { if u != .Balls { let _ = g.buy(u); break } }
+            let .Some(c) = g.cost(.Balls) else { break }
+            if c > g.money * BALLS_SHARE || !g.buy(.Balls) { break }
         }
     }
     let renewed = g.run_agent()
@@ -1874,6 +1884,7 @@ pub fn Game.work_alone(mut g: Game, seconds: f32) -> Report {
     let pace: f32 = if nights >= 2 { 1.0 } else { 0.5 }
     r.counted = time
     g.closed = true
+    g.sky = Sky {}
     let goals = g.goals_done()
     let left = time * pace
     // Parts of a ball and of XP wait for the next slice.
@@ -2498,6 +2509,68 @@ pub fn Game.teach(mut g: Game, golfer: u64) -> bool {
     true
 }
 
+// ── The weather ────────────────────────────────────────────────────────────────────────────────
+
+pub const CLEAR: u64 = 0
+pub const WIND: u64 = 1
+pub const RAIN: u64 = 2
+pub const SUN: u64 = 3
+pub const RAINBOW: u64 = 4
+/// How long most weather lasts, and a rainbow, which follows one rain in two.
+pub const SKY_TIME: f32 = 50.0
+pub const RAINBOW_TIME: f32 = 20.0
+/// Every third golfer waits under an umbrella while it rains, and sales pay more.
+pub const RAIN_PAY: f64 = 1.6
+/// The time between swings in the sun, as a share of the usual time.
+pub const SUN_PACE: f32 = 0.6667
+/// How many more of all balls are golden under a rainbow.
+pub const RAINBOW_GOLD: f32 = 0.15
+/// How fast the wind rolls a ball that has just landed, and for how many seconds. It gets slower all the while.
+pub const BLOW: f32 = 110.0
+pub const BLOW_TIME: f32 = 4.0
+
+/// Start and end the weather. The weekly course has its own rules instead.
+priv fn Game.tick_sky(mut g: Game, dt: f32) {
+    if g.weekly.rule > 0 { return }
+    if g.sky.kind == CLEAR {
+        g.sky.next -= dt
+        if g.sky.next > 0.0 { return }
+        // Never the same twice in a row.
+        let pick = 1 + std.num.min(2, (g.random() * 3.0).to_u64())
+        if pick == g.sky.last { pick = pick % 3 + 1 }
+        let way: f32 = if g.random() < 0.5 { -1.0 } else { 1.0 }
+        g.begin_sky(pick, way)
+        return
+    }
+    g.sky.left -= dt
+    if g.sky.left > 0.0 { return }
+    if g.sky.kind == RAIN && g.random() < 0.5 { g.begin_sky(RAINBOW, 1.0); return }
+    let r = g.random()
+    g.sky.kind = CLEAR
+    g.sky.left = 0.0
+    g.sky.next = 70.0 + r * 60.0
+}
+pub fn Game.begin_sky(mut g: Game, kind: u64, way: f32) {
+    let long = if kind == RAINBOW { RAINBOW_TIME } else { SKY_TIME }
+    g.sky = Sky { kind: kind, left: long, long: long, way: way, last: if kind == RAINBOW { RAIN } else { kind } }
+}
+/// Whether a golfer sits out the rain.
+pub fn Game.shelters(g: Game, golfer: u64) -> bool { g.sky.kind == RAIN && golfer % 3 == 2 }
+/// Roll the balls that have just landed along with the wind. They gather on one side, and funnels catch those that
+/// come past.
+priv fn Game.blow(mut g: Game, dt: f32) {
+    let moved = false
+    for i in 0..g.balls.len() {
+        let b = g.balls[i]
+        let t = (g.time - b.born) / BLOW_TIME
+        if t < 0.0 || t >= 1.0 { continue }
+        b.x = std.f32.clamp(b.x + g.sky.way * BLOW * (1.0 - t) * dt, EDGE + 14.0, WORLD_W - EDGE - 14.0)
+        g.balls[i] = b
+        moved = true
+    }
+    if moved && g.funnels > 0 { g.tip_in() }
+}
+
 // ── Golfers ────────────────────────────────────────────────────────────────────────────────────
 
 /// The tee marker of mat `i`, where that golfer's ball sits.
@@ -2543,7 +2616,7 @@ priv fn Game.tick_rush(mut g: Game, dt: f32) -> bool {
 priv fn Game.golf(mut g: Game, dt: f32) -> u32 {
     let hits: u32 = 0
     for i in 0..g.golfers.len() {
-        if g.is_playing(i) { continue }
+        if g.is_playing(i) || g.shelters(i) { continue }
         let one = g.golfers[i]
         one.since += dt
         one.glow = std.f32.max(0.0, one.glow - dt * 0.8)
@@ -2933,6 +3006,8 @@ pub fn Game.step(mut g: Game, dt: f32, ix: f32, iy: f32) -> Events {
     let cup = g.play_cup(dt)
     g.walk(dt, ix, iy)
     let rush = g.tick_rush(dt)
+    g.tick_sky(dt)
+    if g.sky.kind == WIND { g.blow(dt) }
     g.lose_wallet(dt)
     let favor = g.run_favor(dt)
     let wallet = g.found

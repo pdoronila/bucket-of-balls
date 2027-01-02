@@ -114,7 +114,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 </style></head><body>
 <main id="stage">
 <canvas id="c" tabindex="0" aria-label="Driving range. Walk with the arrow keys or WASD. Click balls near you to pick them up, then walk to the hut to sell them."></canvas>
-<div class="sign"><div class="big" id="money">$0</div><div id="rate"></div><div>Carrying <span id="held">0 / 5</span></div><div class="bar"><i id="fill"></i></div><div id="load"></div><div id="trial" hidden><b></b><small></small><small></small><div class="bar"><i></i></div><small></small><small></small></div><div id="road" hidden><b></b><small></small><div class="bar"><i></i></div><div class="bar them"><i></i></div><small></small></div></div>
+<div class="sign"><div class="big" id="money">$0</div><div id="rate"></div><div id="sky" hidden></div><div>Carrying <span id="held">0 / 5</span></div><div class="bar"><i id="fill"></i></div><div id="load"></div><div id="trial" hidden><b></b><small></small><small></small><div class="bar"><i></i></div><small></small><small></small></div><div id="road" hidden><b></b><small></small><div class="bar"><i></i></div><div class="bar them"><i></i></div><small></small></div></div>
 <button type="button" id="race" hidden></button><button type="button" id="quit" hidden></button>
 <button type="button" class="gear stage"></button><button type="button" class="version stage"></button>
 <div id="board" hidden><b></b><small></small><ol></ol><div></div></div><button type="button" id="watch" hidden></button>
@@ -160,6 +160,7 @@ const WASM = "%%WASM%%";
 const SAVE = 'range-picker-save';
 // What changed, newest first. Every new version adds its own entry at the top.
 const VERSIONS = [
+  ['0.24', 'Weather', ['Wind rolls balls to one side of the range', 'In the rain some golfers wait under umbrellas, but sales pay 60% more', 'Golfers swing 50% faster in the sun, or under a full moon', 'Sometimes a rainbow follows the rain, and brings golden balls', 'The manager buys better balls much sooner']],
   ['0.23', 'By the sea', ['A second course of nine holes, for the State Open and every cup after it', 'Sea along the fairways, streams to carry, small bunkers right where you want to land, and an island green', 'It blows harder by the sea', 'The caddie now prestiges your best golfer too, instead of sending them from cup to cup without a break']],
   ['0.22', 'Every golfer plays their own way', ['Aim, power, pace and luck make a much bigger difference when you play a cup, and the card on the first tee shows what your golfer is good at', 'A golfer\u2019s card shows what their stats do in cups, in numbers', 'Shinies and golfers with many prestiges play better all round', 'Three new goals, and your longest drive']],
   ['0.21', 'Wind and clubs', ['Choose from five clubs in cups: a driver flies far and rolls on, a wedge drops and stops', 'The game picks a club that gets there, and the club button changes it', 'Every hole has its own wind, stronger in harder cups: aim into it, or keep the ball low', 'A ball that rolls into sand stays there']],
@@ -446,7 +447,7 @@ const boot = async () => {
   let won = [], sets = [];
   const fullSets = s => PEOPLE.map((_, w) => w).filter(w => { const at = Math.floor(w / 53), bit = v => Math.floor(v / 2 ** (w % 53)) % 2; return bit(s.rainbow[at]) && [0, 1, 2, 3].every(t => bit(s.album[t + at * 4])); });
   let plaqued = -1, goSure = 0, nag = '', nagEnd = 0;
-  const say = s => { nag = s; nagEnd = performance.now() + 3000; };
+  const say = (s, long = 3000) => { nag = s; nagEnd = performance.now() + long; };
   // A finished goal may speak over a big moment, so say it again after.
   const tell = m => { say(m); setTimeout(() => { if (nag.startsWith('Goal done')) say(m); }, 3100); };
   const advice = s => {
@@ -698,6 +699,15 @@ const boot = async () => {
   const perSecond = n => cash(n < 100 ? Math.round(n * 100) / 100 : Math.round(n)) + ' a second';
   // What sales brought in each second, over the last minute of play. Time away and weekly runs don't count.
   let flow = [], played = 0;
+  // The weather: its name by day, at night and in the snow, then what the sign and the tip say.
+  const SKY = [null, [['Wind'], () => 'balls roll', () => 'The wind rolls balls to one side as they land. Gather them there.'], [['Rain', 'Rain', 'Snow'], () => 'sales +60%', n => n + '! Some golfers wait under umbrellas, but sales pay 60% more.'],
+    [['Sunny', 'Full moon'], () => 'faster swings', n => (n === 'Sunny' ? 'The sun is out' : n) + '! Golfers swing 50% faster.'], [['Rainbow'], () => 'more gold', () => 'A rainbow! Many more balls are golden for a little while.']];
+  let skyWas = 0;
+  const skySign = () => {
+    e.g_sky(h, ptr, 4); const [kind, left, way, place] = f64(4), w = SKY[kind], el = $('sky'); el.hidden = !w || !!home;
+    if (w) { const n = w[0][place] || w[0][0]; put(el, n + (kind === 1 ? (way > 0 ? ' →' : ' ←') : '') + ': ' + w[1]() + ', ' + Math.ceil(left) + ' s'); if (kind !== skyWas && !home) { play(fx[2], .5); say(w[2](n), 6000); } }
+    skyWas = kind;
+  };
   const rateSign = s => {
     $('rate').hidden = !!home; if (home) { flow = []; return; }
     const first = flow[0], last = flow[flow.length - 1];
@@ -802,7 +812,7 @@ const boot = async () => {
         put(g.children[0], x.done ? 'Done' : x.need > 1 ? x.have.toLocaleString('en-US') + ' / ' + x.need.toLocaleString('en-US') : ''); g.children[2].firstChild.style.width = x.have / x.need * 100 + '%';
       });
     }
-    put($('money'), cash(s.money)); rateSign(s); put($('held'), s.held + ' / ' + s.room); put($('load'), s.held ? 'Worth ' + cash(s.load) : ''); $('fill').style.width = s.held / s.room * 100 + '%';
+    put($('money'), cash(s.money)); skySign(); rateSign(s); put($('held'), s.held + ' / ' + s.room); put($('load'), s.held ? 'Worth ' + cash(s.load) : ''); $('fill').style.width = s.held / s.room * 100 + '%';
     SHOP.forEach((u, i) => {
       if (!u) return;
       const b = $('up' + i), l = s.up[i], done = l.cost < 0, can = !done && !l.need && s.money >= l.cost && !(i === 5 && !s.up[4].level) && !(i === 8 && l.level >= s.up[4].level);
@@ -1228,7 +1238,7 @@ const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], [
     if (watching) takeClub(); if (ph) holeStep(dt); if (ph) holeView(t, dt); else if (watching) courseView(); else { camera(); draw(); } hud(); if (home && info().run.left <= 0) endRun(); if ($('styles').open) mirror(); if (shown >= 0) fillCard(); requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
-  window.rangeDebug = { e, ptr, paint, show, song: () => song && { on: songArea, long: song.buffer.duration }, draw, info, golfers, save, hole: () => ph && holeInfo(), round, practice: (n, odds) => { watch(true); wait = false; trying = true; setHole(e.g_p_new(h, n, seed(), odds)); touched = performance.now(); hud(); }, handle: () => h, view: () => ({ k, ox, oy, z: ph && cam ? cam.z : 0 }) };
+  window.rangeDebug = { e, ptr, paint, show, song: () => song && { on: songArea, long: song.buffer.duration }, draw, info, golfers, save, hole: () => ph && holeInfo(), round, practice: (n, odds) => { watch(true); wait = false; trying = true; setHole(e.g_p_new(h, n, seed(), odds)); touched = performance.now(); hud(); }, handle: () => h, sky: (kind, right = 1) => e.g_sky_set(h, kind, right), view: () => ({ k, ox, oy, z: ph && cam ? cam.z : 0 }) };
 };
 boot().catch(err => { tip.textContent = 'The game could not start in this browser.'; console.error(err); });
 }

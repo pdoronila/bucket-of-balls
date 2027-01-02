@@ -18,6 +18,69 @@ priv fn run(mut g: Game, seconds: f32) {
     }
 }
 
+test "the weather comes and goes, and never the same twice in a row" {
+    let g = Game.new(3)
+    let seen = [false; 5]
+    let last: u64 = 0
+    for i in 0..30_000u64 {
+        let was = g.sky.kind
+        g.balls.clear()
+        let _ = g.step(0.05, 0.0, 0.0)
+        let now = g.sky.kind
+        if now != was && now != range.CLEAR {
+            assert now != last
+            assert now != range.RAINBOW || was == range.RAIN
+            last = if now == range.RAINBOW { range.RAIN } else { now }
+            seen[now] = true
+        }
+    }
+    assert seen[1] && seen[2] && seen[3] && seen[4]
+}
+
+test "rain pays more, keeps every third golfer dry, and stops when the game closes" {
+    let g = Game.new(3)
+    g.extra_golfers = 3
+    g.fill_mats()
+    let dry = g.value(100)
+    g.begin_sky(range.RAIN, 1.0)
+    assert g.value(100) == dry * 1.6
+    for i in 0..5u64 { assert g.shelters(i) == (i == 2) }
+    run(mut g, 30.0)
+    let out = g.careers[g.skills[2].who].hits
+    assert out == 0 && g.careers[g.skills[0].who].hits > 0
+    g.help = 1
+    let _ = g.work_alone(600.0)
+    assert g.sky.kind == range.CLEAR
+}
+
+test "the sun makes golfers swing faster, and pays for what is past their limit" {
+    let g = Game.new(3)
+    let (slow, worth) = (g.swing_time(0), g.value(1_000))
+    g.begin_sky(range.SUN, 1.0)
+    assert std.f32.abs(g.swing_time(0) * 1.5 - slow) < 0.01 && g.value(1_000) == worth
+    for i in 0..2u64 { g.skills[i] = master(5 + i); g.skills[i].prestige = 99 }
+    g.sky.kind = range.CLEAR
+    let best = g.value(1_000)
+    assert g.swing_time(0) == range.QUICKEST
+    g.sky.kind = range.SUN
+    assert std.f64.abs(g.value(1_000) / best - 1.5) < 0.01
+}
+
+test "the wind rolls a fresh ball to one side, into a funnel or up to the edge" {
+    let g = alone(100.0, 100.0)
+    g.time = 50.0
+    g.balls.clear()
+    g.begin_sky(range.WIND, 1.0)
+    g.balls.push(Ball { x: 300.0, y: 900.0, born: 50.0 })
+    g.balls.push(Ball { x: 690.0, y: 900.0, born: 50.0 })
+    g.balls.push(Ball { x: 300.0, y: 700.0, born: 10.0 })
+    for one in mut g.golfers { one.wait = 60.0 }
+    run(mut g, 6.0)
+    assert g.balls[0].x > 480.0 && g.balls[0].x < 540.0
+    assert g.balls[1].x == range.WORLD_W - range.EDGE - 14.0
+    assert g.balls[2].x == 300.0
+}
+
 test "a click picks up a ball in reach" {
     let g = alone(430.0, 2000.0)
     g.balls.push(Ball { x: 700.0, y: 100.0 })
@@ -735,6 +798,27 @@ test "the coach and the manager buy things, but never most of the money" {
     poor.staff = [1, 1]
     run(mut poor, 5.0)
     assert poor.money == 30.0
+}
+
+test "the manager spends nearly all of the money on better balls" {
+    let g = on_the_road()
+    g.staff = [0, 1]
+    g.tool = AUTO
+    g.shoes = 8
+    g.washer = 16
+    g.extra_golfers = 13
+    g.help = 2
+    g.training = 6
+    g.carts = 2
+    g.funnels = 5
+    g.fill_mats()
+    g.money = range.ball_cost(0) * 1.3
+    run(mut g, 1.5)
+    assert g.balls_level == 1
+    g.money = range.ball_cost(40)
+    run(mut g, 3.0)
+    let .Some(next) = g.cost(.Balls) else { assert false; return }
+    assert g.balls_level > 30 && next > g.money * range.BALLS_SHARE
 }
 
 test "loyal staff are back at work after a restart" {

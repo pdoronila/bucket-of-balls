@@ -411,6 +411,73 @@ priv fn hut(mut p: Pen, g: range.Game) {
     p.rect(x - 13.0, y + 55.0, 26.0, 16.0, 4.0, 0x2f6fed)
 }
 
+/// Over a golfer with their feet at (x, y).
+priv fn umbrella(mut p: Pen, x: f32, y: f32, i: u64) {
+    let c: u32 = match i / 3 % 4 { 0 => 0xff5a3c, 1 => 0x2f6fed, 2 => 0xffc928, _ => 0xf26fa8 }
+    p.line(x - 7.0, y - 24.0, x - 2.0, y - 66.0, 2.5, 0x24324a)
+    p.oval(x - 2.0, y - 66.0, 30.0, 15.0, c, 1.0)
+    p.oval(x - 2.0, y - 63.0, 11.0, 12.0, 0xfff8e7, 0.55)
+    p.oval(x - 2.0, y - 81.0, 2.5, 2.5, 0x24324a, 1.0)
+}
+/// Whether an area is dark, where the sun cannot shine.
+pub fn is_night(scene: u64) -> bool { scene == 2 || scene == range.TOWER }
+/// The weather, over everything on the range. It comes and goes softly.
+priv fn sky(mut p: Pen, g: range.Game, scene: u64) {
+    let s = g.sky
+    if s.kind == range.CLEAR { return }
+    let on = std.f32.min(1.0, std.f32.min(s.left, s.long - s.left) / 1.5)
+    let high = p.bottom - p.top
+    let time = g.time
+    match s.kind {
+        range.WIND => {
+            for i in 0..26u64 {
+                let c = i.to_f32()
+                let x = (c * 211.0 + time * (330.0 + (c * 37.0) % 140.0)) % 2400.0
+                let x = if s.way > 0.0 { x - 820.0 } else { 1580.0 - x }
+                let y = p.top + (c * 97.0) % high
+                let sway = std.f32.sin(time * 2.0 + c) * 5.0
+                p.put(3.0, x, y + sway, x + 58.0 + (c * 13.0) % 40.0, y + sway, 2.5, 0.0, 0xffffff, 0.4 * on)
+                if i % 4 == 0 { p.oval(x + 20.0, y + 30.0 + sway * 4.0, 5.0, 3.0, if i % 8 == 0 { 0xd98a2b } else { 0x7cb342 }, on) }
+            }
+        }
+        range.RAIN => {
+            p.put(1.0, -1500.0, p.top, 3760.0, high, 0.0, 0.0, 0x1b2c44, 0.2 * on)
+            let snow = scene == range.ROAD + 2
+            for i in 0..110u64 {
+                let c = i.to_f32()
+                let x = (c * 0.7549) % 1.0 * 2000.0 - 620.0
+                let fall = ((c * 0.5698) % 1.0 * (high + 40.0) + time * (if snow { 90.0 } else { 820.0 })) % (high + 40.0)
+                let y = p.top + fall - 20.0
+                if snow { p.oval(x + std.f32.sin(time + c) * 14.0, y, 3.4, 3.4, 0xffffff, 0.9 * on) } else { p.put(3.0, x, y, x - 5.0, y + 24.0, 2.0, 0.0, 0xcfe6ff, 0.5 * on) }
+                // Rings where drops land.
+                if !snow && i % 5 == 0 {
+                    let t = (time * 1.4 + c * 0.37) % 1.0
+                    p.ring((c * 131.0 + std.f32.floor(time * 1.4 + c * 0.37) * 77.0) % range.WORLD_W, p.top + (c * 61.0) % high, 3.0 + 9.0 * t, 2.0 + 5.0 * t, 1.5, 0xe6f2ff, 0.45 * (1.0 - t) * on)
+                }
+            }
+        }
+        range.SUN => {
+            let c: u32 = if is_night(scene) { 0xbcd6ff } else { 0xffdf80 }
+            p.put(1.0, -1500.0, p.top, 3760.0, high, 0.0, 0.0, c, 0.1 * on)
+            for i in 0..7u64 {
+                let n = i.to_f32()
+                let x = -560.0 + n * 290.0 + std.f32.sin(time * 0.2 + n) * 40.0
+                let w = 70.0 + (n * 31.0) % 60.0
+                let a = (0.13 + 0.05 * std.f32.sin(time * 0.7 + n * 1.7)) * on
+                p.put(4.0, x, p.top, x + w, p.top, x - high * 0.35, p.bottom, c, a)
+                p.put(4.0, x + w, p.top, x - high * 0.35, p.bottom, x - high * 0.35 + w * 1.6, p.bottom, c, a)
+            }
+        }
+        _ => {
+            for i in 0..6u64 {
+                let n = i.to_f32()
+                let c: u32 = match i { 0 => 0xff5a5a, 1 => 0xff9f43, 2 => 0xffe14f, 3 => 0x6fd66f, 4 => 0x4da3ff, _ => 0xb57bff }
+                p.ring(range.WORLD_W / 2.0, p.bottom, 350.0 - n * 15.0, high * 0.8 - n * 15.0, 15.5, c, 0.42 * on)
+            }
+        }
+    }
+}
+
 /// Flags strung along the mats during a rush hour.
 priv fn bunting(mut p: Pen, time: f32) {
     for i in 0..5u64 {
@@ -1133,9 +1200,14 @@ pub fn frame(g: range.Game, hx: f32, hy: f32, top: f32, bottom: f32) -> Vec<f32>
     for one in g.puffs { puff(mut p, one) }
     // With the lights out, a wide dark ring leaves only a circle around the picker.
     if g.weekly.rule == range.DARK { p.put(6.0, g.px, g.py, range.LIGHT + 1_500.0, range.LIGHT + 1_500.0, 3_000.0, 0.0, 0x060d18, 0.94) }
-    for i in 0..g.golfers.len() { if !g.is_playing(i) { golfer(mut p, i, g.golfers[i], g.skills[i], g.time) } }
+    for i in 0..g.golfers.len() {
+        if g.is_playing(i) { continue }
+        golfer(mut p, i, g.golfers[i], g.skills[i], g.time)
+        if g.shelters(i) { umbrella(mut p, range.mat_x(range.mat_of(i)) - 25.0, range.TEE_Y + range.floor_of(i).to_f32() * range.FLOOR_H + 48.0, i) }
+    }
     for i in 0..g.golfers.len() { if !g.is_playing(i) && g.with_buddy(i) { heart(mut p, range.mat_x(range.mat_of(i)) - 25.0, range.TEE_Y + range.floor_of(i).to_f32() * range.FLOOR_H - 27.0 + std.f32.sin(g.time * 3.0 + i.to_f32()) * 2.0) } }
     for s in g.shots { shot(mut p, s) }
+    sky(mut p, g, scene)
     if g.favor.left > 0.0 { bubble(mut p, g.favor) }
     if g.rush > 0.0 { bunting(mut p, g.time) }
     way_to_hut(mut p, g)
