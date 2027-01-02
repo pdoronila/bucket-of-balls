@@ -210,7 +210,7 @@ test "a save brings everything back" {
     g.gold_found = 12
     g.best_load = 33
     g.aces = 7
-    g.perks = [1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    assert grow(mut g, [0, 1, CREW_0])
     g.staff = [1, 2]
     g.carts = 1
     g.stars = [10, 0, 0, 0, 0, 0]
@@ -404,23 +404,33 @@ test "holding the pointer walks without picking up" {
     assert g.held == 0
 }
 
-test "perks cost trophies but never the sales bonus" {
-    let g = Game.new(2)
-    assert !g.buy_perk(.Pockets)
-    g.trophies = 4
-    let before = g.value(100)
-    assert g.buy_perk(.Pockets)
-    assert g.buy_perk(.Pockets)
-    assert g.unspent() == 0
-    assert !g.buy_perk(.Start)
-    assert g.value(100) == before
-    assert g.reach() > 75.0
+/// The first skill of the crew's direction, and of the golf school's.
+const CREW_0: u64 = 116
+const SCHOOL_0: u64 = 87
+const ENDLESS_ROAD: u64 = 86
+/// Open these skills in this order, with whatever points there are.
+fn grow(mut g: Game, list: [u64]) -> bool {
+    for i in list { if !g.open_skill(i) { return false } }
+    true
 }
 
-test "perks survive a restart and shape the new run" {
+test "skill points come from trophies, which keep their sales bonus" {
+    let g = Game.new(2)
+    assert g.points() == 0 && !g.open_skill(0)
+    g.trophies = 2
+    let before = g.value(100)
+    // Only what is next to an open skill can be opened, and only the first ones from the start.
+    assert g.points_left() == 2 && !g.open_skill(1) && !g.open_skill(200)
+    assert grow(mut g, [0, 1]) && !g.open_skill(0) && g.points_left() == 0 && !g.open_skill(2)
+    assert g.value(100) == before && g.reach() > 65.0 && g.money == 250.0
+    let (n, next) = range.tree.points(1_000.0)
+    assert n == 42 && next > 1_000.0
+}
+
+test "the tree survives a restart and shapes the new run" {
     let g = Game.new(2)
     g.trophies = 20
-    assert g.buy_perk(.Start) && g.buy_perk(.Crew) && g.buy_perk(.Pockets)
+    assert grow(mut g, [0, 1, CREW_0])
     assert g.help == 1 && g.helpers.len() == 1
     g.earned = 25_000.0
     assert g.restart()
@@ -429,26 +439,109 @@ test "perks survive a restart and shape the new run" {
     assert g.perk(.Pockets) == 1
     let s = g.save()
     let .Some(b) = Game.load(3, s) else { assert false; return }
-    assert b.earned == 0.0 && b.save() == s
+    assert b.earned == 0.0 && b.save() == s && b.tree == g.tree && b.boost == g.boost
 }
 
-test "perks stop at their last level" {
+test "everything on the map can be reached, but only three keystones are held" {
+    let g = Game.new(2)
+    g.trophies = MOST_TROPHIES
+    let go = true
+    while go { go = false; for i in 0..range.tree.NODES { if !range.tree.is_endless(i) && g.open_skill(i) { go = true } } }
+    let open: u64 = 0
+    for i in 0..range.tree.NODES { if g.tree.has(i) { open += 1 } }
+    assert open == 140 - 7 && range.tree.ones(g.stones) == 3
+    assert g.perk(.Start) == 3 && g.help == 2 && g.perk(.Staff) == 2 && g.perk(.Regulars) == 3 && g.perk(.Nights) == 2 && g.perk(.Stars) == 1 && g.perk(.Pockets) == 4
+}
+test "a skill without end multiplies again and again" {
+    let g = Game.new(2)
+    g.trophies = 1_000_000
+    let base = 2 * 29
+    assert grow(mut g, [base, base + 1, base + 2, base + 3, base + 9, base + 22])
+    let before = g.boost[range.tree.ROAD]
+    assert grow(mut g, [ENDLESS_ROAD, ENDLESS_ROAD, ENDLESS_ROAD])
+    let now = g.boost[range.tree.ROAD] / before
+    assert now > 1.95 && now < 1.96 && g.tree.more[2] == 3
+}
+test "points can be taken back once in a run" {
+    let g = Game.new(2)
+    g.trophies = 50
+    assert !g.clear_tree() && grow(mut g, [0, 1, 2])
+    let all = g.points()
+    assert g.clear_tree() && g.points_left() == all && g.perk(.Start) == 0
+    // The starting money does not come twice.
+    let money = g.money
+    assert g.open_skill(0) && g.money == money && !g.clear_tree()
+    g.earned = 25_000.0
+    assert g.restart() && g.clear_tree()
+}
+test "a saved layout comes back as far as the points go, and the agent goes on with it" {
     let g = Game.new(2)
     g.trophies = 100_000
-    for i in 0..10u64 {
-        for n in 0..perk_max(perk_at(i)) { assert g.buy_perk(perk_at(i)) }
-        assert !g.buy_perk(perk_at(i))
+    let base = 2 * 29
+    assert grow(mut g, [base, base + 1, base + 2, base + 3, base + 9, base + 22, ENDLESS_ROAD, ENDLESS_ROAD])
+    assert g.keep_plan(1) && !g.keep_plan(3) && g.clear_tree()
+    g.trophies = 3
+    g.moved = false
+    assert !g.use_plan(0) && g.use_plan(1) && g.tree.spent() == 3 && g.tree.has(base + 2)
+    g.trophies = 1_000
+    while g.grow_alone() {}
+    assert g.points_left() == 0 && g.tree.has(base + 22) && g.tree.more[2] > 20 && !g.tree.has(CREW_0)
+    let .Some(b) = Game.load(3, g.save()) else { assert false; return }
+    assert b.plans == g.plans && b.plan == 2 && b.save() == g.save()
+}
+test "the agent takes the short way to a goal, keystones too" {
+    let g = Game.new(2)
+    g.trophies = 100_000
+    let stone = SCHOOL_0 + range.tree.STONE_B
+    g.goal = stone + 1
+    for i in 0..20u64 { if g.goal > 0 { assert g.grow_alone() } }
+    assert g.goal == 0 && g.has_stone(range.tree.OPEN_MAT) && g.tree.spent() == 15
+    while g.grow_alone() {}
+    assert g.points_left() < 2 && range.tree.ones(g.stones) == 1
+}
+test "every path joins two skills, and no skills are on top of each other" {
+    for i in 0..range.tree.NODES {
+        let (x, y) = range.tree.place(i)
+        for j in 0..i {
+            let (u, v) = range.tree.place(j)
+            assert dist(x, y, u, v) >= 24.0
+        }
+        assert range.tree.skill(i).by > 0.0
     }
-    assert g.capacity() == 10
-    assert g.help == 2
+    assert range.tree.joined(6, 32) && range.tree.joined(3, 122) && !range.tree.joined(0, 29)
+}
+test "keystones change the rules" {
+    let g = Game.new(3)
+    let grass = g.value(1_000)
+    let pace = g.swing_time(0)
+    g.stones = 1 << range.tree.ALL_OR_NOTHING
+    assert g.value(1_000) == grass / 2.0 && g.gold_worth() == 80
+    g.stones = 1 << range.tree.GRAVITY
+    assert g.grass_pay() == 0.5 && g.funnel_pay() == 2.0 * FUNNEL_PAY && g.hand_pay() == 0.5
+    g.stones = 1 << range.tree.NO_DAYS_OFF
+    g.help = 2
+    assert g.hand_pay() == 6.0 && g.helper_rate() == 0.0
+    let few = g.capacity()
+    g.stones = 1 << range.tree.HEAVY_BAG
+    assert g.capacity() == 3 * few
+    g.done = 9
+    let won = g.trophies_ready()
+    g.done = 19
+    let few = g.trophies_ready()
+    g.stones = 1 << range.tree.LONG_GAME
+    assert g.need() == 3.0 * range.road.need(20) && 4 * g.trophies_ready() >= 5 * few - 4 && few > won
+    g.stones = 1 << range.tree.PRODIGY
+    g.skills[0].tier = 0
+    assert g.star(0) && g.swing_time(0) < pace && g.swing_time(1) > 0.0
 }
 
-test "a save that spent more trophies than it has loses its perks" {
+test "a save that spent more points than it has gets them all back" {
     let g = Game.new(2)
+    g.trophies = 50
+    assert grow(mut g, [0, 1, 2, 3])
     g.trophies = 1
-    g.perks = [3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
-    assert b.spent() == 0 && b.unspent() == 1
+    assert b.tree.is_empty() && b.points_left() == 1
 }
 
 test "the nights perk doubles the hours, then the pace" {
@@ -549,7 +642,9 @@ test "a load from an older save keeps its golden balls" {
 test "club regulars begin each run already able to hit further" {
     let g = Game.new(2)
     g.trophies = 7
-    assert g.buy_perk(.Regulars) && g.buy_perk(.Regulars)
+    g.trophies = 60
+    let s = SCHOOL_0
+    assert grow(mut g, [s, s + 1, s + 2, s + 3, s + 9, s + 10, s + 11, s + 12, s + 13])
     assert g.skills[0].lessons == 2 && g.skills[0].club == 2
     g.skills[0].lessons = 5
     g.earned = 25_000.0
@@ -557,16 +652,14 @@ test "club regulars begin each run already able to hit further" {
     for one in g.skills { assert one.best == 2 && one.club == 2 && one.lessons == 2 && one.used == 0 }
 }
 
-test "a save from before club regulars keeps its other perks" {
+test "a save from before the tree has all of its points to spend" {
     let g = Game.new(2)
-    g.trophies = 9
-    assert g.buy_perk(.Pockets) && g.buy_perk(.Luck)
+    g.trophies = 300
+    assert grow(mut g, [0, 1, CREW_0])
     let s = g.save()
-    // Drop the entries that came later: regulars, clubs, holes in one and golfers.
-    while s.len() > 27 { let _ = s.pop() ?? 0.0 }
-    s[0] = 3.0
+    for i in 0..35u64 { let _ = s.pop() ?? 0.0 }
     let .Some(b) = Game.load(3, s) else { assert false; return }
-    assert b.perk(.Pockets) == 1 && b.perk(.Luck) == 1 && b.perk(.Regulars) == 0
+    assert b.trophies == 300 && b.tree.is_empty() && b.points_left() == b.points() && b.perk(.Pockets) == 0 && b.help == 1
 }
 
 test "older saves turn lessons into a matching club" {
@@ -823,8 +916,8 @@ test "the manager spends nearly all of the money on better balls" {
 
 test "loyal staff are back at work after a restart" {
     let g = Game.new(2)
-    g.trophies = 5
-    assert g.buy_perk(.Staff)
+    g.trophies = 8
+    assert grow(mut g, [CREW_0, CREW_0 + 1, CREW_0 + 2, CREW_0 + 3])
     assert g.at_work(.Coach) && !g.at_work(.Manager)
     g.money = 20_000.0
     assert g.employ(.Manager)
@@ -1083,12 +1176,13 @@ test "trophies win tour points, and nothing is given up for them" {
     g.trophies = 99
     assert g.tour_points() == 0 && !g.buy_tour(0)
     g.trophies = 560
-    g.perks[0] = 2
+    assert grow(mut g, [0, 1, 2, 3])
+    g.money = 0.0
     assert g.tour_points() == 5 && g.tour_left() == 5
     let before = g.value(100)
     assert g.buy_tour(0) && g.buy_tour(0) && !g.buy_tour(0)
     assert g.tour_left() == 2 && std.f64.floor(g.value(100) / 4.0) == before
-    // Perks, trophies and points all stay after a restart.
+    // Skills, trophies and points all stay after a restart.
     g.earned = 25_000.0
     assert g.restart() && g.trophies == 561 && g.perk(.Start) == 2 && g.tour_left() == 2
     let .Some(b) = Game.load(3, g.save()) else { assert false; return }
@@ -1123,12 +1217,12 @@ test "the agent leases venues and restarts, unless on a break" {
     assert g.open == 1 && g.area == 1
 }
 
-test "the perk and the tour add stars, up to a whole floor" {
+test "the tree and the tour add stars, up to a whole floor" {
     let g = Game.new(5)
     g.extra_golfers = 3
     g.trophies = 158
     assert g.star_places() == 2
-    assert g.buy_perk(.Stars) && g.star_places() == 3 && !g.buy_perk(.Stars)
+    assert grow(mut g, [SCHOOL_0, SCHOOL_0 + 1, SCHOOL_0 + 7, SCHOOL_0 + 8]) && g.star_places() == 3
     g.tour = Tour { count: 1, points: 9 }
     assert g.buy_tour(4) && g.buy_tour(4) && !g.buy_tour(4) && g.star_places() == MOST_STARS
     let who: [u64; 5] = [0; 5]
@@ -1139,7 +1233,7 @@ test "the perk and the tour add stars, up to a whole floor" {
     g.earned = 25_000.0
     assert g.restart() && g.golfer_count() == 5
     for i in 0..5u64 { assert g.skills[i].who == who[i] && g.skills[i].xp > 0 && g.is_star(who[i]) }
-    // Without the perk there is less room, but nobody loses their star.
+    // Without that skill there is less room, but nobody loses their star.
     g.perks[9] = 0
     assert g.star_places() == 4 && g.star_count() == 5
     // Taking a star back moves the others up.
@@ -1344,21 +1438,6 @@ test "older saves keep the stats that a prestige gave" {
     // Only once.
     let .Some(d) = Game.load(3, c.save()) else { assert false; return }
     assert d.skills[0].born == c.skills[0].born
-}
-
-test "the fame perk can be bought again and again, for more each time" {
-    let g = Game.new(2)
-    g.trophies = 45
-    let before = g.value(1000)
-    assert g.buy_perk(.Fame) && g.buy_perk(.Fame) && g.buy_perk(.Fame) && !g.buy_perk(.Fame)
-    // It took 10, 15 and 20 trophies, and each level adds 10 percent.
-    assert g.unspent() == 0 && g.value(1000) == before * 130.0 / 100.0
-    let .Some(b) = Game.load(3, g.save()) else { assert false; return }
-    assert b.perk(.Fame) == 3 && b.value(1000) == g.value(1000)
-    // Spending trophies takes nothing from the tour.
-    g.trophies = 300
-    let points = g.tour_points()
-    assert g.buy_perk(.Fame) && g.tour_points() == points && points > 0
 }
 
 test "the album remembers who was shiny" {
@@ -1605,7 +1684,7 @@ test "goals unlock styles, which last" {
     assert g.restart() && g.style[1] == 7
     // Something that is not unlocked does not come back from a save.
     let s = g.save()
-    s[s.len() - 104] = 5.0
+    s[s.len() - 139] = 5.0
     let .Some(c) = Game.load(3, s) else { assert false; return }
     assert c.style[2] == 0 && c.style[0] == 1
 }
@@ -1691,30 +1770,12 @@ test "better balls are bought as many at a time as half the money pays for" {
     assert g.go(TOWER) && g.value(1000) <= before
 }
 
-test "perks for the road wait for the road, never run out and add up" {
-    let g = Game.new(3)
-    g.trophies = 5_000
-    assert !g.buy_perk(.Hands) && !g.buy_perk(.Road) && !g.buy_perk(.Clock)
-    g.best_stop = 1
-    let left = g.unspent()
-    let (n, cost) = g.perk_batch(.Hands)
-    assert n > 1 && cost <= 500 && g.buy_perk(.Hands) && g.perk(.Hands) == n && g.unspent() == left - cost
-    assert g.buy_perk(.Clock) && g.race_time() > range.road.RACE_TIME
-    assert g.buy_perk(.Road)
-    let sum: u64 = 0
-    for i in 0..PERKS { for k in 0..g.perks[i] { sum += perk_cost(perk_at(i), k) } }
-    assert g.spent() == sum
-    let s = g.save()
-    let b = Game.load(9, s) ?? Game.new(1)
-    assert b.perks == g.perks && b.save() == s
-}
-
 test "a pace that nobody can swing makes balls worth more" {
     let g = Game.new(3)
     assert g.flow() == 1.0
     g.best_stop = 1
     let before = g.value(10_000)
-    g.perks[12] = 1000
+    g.boost[range.tree.PACE] = 100.0
     assert g.swing_time(0) == QUICKEST && g.flow() > 5.0 && g.value(10_000) > before * 5.0
 }
 
@@ -1949,7 +2010,7 @@ priv fn veteran() -> Game {
     let g = Game.new(4)
     g.best_stop = 200
     g.trophies = 5_000
-    g.perks[0] = 2
+    assert grow(mut g, [0, 1, 2, 3])
     g.tour = Tour { count: 3, points: 90, levels: [2, 3, 1, 1, 2], caddie: 3 }
     g.cups = 3
     g.seasons = 2
@@ -1975,8 +2036,8 @@ test "a career can be retired from stop 200, and what matters stays" {
     g.best_stop = 200
     assert g.can_retire() && !g.retire(0, 7) && !g.retire(9, 0)
     assert g.retire(0, 4)
-    // Gone: trophies, perks, the tour, the road, and the one who retired.
-    assert g.trophies == 0 && g.perks == [0; 14] && g.tour == Tour {} && g.best_stop == 0 && !g.is_star(who) && !g.is_here(who)
+    // Gone: trophies, skills, the tour, the road, and the one who retired.
+    assert g.trophies == 0 && g.perks == [0; 14] && g.tree.is_empty() && g.tour == Tour {} && g.best_stop == 0 && !g.is_star(who) && !g.is_here(who)
     // Kept: the other stars, goals, cups, promotions, the collection and careers.
     assert g.star_count() == 4 && g.skills[0].who == next && g.goals == 7 && g.cups_won() == 19 && g.risen[9] == 2 && g.album_size() == met && g.careers[who].cups == 9
     let p = g.plaques[0].clone()
@@ -2328,7 +2389,7 @@ test "the fastest gold of a week stays" {
     let b = Game.load(3, s) ?? Game.new(1)
     assert b.result_of(2_976).fastest[1] == g.result_of(2_976).fastest[1] && b.result_of(2_976).fastest[1] >= 4_311 && b.result_of(2_977).fastest[0] == 1_000
     // A save from before these times still has its medals.
-    for i in 0..27u64 { let _ = s.pop() ?? 0.0 }
+    for i in 0..62u64 { let _ = s.pop() ?? 0.0 }
     let c = Game.load(3, s) ?? Game.new(1)
     assert c.result_of(2_976).medals[1] == 3 && c.result_of(2_976).fastest[1] == 0 && c.golds == 2
 }
@@ -2376,6 +2437,7 @@ test "the agent only begins again on its own if someone picks up balls after" {
     let b = Game.load(3, g.save()) ?? Game.new(1)
     let r = g.work_alone(3600.0)
     assert r.restarts == 0 && g.trophies == 0
+    b.tree.add(CREW_0)
     b.perks[1] = 1
     let r = b.work_alone(3600.0)
     assert r.restarts > 0 && r.trophies > 0 && b.trophies == r.trophies && b.help > 0
@@ -2396,7 +2458,6 @@ test "older saves get back what robots and extra loyal helpers cost" {
     let g = Game.new(3)
     g.trophies = 28
     g.money = 100.0
-    g.perks[1] = 2
     let s = g.save()
     // Two robots with better software, four helpers in carts and four levels of loyal crew.
     let at: u64 = 41 + MOST_GOLFERS * 9
@@ -2408,21 +2469,9 @@ test "older saves get back what robots and extra loyal helpers cost" {
     let .Some(b) = Game.load(3, s) else { assert false; return }
     assert b.money == 100.0 + 12_000.0 + 48_000.0 + 40_000.0
     assert b.help == 2 && b.carts == 2 && b.helpers.len() == 2
-    assert b.perk(.Crew) == 2 && b.unspent() == 22
     // It is only paid once.
     let .Some(c) = Game.load(3, b.save()) else { assert false; return }
     assert c.money == b.money && c.save() == b.save()
-}
-
-test "long arms and deep pockets became one perk, which keeps the better level" {
-    let g = Game.new(2)
-    g.trophies = 40
-    let s = g.save()
-    s[23] = 3.0
-    s[24] = 1.0
-    let .Some(b) = Game.load(3, s) else { assert false; return }
-    assert b.perk(.Pockets) == 3 && b.perk(.Unused) == 0 && b.unspent() == 30
-    assert !b.buy_perk(.Unused) && b.buy_perk(.Pockets) && b.capacity() == 10
 }
 
 test "time away counts what funnels catch for more" {

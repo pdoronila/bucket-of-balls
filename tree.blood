@@ -1,0 +1,211 @@
+/// The trophy tree: a map of skills in five directions. Trophies bring skill points, and a point opens a skill beside one
+/// that is open. Every direction has the same shape, `EACH` skills, and the last of them never runs out.
+namespace range.tree
+
+pub const ARMS: u64 = 5
+pub const HANDS: u64 = 0
+pub const FORTUNE: u64 = 1
+pub const RIVALS: u64 = 2
+pub const SCHOOL: u64 = 3
+pub const CREW: u64 = 4
+pub const EACH: u64 = 29
+pub const NODES: u64 = 145
+/// The place in its direction of the skill without end, and of the two keystones.
+pub const ENDLESS: u64 = 28
+pub const STONE_A: u64 = 15
+pub const STONE_B: u64 = 21
+pub const MOST_STONES: u64 = 3
+pub const MOST_LEVELS: u64 = 400
+
+/// What skills do. These multiply, each one on top of the last, but `CUP` and `CLOCK` add up.
+pub const KINDS: u64 = 20
+pub const SALES: u64 = 0
+pub const HAND: u64 = 1
+pub const WALK: u64 = 2
+pub const FUNNEL: u64 = 3
+pub const AWAY: u64 = 4
+pub const PACE: u64 = 5
+pub const XP: u64 = 6
+pub const CUP: u64 = 7
+pub const GOLD: u64 = 8
+pub const GOLD_PAY: u64 = 9
+pub const ACES: u64 = 10
+pub const ACE_PAY: u64 = 11
+pub const SKY: u64 = 12
+pub const RACE: u64 = 13
+pub const ROAD: u64 = 14
+pub const TROPHIES: u64 = 15
+pub const DROPS: u64 = 16
+pub const SCRAP: u64 = 17
+pub const CLOCK: u64 = 18
+pub const HELP: u64 = 19
+/// From here on a level of a perk, by its place: see `range.Perk`.
+pub const PERK: u64 = 20
+/// Golden balls come in streaks.
+pub const STREAK: u64 = 40
+pub const KEYSTONE: u64 = 50
+
+/// Keystones, numbered by direction: two for each.
+pub const NO_DAYS_OFF: u64 = 0
+pub const HEAVY_BAG: u64 = 1
+pub const ALL_OR_NOTHING: u64 = 2
+pub const ACE_HUNTER: u64 = 3
+pub const GIANT_SLAYER: u64 = 4
+pub const LONG_GAME: u64 = 5
+pub const PRODIGY: u64 = 6
+pub const OPEN_MAT: u64 = 7
+pub const ABSENTEE: u64 = 8
+pub const GRAVITY: u64 = 9
+
+@derive(Copy, Eq)
+pub struct Skill { pub kind: u64, pub by: f64 }
+priv fn sk(kind: u64, by: f64) -> Skill { Skill { kind: kind, by: by } }
+priv fn perk(slot: u64) -> Skill { Skill { kind: PERK + slot, by: 1.0 } }
+
+pub fn is_big(i: u64) -> bool { let n = i % EACH; n == 3 || n == 8 || n == 13 || n == 19 || n == 25 }
+pub fn is_stone(i: u64) -> bool { i % EACH == STONE_A || i % EACH == STONE_B }
+pub fn is_endless(i: u64) -> bool { i % EACH == ENDLESS }
+/// Skill points for it.
+pub fn cost(i: u64) -> u64 { if is_stone(i) { 3 } else if is_big(i) { 2 } else { 1 } }
+pub fn stone_of(i: u64) -> u64 { i / EACH * 2 + if i % EACH == STONE_B { 1 } else { 0 } }
+
+pub fn skill(i: u64) -> Skill {
+    let n = i % EACH
+    if is_stone(i) { return sk(KEYSTONE + stone_of(i), 1.0) }
+    match i / EACH {
+        0 => match n {
+            0 => perk(0), 1 => perk(4), 2 => sk(HAND, 0.3), 3 => perk(0), 4 => sk(WALK, 0.06), 5 => sk(SALES, 0.1), 6 => sk(HAND, 0.3), 7 => perk(4), 8 => perk(5), 9 => sk(HAND, 0.3),
+            10 => sk(HAND, 0.3), 11 => sk(WALK, 0.06), 12 => sk(HAND, 0.3), 13 => perk(5), 14 => sk(HAND, 0.3),
+            16 => perk(4), 17 => sk(HAND, 0.3), 18 => sk(WALK, 0.06), 19 => perk(0), 20 => perk(4),
+            22 => sk(SALES, 0.12), 23 => sk(SALES, 0.12), 24 => sk(HAND, 0.3), 25 => perk(5), 26 => sk(WALK, 0.06), 27 => sk(HAND, 0.3), _ => sk(HAND, 0.3),
+        },
+        1 => match n {
+            0 => perk(2), 1 => sk(GOLD_PAY, 0.15), 2 => sk(ACES, 0.2), 3 => perk(2), 4 => sk(SKY, 0.15), 5 => sk(SALES, 0.1), 6 => sk(ACE_PAY, 0.5), 7 => sk(SKY, 0.15), 8 => sk(ACE_PAY, 1.0), 9 => sk(GOLD_PAY, 0.2),
+            10 => sk(GOLD_PAY, 0.2), 11 => sk(GOLD, 0.15), 12 => sk(GOLD_PAY, 0.2), 13 => sk(STREAK, 1.0), 14 => sk(GOLD_PAY, 0.2),
+            16 => sk(ACES, 0.25), 17 => sk(ACE_PAY, 0.5), 18 => sk(ACES, 0.25), 19 => sk(ACE_PAY, 1.5), 20 => sk(ACES, 0.25),
+            22 => sk(GOLD, 0.15), 23 => sk(SKY, 0.15), 24 => sk(GOLD_PAY, 0.2), 25 => perk(2), 26 => sk(ACE_PAY, 0.5), 27 => sk(GOLD, 0.15), _ => sk(GOLD_PAY, 0.25),
+        },
+        2 => match n {
+            0 => sk(SALES, 0.1), 1 => sk(SALES, 0.1), 2 => sk(TROPHIES, 0.05), 3 => sk(CLOCK, 5.0), 4 => sk(ROAD, 0.15), 5 => sk(SALES, 0.1), 6 => sk(XP, 0.15), 7 => sk(ROAD, 0.15), 8 => sk(TROPHIES, 0.15), 9 => sk(ROAD, 0.15),
+            10 => sk(RACE, 0.15), 11 => sk(ROAD, 0.15), 12 => sk(RACE, 0.15), 13 => sk(RACE, 0.4), 14 => sk(RACE, 0.15),
+            16 => sk(CLOCK, 2.0), 17 => sk(ROAD, 0.15), 18 => sk(RACE, 0.2), 19 => sk(CLOCK, 5.0), 20 => sk(RACE, 0.2),
+            22 => sk(ROAD, 0.15), 23 => sk(SCRAP, 0.25), 24 => sk(ROAD, 0.15), 25 => sk(DROPS, 0.5), 26 => sk(SCRAP, 0.25), 27 => sk(TROPHIES, 0.05), _ => sk(ROAD, 0.25),
+        },
+        3 => match n {
+            0 => sk(XP, 0.15), 1 => sk(PACE, 0.1), 2 => sk(XP, 0.15), 3 => perk(7), 4 => sk(PACE, 0.1), 5 => sk(CUP, 3.0), 6 => sk(FUNNEL, 0.12), 7 => sk(CUP, 3.0), 8 => perk(9), 9 => sk(PACE, 0.15),
+            10 => sk(PACE, 0.15), 11 => sk(XP, 0.2), 12 => sk(PACE, 0.15), 13 => perk(7), 14 => sk(PACE, 0.15),
+            16 => sk(PACE, 0.15), 17 => sk(XP, 0.2), 18 => sk(PACE, 0.15), 19 => perk(7), 20 => sk(PACE, 0.15),
+            22 => sk(PACE, 0.15), 23 => sk(XP, 0.2), 24 => sk(CUP, 3.0), 25 => sk(PACE, 0.35), 26 => sk(CUP, 3.0), 27 => sk(XP, 0.2), _ => sk(PACE, 0.2),
+        },
+        _ => match n {
+            0 => perk(1), 1 => sk(FUNNEL, 0.15), 2 => sk(HELP, 0.15), 3 => perk(8), 4 => sk(AWAY, 0.15), 5 => sk(SALES, 0.1), 6 => sk(WALK, 0.06), 7 => perk(1), 8 => perk(8), 9 => sk(FUNNEL, 0.15),
+            10 => sk(AWAY, 0.15), 11 => sk(HELP, 0.15), 12 => sk(AWAY, 0.15), 13 => perk(6), 14 => sk(SALES, 0.12),
+            16 => sk(FUNNEL, 0.15), 17 => sk(HELP, 0.15), 18 => sk(FUNNEL, 0.15), 19 => sk(FUNNEL, 0.35), 20 => sk(FUNNEL, 0.15),
+            22 => sk(SALES, 0.12), 23 => sk(HELP, 0.15), 24 => sk(AWAY, 0.15), 25 => perk(6), 26 => sk(FUNNEL, 0.15), 27 => sk(AWAY, 0.15), _ => sk(FUNNEL, 0.22),
+        },
+    }
+}
+
+// ── The shape ──────────────────────────────────────────────────────────────────────────────────
+
+/// Paths inside one direction.
+pub const PATHS: u64 = 28
+pub const WAYS: [(u64, u64); 28] = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (1, 7), (7, 8), (3, 9), (9, 10), (10, 11), (11, 12), (12, 13), (13, 14), (14, 15),
+    (9, 16), (16, 17), (17, 18), (18, 19), (19, 20), (20, 21), (9, 22), (22, 28), (5, 23), (23, 24), (24, 25), (24, 26), (24, 27)]
+/// How many skills it takes to get somewhere from the start.
+priv const DEPTHS: [u64; 29] = [1, 2, 3, 4, 5, 6, 5, 3, 4, 5, 6, 7, 8, 9, 10, 11, 6, 7, 8, 9, 10, 11, 6, 7, 8, 9, 9, 9, 7]
+pub fn depth(i: u64) -> u64 { DEPTHS[i % EACH] }
+
+/// Where a skill is on the map, from the start in the middle.
+pub fn place(i: u64) -> (f32, f32) {
+    let (r, turn): (f32, f32) = match i % EACH {
+        0 => (48.0, 0.0), 1 => (78.0, 0.0), 2 => (108.0, 0.0), 3 => (144.0, 0.0), 4 => (144.0, 18.0), 5 => (144.0, 36.0), 6 => (144.0, 54.0), 7 => (100.0, 20.0), 8 => (106.0, 40.0), 9 => (180.0, 0.0),
+        10 => (210.0, -7.0), 11 => (238.0, -12.0), 12 => (266.0, -15.0), 13 => (300.0, -16.0), 14 => (334.0, -16.0), 15 => (376.0, -16.0),
+        16 => (210.0, 7.0), 17 => (238.0, 12.0), 18 => (266.0, 15.0), 19 => (300.0, 16.0), 20 => (334.0, 16.0), 21 => (376.0, 16.0),
+        22 => (244.0, 0.0), 23 => (182.0, 36.0), 24 => (220.0, 36.0), 25 => (270.0, 36.0), 26 => (248.0, 26.0), 27 => (248.0, 46.0), _ => (296.0, 0.0),
+    }
+    let a = (-90.0 + 72.0 * (i / EACH).to_f32() + turn) * 3.14159265 / 180.0
+    (r * std.f32.cos(a), r * std.f32.sin(a))
+}
+
+/// Everything that is open: 50 skills in a number, and the levels of the skills without end.
+@derive(Copy, Eq)
+pub struct Layout { pub open: [u64; 3] = [0; 3], pub more: [u64; 5] = [0; 5] }
+pub const WORD: u64 = 50
+
+pub fn Layout.has(t: Layout, i: u64) -> bool { if is_endless(i) { t.more[i / EACH] > 0 } else { (t.open[i / WORD] >> (i % WORD)) & 1 == 1 } }
+pub fn Layout.add(mut t: Layout, i: u64) { if is_endless(i) { t.more[i / EACH] += 1 } else { t.open[i / WORD] = t.open[i / WORD] | (1 << (i % WORD)) } }
+pub fn Layout.is_empty(t: Layout) -> bool { t == Layout {} }
+pub fn Layout.spent(t: Layout) -> u64 {
+    let sum: u64 = 0
+    for i in 0..NODES { if !is_endless(i) && t.has(i) { sum += cost(i) } }
+    for n in t.more { sum += n }
+    sum
+}
+pub fn Layout.stones(t: Layout) -> u64 {
+    let bits: u64 = 0
+    for arm in 0..ARMS { for i in [arm * EACH + STONE_A, arm * EACH + STONE_B] { if t.has(i) { bits = bits | (1 << stone_of(i)) } } }
+    bits
+}
+pub fn ones(bits: u64) -> u64 {
+    let n: u64 = 0
+    let left = bits
+    while left > 0 { n += left & 1; left = left >> 1 }
+    n
+}
+/// Whether two skills are side by side.
+pub fn joined(a: u64, b: u64) -> bool {
+    if a % EACH == 6 && b == (a / EACH + 1) % ARMS * EACH + 3 { return true }
+    if b % EACH == 6 && a == (b / EACH + 1) % ARMS * EACH + 3 { return true }
+    if a / EACH != b / EACH { return false }
+    let x = std.num.min(a % EACH, b % EACH)
+    let y = std.num.max(a % EACH, b % EACH)
+    for (p, q) in WAYS { if p == x && q == y { return true } }
+    false
+}
+/// Whether a skill can be opened from what is open.
+pub fn Layout.reaches(t: Layout, i: u64) -> bool {
+    if i % EACH == 0 { return true }
+    let arm = i / EACH
+    for k in 0..EACH { let j = arm * EACH + k; if j != i && t.has(j) && joined(i, j) { return true } }
+    if i % EACH == 6 { return t.has((arm + 1) % ARMS * EACH + 3) }
+    if i % EACH == 3 { return t.has((arm + ARMS - 1) % ARMS * EACH + 6) }
+    false
+}
+/// The next skill on the cheapest way to a goal.
+pub fn Layout.step_to(t: Layout, goal: u64) -> Option<u64> {
+    if goal >= NODES || (t.has(goal) && !is_endless(goal)) { return .None }
+    // Points from the goal outward to everywhere, until nothing gets cheaper.
+    let far: [u64; 145] = [9999; 145]
+    far[goal] = cost(goal)
+    for round in 0..40u64 {
+        let changed = false
+        for i in 0..NODES {
+            if far[i] == 9999 || t.has(i) { continue }
+            for j in 0..NODES {
+                if is_endless(j) || is_stone(j) || t.has(j) || !joined(i, j) { continue }
+                let n = far[i] + cost(j)
+                if n < far[j] { far[j] = n; changed = true }
+            }
+        }
+        if !changed { break }
+    }
+    let pick: Option<u64> = .None
+    let least: u64 = 9999
+    for i in 0..NODES { if far[i] < least && (!t.has(i) || is_endless(i)) && t.reaches(i) { least = far[i]; pick = .Some(i) } }
+    pick
+}
+
+// ── Points ─────────────────────────────────────────────────────────────────────────────────────
+
+pub const DEARER: f64 = 1.12
+pub const MOST_POINTS: u64 = 400
+/// Trophies for one more point when there are `n`.
+pub fn price(n: u64) -> f64 { std.f64.floor(std.f64.pow(DEARER, n.to_f64())) }
+/// Skill points for all trophies won, and how many trophies bring the next one.
+pub fn points(trophies: f64) -> (u64, f64) {
+    let n: u64 = 0
+    let sum: f64 = 0.0
+    while n < MOST_POINTS && sum + price(n) <= trophies { sum += price(n); n += 1 }
+    (n, sum + price(n))
+}

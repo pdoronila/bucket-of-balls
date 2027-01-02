@@ -575,7 +575,7 @@ pub fn g_records(h: u64, mut out: [f64]) {
 priv fn push_item(mut v: Vec<f64>, g: Game, it: range.gear.Item) {
     for n in [it.piece.to_u64(), it.tier.to_u64(), it.level.to_u64(), it.plus.to_u64(), it.special.to_u64(), if it.locked { 1 } else { 0 }, it.worn.to_u64()] { v.push(n.to_f64()) }
     v.push(it.score().to_f64())
-    v.push(it.melts())
+    v.push(g.melts(it))
     v.push(it.up_cost())
     v.push(it.roll_cost())
     v.push(if it.worn == 0 && g.is_wanted(it) { 1.0 } else { 0.0 })
@@ -666,32 +666,59 @@ pub fn g_goals(h: u64, mut out: [f64]) -> u32 {
     GOALS.to_u32()
 }
 
-/// Trophies left to spend, then for each perk the level, last level, price of the next purchase (-1 when
-/// finished), how many levels that buys, and whether the perk shows yet.
-@export("g_perks")
-pub fn g_perks(h: u64, mut out: [f64]) {
+/// The trophy tree: skill points in all and left, trophies won and for the next point, whether points can still be
+/// taken back in this run, 1 more than the goal and than the layout in use, and open keystones as bits. From 8 for each
+/// of 3 layouts its points and its keystones, then for each skill 0 when it is out of reach, 1 when it is next to an open
+/// one, 2 when it can be opened now and 3 when it is open, then the levels of the 5 skills without end.
+@export("g_tree")
+pub fn g_tree(h: u64, mut out: [f64]) {
     let g = std.hot.box_take<Game>(h)
-    let v: Vec<f64> = [g.unspent().to_f64()]
-    for i in 0..PERKS {
-        let p = perk_at(i)
-        let n = g.perk(p)
-        v.push(n.to_f64())
-        v.push(perk_max(p).to_f64())
-        let (more, cost) = g.perk_batch(p)
-        v.push(if n < perk_max(p) { cost.to_f64() } else { -1.0 })
-        v.push(more.to_f64())
-        v.push(if g.perk_open(p) { 1.0 } else { 0.0 })
-    }
+    let (all, next) = range.tree.points(g.trophies.to_f64())
+    let left = g.points_left()
+    let v: Vec<f64> = [all.to_f64(), left.to_f64(), g.trophies.to_f64(), next, if g.moved { 0.0 } else { 1.0 }, g.goal.to_f64(), g.plan.to_f64(), g.stones.to_f64()]
+    for one in g.plans { v.push(one.spent().to_f64()); v.push(one.stones().to_f64()) }
+    for i in 0..range.tree.NODES { v.push(if g.tree.has(i) && !range.tree.is_endless(i) { 3.0 } else if g.can_open(i, left) { 2.0 } else if g.tree.has(i) { 3.0 } else if g.tree.reaches(i) { 1.0 } else { 0.0 }) }
+    for n in g.tree.more { v.push(n.to_f64()) }
     std.hot.box_put<Game>(h, move g)
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
 }
-
-@export("g_buy_perk")
-pub fn g_buy_perk(h: u64, i: u32) -> u32 {
+/// The map: for each skill where it is, what it costs, its kind and by how much, then pairs of skills side by side.
+/// Returns how many pairs.
+@export("g_tree_map")
+pub fn g_tree_map(mut out: [f64]) -> u32 {
+    let v: Vec<f64> = []
+    for i in 0..range.tree.NODES {
+        let (x, y) = range.tree.place(i)
+        let one = range.tree.skill(i)
+        for n in [x.to_f64(), y.to_f64(), range.tree.cost(i).to_f64(), one.kind.to_f64(), one.by] { v.push(n) }
+    }
+    let pairs: u32 = 0
+    for arm in 0..range.tree.ARMS {
+        for (a, b) in range.tree.WAYS { v.push((arm * range.tree.EACH + a).to_f64()); v.push((arm * range.tree.EACH + b).to_f64()); pairs += 1 }
+        v.push((arm * range.tree.EACH + 6).to_f64())
+        v.push(((arm + 1) % range.tree.ARMS * range.tree.EACH + 3).to_f64())
+        pairs += 1
+    }
+    for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
+    pairs
+}
+/// Do something with the tree: 0 open skill `a`, 1 take all points back, 2 head for skill `a` or stop that, 3 keep the
+/// tree as layout `a`, 4 change to layout `a`, 5 stop following a layout, 6 open what the agent would.
+@export("g_tree_do")
+pub fn g_tree_do(h: u64, what: u32, a: u32) -> u32 {
     let g = std.hot.box_take<Game>(h)
-    let ok = i.to_u64() < PERKS && g.buy_perk(perk_at(i.to_u64()))
+    let i = a.to_u64()
+    let done = match what {
+        0 => g.open_skill(i),
+        1 => g.clear_tree(),
+        2 => { g.goal = if g.goal == i + 1 || i >= range.tree.NODES { 0 } else { i + 1 }; true }
+        3 => g.keep_plan(i),
+        4 => g.use_plan(i),
+        5 => { g.plan = 0; true }
+        _ => g.grow_alone(),
+    }
     std.hot.box_put<Game>(h, move g)
-    if ok { 1 } else { 0 }
+    if done { 1 } else { 0 }
 }
 
 /// Move to an area, leasing it if needed.
@@ -751,7 +778,7 @@ pub fn g_info(h: u64, mut out: [f64]) {
         v.push(max_level(u).to_f64())
         v.push(match g.cost(u) { .Some(c) => c, .None => -1.0 })
     }
-    v.push(g.value(g.held_worth))
+    v.push(g.value(g.held_worth) * g.hand_pay())
     for chance in tier_odds(g.fame()) { v.push(chance.to_f64()) }
     v.push(next_odds(g.fame()).to_f64())
     for a in 3..ROAD { v.push(area_lease(a).to_f64()) }
@@ -819,7 +846,7 @@ pub fn g_info(h: u64, mut out: [f64]) {
     // trophies won on the road and at home, whether a rival is next, seconds until the manager tries again, and
     // the lease and trophies that the road takes. At 154 how far one run's trophies from home can go.
     let (more, cost) = g.ball_batch()
-    let road: [f64; 17] = [g.done.to_f64(), g.best_stop.to_f64(), g.sold, range.road.need(g.done + 1), g.race.to_f64(), g.race_time().to_f64(), g.losses.to_f64(),
+    let road: [f64; 17] = [g.done.to_f64(), g.best_stop.to_f64(), g.sold, g.need(), g.race.to_f64(), g.race_time().to_f64(), g.losses.to_f64(),
         g.balls_level.to_f64(), more.to_f64(), cost, range.road.trophies(g.done).to_f64(), g.trophies_home().to_f64(), if range.road.is_rival(g.done + 1) { 1.0 } else { 0.0 },
         g.breather.to_f64(), area_lease(ROAD).to_f64(), area_trophies(ROAD).to_f64(), HOME_MOST.to_f64()]
     for n in road { v.push(n) }
@@ -1091,7 +1118,8 @@ pub fn root(flag: u32) -> u32 {
         g_music(0, 1.0, mut buf)
         let _ = g_go(h, 1) + g_restart(h) + g_goals(h, mut save)
         g_walk(h, 0.0, 0.0)
-        g_perks(h, mut save)
+        g_tree(h, mut save)
+        let _ = g_tree_map(mut save)
         g_golfers(h, mut save)
         g_records(h, mut save)
         g_pass(h)
@@ -1126,7 +1154,7 @@ pub fn root(flag: u32) -> u32 {
         let _ = g_gear(h, mut save)
         let _ = g_gear_do(h, 0, 0, 0)
         let _ = g_finds(h, mut save)
-        let _ = g_buy_perk(h, 0)
+        let _ = g_tree_do(h, 0, 0)
         let _ = g_away(h, 0.0)
         if g_px(h) + g_py(h) < 0.0 { return 0 }
         return g_buy(h, 0)

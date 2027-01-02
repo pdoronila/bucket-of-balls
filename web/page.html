@@ -20,7 +20,7 @@ button:focus-visible{outline:4px solid #2f6fed;outline-offset:2px}
 
 #tip{position:absolute;top:12px;left:calc(var(--beside,200px) + 24px);right:12px;width:fit-content;margin:0 auto;background:#1d3a2a;color:#fff8e7;border-radius:12px;padding:8px 16px;text-align:center;pointer-events:none}
 aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:column;gap:10px;overflow:auto}
-#shop,#areas,#prize,#perks,#tourUps,#golfers,#team{display:grid;gap:10px}[hidden]{display:none!important}
+#shop,#areas,#prize,#tourUps,#golfers,#team{display:grid;gap:10px}[hidden]{display:none!important}
 .title{display:flex;align-items:center;justify-content:center;gap:2px;color:#ffc928;line-height:1}.title h1{margin:0;font-size:28px;line-height:1}
 #tabs{display:grid;grid-template-columns:repeat(5,auto);gap:4px}
 #tabs button{position:relative;border:0;border-radius:10px;background:#31533f;color:#fff8e7;padding:0 4px;font-size:14px}
@@ -42,11 +42,17 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 .pro .name{background:none;font:inherit;color:inherit;padding:4px 0;margin:-4px 0;min-height:32px;text-align:left;text-decoration:underline dotted 2px;text-underline-offset:4px}
 #card #cardB{background:#ffe0e9;border-radius:10px;padding:8px 12px}
 .swatches{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.sheet .swatches button{display:grid;grid-template-columns:26px minmax(0,1fr);gap:0 9px;align-items:center;text-align:left;background:#efe4c8;padding:7px 10px;border:3px solid transparent}.swatches i{grid-row:1/3;width:26px;height:26px;border-radius:50%;border:2px solid #1d3a2a}.swatches small{font-size:13px;line-height:1.2}.sheet .swatches .on{background:#ffc928;border-color:#1d3a2a}.sheet .swatches [aria-disabled=true]{cursor:default;background:#f4ecd8;color:#6b6350}.swatches [aria-disabled=true] i{opacity:.45}
-#kit{width:100%;border:0;border-radius:12px;background:#ffc928;color:#1d3a2a}#kit.quiet{background:#fff8e7}
+#kit,#toTree{width:100%;border:0;border-radius:12px;background:#ffc928;color:#1d3a2a}#kit.quiet,#toTree.quiet{background:#fff8e7}
 #gear p{margin:0 0 8px}#gear .body{padding-bottom:4px}#doll{position:static;display:block;width:100%;height:104px;cursor:default;border-radius:12px;background:linear-gradient(#5fbf4b,#4caa3d)}
 #gearWho{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#gear #gearWho button{background:#efe4c8;padding:4px 12px;min-height:40px}#gear #gearWho .on{background:#1d3a2a;color:#fff8e7}
 #slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:8px 0}#gear #slots button{position:relative;padding:5px 2px;min-height:54px;background:#f4ecd8;border:3px solid var(--c,#cdbf9c);font-size:14px;line-height:1.15}#gear #slots .on{background:#1d3a2a;color:#fff8e7}@media(max-width:360px){#gear #slots button{font-size:12px}#gear #slots small{font-size:11px}}#slots small{display:block;font-size:12px;white-space:nowrap;letter-spacing:-.2px}#slots .more::after{content:"";position:absolute;top:-6px;right:-4px;width:13px;height:13px;border-radius:50%;background:#ff5a3c;border:2px solid #fff8e7}
 #gear #gearAll button,#gear #gearAuto,#gear #gearMake{background:#efe4c8}#gear #gearMake,#gear #gearAuto{width:100%;margin-top:8px}#gear .sure,#gear #gearAll .sure{background:#ff5a3c}#gear [aria-disabled=true]{opacity:.5;cursor:default}
+#tree{width:min(900px,calc(100% - 24px));height:min(820px,calc(100% - 32px));max-height:none}#tree h1{padding-bottom:0}#treeP{margin:0;padding:2px 18px 8px;font-size:15px;line-height:1.3}
+#treeMap{position:relative;flex:1;min-height:130px;margin:0 12px;border-radius:12px;overflow:hidden;background:#16301f}#treeCv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}#treeCv:focus-visible{outline:4px solid #2f6fed;outline-offset:-4px}
+#treeZoom{position:absolute;right:8px;top:8px;display:grid;gap:6px}#tree #treeZoom button{width:44px;min-height:44px;padding:0;background:#fff8e7;font-size:22px;line-height:1}
+#treeBox{flex:0 1 auto;max-height:50%;min-height:0;overflow-y:auto;padding:10px 18px 0}#treeBox h2{margin:0;font-size:20px;line-height:1.2}#treeBox h2 small{font:700 14px Nunito,sans-serif;color:#4f4a3c;margin-left:6px}#treeBox p{margin:2px 0 0;font-size:16px;line-height:1.3}#treeBox .catch{color:#a32a12}
+@media(min-height:700px){#treeBox{min-height:150px}}#treeBox .row{display:flex;gap:8px;margin-top:8px}#treeBox .row>*{flex:1}#treeBox .plan3{align-items:center}#treeBox .plan3 span{flex:2;font-size:15px;line-height:1.2}#treeBox [aria-disabled=true]{opacity:.5;cursor:default}#tree .plain{background:#efe4c8}#tree .sure{background:#ff5a3c}
+#treeEnd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 18px 16px}#treeEnd button{padding:8px 4px;line-height:1.1}@media(max-width:420px){#tree h1{font-size:24px;padding-top:10px}#treeEnd{padding:8px 12px 12px;gap:6px}#treeEnd button{font-size:15px}#treeBox{padding:8px 14px 0}#treeP{padding:0 14px 6px;font-size:14px}}
 .item{border:3px solid var(--c);border-radius:12px;padding:8px 10px;margin-top:8px;background:#fff}.item h3{margin:0;font-size:18px;line-height:1.2}.item small{display:block;font-size:13px;color:#4f4a3c}.item ul{list-style:none;margin:4px 0 6px;padding:0;font-size:15px;line-height:1.3}.item li{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:30px}.item .rule{background:#fff1c2;border-radius:8px;padding:4px 8px;min-height:0}.item .acts{display:flex;flex-wrap:wrap;gap:6px}#gear .item button{padding:4px 10px;min-height:40px;font-size:15px;background:#efe4c8}#gear .item .go{background:#ffc928}#gear .item li button{min-height:32px;font-size:13px;flex:none}
 #cardTabs{margin-bottom:10px}#card #cardTabs button{background:#efe4c8;min-height:44px}#card #cardTabs [aria-selected=true]{background:#1d3a2a;color:#fff8e7}#cardGear .item:first-child{margin-top:0}#cardGear .none{border-style:dashed;background:none;color:#6b6350}#cardGear .item ul{margin-bottom:0}#cardGear .item li{min-height:0}#card #cardBag{width:100%;margin:10px 0 4px}
 #dress{width:100%;border:0;border-radius:12px;background:#fff8e7;color:#1d3a2a;margin-bottom:8px}
@@ -88,7 +94,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 #ceremony #rules{display:grid;gap:8px;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:minmax(0,1fr);overflow:visible;padding:0}#ceremony #rules button{background:#efe4c8;border:3px solid transparent;grid-template-columns:minmax(0,1fr);padding:8px 11px}#ceremony #rules .on{background:#ffc928;border-color:#1d3a2a}#ceremony #rules [aria-disabled=true]{opacity:.65;cursor:default}#ceremony>#farewell{margin-bottom:0}#ceremony #farewell[aria-disabled=true]{background:#d8c9a6;cursor:default}#ceremony #notYet{background:#d8c9a6}
 #trial{border-top:2px solid #d8c9a6;margin-top:6px;padding-top:5px;max-width:172px;font-size:15px}#trial small{display:block;font-size:14px;line-height:1.25}#trial .bar{width:100%;background:#d8c9a6}#trial .bar i{background:#3fae62}
 #quit{position:absolute;top:12px;right:12px;border:4px solid #1d3a2a;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:0 14px}.weekly #tip{right:124px}
-.weekly :is(#kit,#t1,#t2,#t3,#scout,#scoutTip,#cupTip,#guest,.star,.play,.plan,#watch,#race){display:none!important}.weekly #tabs{grid-template-columns:1fr 1fr}.weekly .last{grid-template-columns:1fr!important}
+.weekly :is(#kit,#toTree,#t1,#t2,#t3,#scout,#scoutTip,#cupTip,#guest,.star,.play,.plan,#watch,#race){display:none!important}.weekly #tabs{grid-template-columns:1fr 1fr}.weekly .last{grid-template-columns:1fr!important}
 #away .body{display:grid;gap:10px}#away p,#deeds{margin:0}#away h2{font-size:21px;margin:4px 0 0;padding:0}#away .big{font-size:38px;text-align:center}#deeds{padding-left:22px;display:grid;gap:4px}#waits{display:grid;gap:7px}#waits button{text-align:left;padding:10px 14px}#toWeek{border:3px solid #ffc928}#week .body{display:grid;gap:10px}#week p{margin:0}#weekP b{font-size:18px}#finish .body{display:grid;gap:10px;text-align:center}#finish .big{font-size:38px}#finish p{margin:0}#tally{text-align:left}#tally .new{background:#ffc928}#finish>button:first-of-type{margin-bottom:0}#finishAgain{background:#d8c9a6!important}.league{background:#efe4c8;border-radius:12px;padding:10px 12px;display:grid;gap:7px}.league h2{font-size:21px;margin:0;padding:0}.league small{font-size:14px;line-height:1.3}.aims{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.aims span{border-radius:9px;background:#fff8e7;padding:5px 4px;text-align:center;font-size:14px;line-height:1.25;border:2px solid transparent}.aims .won{border-color:#1d3a2a}
 .medal{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid #1d3a2a;vertical-align:-4px;margin-right:3px;background:#fff8e7}.medal.m0{border:2px dashed #b7a67c}.medal.m1{background:#cd8142}.medal.m2{background:#cfd6da}.medal.m3{background:#ffc928}
 .who{display:flex;flex-wrap:wrap;gap:5px}.who span{border-radius:8px;padding:2px 8px;font-size:14px;background:var(--c);color:var(--i)}#week .league button.plain{background:#fff8e7}#squad{max-height:230px;overflow-y:auto;grid-auto-rows:max-content}#squad button{padding:5px 9px!important}#shelf{display:grid;gap:5px}#shelf div{display:flex;justify-content:space-between;gap:8px;background:#efe4c8;border-radius:10px;padding:6px 10px;font-size:14px}#shelf span:last-child{white-space:nowrap}
@@ -98,7 +104,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 .stage{display:none}.version.stage{position:absolute;top:72px;right:12px;margin:0;width:48px;padding:0;background:#fff8e7;border:3px solid #1d3a2a;color:#1d3a2a}
 .gear.stage{position:absolute;top:12px;right:12px;margin:0;width:48px;height:48px;background:#fff8e7;border:4px solid #1d3a2a;border-radius:12px;color:#1d3a2a}
 .cards button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;text-align:left;background:#fff8e7;color:#1d3a2a;border:0;border-radius:12px;padding:10px 12px}
-.cards b{font-size:17px}#perks .cost,#tourUps .cost{font-size:16px}.cards small{font-size:14px;grid-column:1}
+.cards b{font-size:17px}#tourUps .cost{font-size:16px}.cards small{font-size:14px;grid-column:1}
 .cards .cost{grid-area:1/2/3/3;font-size:20px;background:#d8c9a6;border-radius:9px;padding:7px 10px}
 .cards .can .cost{background:#ffc928}.cards .can:hover{background:#fff}
 .cards .on .cost{background:#1d3a2a;color:#fff8e7}
@@ -138,7 +144,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 <div id="goals" role="tabpanel" aria-labelledby="t3" hidden><button type="button" id="dress"></button><p id="goalSum"></p><div id="goalList"></div><p id="secretSum"></p><div id="secrets"></div><p id="cupSum"></p><div id="cupShelf"></div><p id="albumSum"></p><div id="album"></div></div>
 <div id="prize" role="tabpanel" aria-labelledby="t2" hidden>
 <button id="toTour" type="button" hidden></button><div class="big" id="cups"></div><p id="bonus"></p><div class="bar"><i id="near"></i></div><p id="nearText"></p>
-<button id="go" type="button"></button><p id="scouts"></p><p id="left"></p><div id="perks" class="cards"></div><p id="rule"></p>
+<button id="go" type="button"></button><p id="scouts"></p><button id="toTree" type="button"></button><p id="left"></p><p id="rule"></p>
 <div id="tour"><h2>Pro tour</h2><p id="tourText"></p><p id="tourLeft"></p><div id="tourUps" class="cards"></div><button id="agent" type="button"></button><button id="caddie" type="button"></button></div>
 <div id="hall"><h2>Hall of Fame</h2><p id="hallText"></p><div class="bar"><i id="hallNear"></i></div><button id="retire" type="button"></button><div id="plaques"></div></div>
 </div>
@@ -161,6 +167,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 <dialog id="finish" class="sheet" aria-labelledby="finishT"><h1 id="finishT"></h1><div class="body" id="finishBody" tabindex="0"><div class="big" id="finishN"></div><p id="finishP"></p><dl id="tally"></dl></div><button type="button" id="finishAgain">Play again</button><button type="button" id="finishOk">Back to my range</button></dialog>
 <dialog id="away" class="sheet" aria-labelledby="awayT"><h1 id="awayT">Welcome back</h1><div class="body" id="awayBody" tabindex="0"><p id="awayP"></p><div class="big" id="awayN"></div><dl id="haul"></dl><h2>What happened</h2><ul id="deeds"></ul><h2>Waiting for you</h2><div id="waits"></div></div><button type="button" id="awayOk">Nice</button></dialog>
 <dialog id="gear" class="sheet" aria-labelledby="gearT"><h1 id="gearT">Gear bag</h1><div class="body" id="gearBody" tabindex="0"><p id="gearP"></p><div id="gearWho"></div><canvas id="doll" aria-hidden="true"></canvas><div id="slots"></div><div id="gearAll" class="two"><button type="button" id="gearBest">Wear the best</button><button type="button" id="gearMelt">Melt the rest</button></div><div id="gearList"></div><button type="button" id="gearMake"></button><button type="button" id="gearAuto"></button></div><button type="button" id="gearOk">Close</button></dialog>
+<dialog id="tree" class="sheet" aria-labelledby="treeT"><h1 id="treeT">Trophy tree</h1><p id="treeP"></p><div id="treeMap"><canvas id="treeCv" tabindex="0" role="application" aria-label="Map of skills. Arrow keys move between skills, Enter opens one." aria-describedby="treeBox"></canvas><div id="treeZoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">&minus;</button></div></div><div id="treeBox" aria-live="polite"></div><div id="treeEnd"><button type="button" class="plain" id="treePlans" aria-pressed="false">Layouts</button><button type="button" class="plain" id="treeBack"></button><button type="button" id="treeOk">Close</button></div></dialog>
 <dialog id="news" class="sheet" aria-labelledby="newsT"><h1 id="newsT">What's new</h1><div id="newsList" class="body" tabindex="0"></div><button type="button" id="newsOk">Close</button></dialog>
 <script>
 {
@@ -168,6 +175,7 @@ const WASM = "%%WASM%%";
 const SAVE = 'range-picker-save';
 // What changed, newest first. Every new version adds its own entry at the top.
 const VERSIONS = [
+  ['0.26', 'The trophy tree', ['Trophies now bring skill points, for a tree of 145 skills in five directions: hands on, fortune, rivals, golf school and crew', 'It takes the place of the perks. All your trophies count, so you can place your points right away', 'Ten keystones change how you play, each with a catch. You can have three', 'Five skills never run out, one in each direction', 'Take your points back once in every run, and save up to three layouts', 'Mark a skill as your goal and the agent works towards it']],
   ['0.25', 'Gear from rivals', ['Every rival range you beat on the road leaves gear: a cap, a shirt, a glove, pants or shoes, with random bonuses', 'Starred golfers wear it, and you can see it on them and on their card. Find it all in the Gear bag in the Golfers tab', 'Deeper rivals leave stronger gear, and legendary gear has a rule of its own', 'Melt what you don\u2019t need into scrap, for upgrades without end, a new roll of a bonus, or a piece of your choice', 'A caddie who trains golfers also hands out better gear']],
   ['0.24', 'Weather', ['Wind rolls balls to one side of the range', 'In the rain some golfers wait under umbrellas, but sales pay 60% more', 'Golfers swing 50% faster in the sun, or under a full moon', 'Sometimes a rainbow follows the rain, and brings golden balls', 'The manager buys better balls much sooner']],
   ['0.23', 'By the sea', ['A second course of nine holes, for the State Open and every cup after it', 'Sea along the fairways, streams to carry, small bunkers right where you want to land, and an island green', 'It blows harder by the sea', 'The caddie now prestiges your best golfer too, instead of sending them from cup to cup without a break']],
@@ -238,26 +246,59 @@ const AREAS = [
 ];
 const LANDS = ['Desert', 'Autumn woods', 'Snow country', 'Beach', 'Red canyon'];
 const RANGES = ['The Shank Shack', 'Bogey Barn', 'Divot Drive', 'Slice Palace', 'Mulligan Meadows', 'Sandtrap City', 'The Hook House', 'Fairway to Heaven', 'Putter Paradise', 'Fore Corners', 'Birdie Bay', 'The Big Bucket'];
-const PERKS = [
-  ['Head start', l => 'Begin each run with ' + ['$250', '$2,500', '$25,000'][l]],
-  ['Loyal crew', l => (l ? l + 1 + ' helpers stay' : 'A helper stays') + ' with you after a restart'],
-  ['Lucky range', () => '2% more balls are golden, in every area'],
-  ['', () => ''], // Long arms, until 0.19
-  ['Better gear', () => 'Reach and sweep 12% further, and every tool holds 25% more'],
-  ['Longer rushes', () => 'Rush hours last 6 seconds longer. Golfers earn double XP in them'],
-  ['Night shift', l => l ? 'Helpers work at full pace while you are away' : 'Helpers work up to 8 hours while you are away'],
-  ['Club regulars', l => 'Golfers begin each run with ' + (l + 1) + (l ? ' lessons' : ' lesson') + ' and ' + ['5-irons', '3-woods', 'drivers'][l]],
-  ['Loyal staff', l => ['Your coach stays', 'Your manager stays too'][l] + ' after a restart'],
-  ['Star power', () => 'One more star, to keep another golfer through restarts'],
-  ['Big name', l => 'Sales pay 10% more. ' + (l ? 'Now ' + l * 10 + '%, and there is always more to buy' : 'You can buy it again and again')],
-  ['Road fame', () => 'Sales on the road pay 20% more. It never runs out'],
-  ['Quick hands', () => 'Golfers swing 10% faster. Once nobody can swing faster, every ball is worth more instead'],
-  ['Extra time', () => '2 more seconds against every rival'],
+// The trophy tree. Skills are numbered by direction, 29 in each.
+const ARMS = [['Hands on', '#ff9a4d'], ['Fortune', '#ffc928'], ['Rivals', '#ff6b5e'], ['Golf school', '#5cb8ff'], ['Crew', '#8bdc5f']];
+const pc = x => Math.round(x * 100) + '%';
+// What skills do, by kind: a sign for the map, a name and what it says.
+const SKILLS = {
+  0: ['💰', 'Better prices', x => 'All sales pay ' + pc(x) + ' more'],
+  1: ['✋', 'Good hands', x => 'Balls you pick up pay ' + pc(x) + ' more'],
+  2: ['👟', 'Quick feet', x => 'You move ' + pc(x) + ' faster'],
+  3: ['⛳', 'Deep funnels', x => 'Balls in funnels pay ' + pc(x) + ' more'],
+  4: ['🌙', 'Out of office', x => 'Your range earns ' + pc(x) + ' more while the game is closed'],
+  5: ['⚡', 'Smooth swing', x => 'Golfers swing ' + pc(x) + ' faster. Once nobody can, every ball is worth more instead'],
+  6: ['🎓', 'Good lessons', x => 'Golfers earn ' + pc(x) + ' more XP'],
+  7: ['🏆', 'Cup nerves', x => 'Adds ' + x + '% to every golfer’s chance in cups'],
+  8: ['🟡', 'Golden touch', x => 'Golden balls turn up ' + pc(x) + ' more often'],
+  9: ['⭐', 'Pure gold', x => 'Golden balls pay ' + pc(x) + ' more'],
+  10: ['🎯', 'Lucky bounce', x => pc(x) + ' more holes in one'],
+  11: ['🎉', 'Ace party', x => 'Holes in one pay ' + pc(x) + ' more'],
+  12: ['🌈', 'Any weather', x => 'Balls pay ' + pc(x) + ' more in rain and sun'],
+  13: ['🏁', 'Race face', x => 'Sales count ' + pc(x) + ' more against rivals'],
+  14: ['🛣️', 'Road fame', x => 'Sales on the road pay ' + pc(x) + ' more'],
+  15: ['🏆', 'Trophy hunter', x => 'The road wins ' + pc(x) + ' more trophies'],
+  16: ['🎁', 'Picky rivals', x => 'Rare gear turns up ' + pc(x) + ' more often'],
+  17: ['🔩', 'Scrap dealer', x => 'Melting gear gives ' + pc(x) + ' more scrap'],
+  18: ['⏱️', 'Extra time', x => x + ' more seconds against every rival'],
+  19: ['🧢', 'Fit crew', x => 'Helpers work ' + pc(x) + ' faster'],
+  20: ['💵', 'Head start', () => 'Begin each run with more money: $250, then $2,500, then $25,000'],
+  21: ['🧢', 'Loyal crew', () => 'One more helper stays with you after a restart'],
+  22: ['🍀', 'Lucky range', () => '2% more balls are golden, in every area'],
+  24: ['🧺', 'Better gear', () => 'Reach and sweep 12% further, and every tool holds 25% more'],
+  25: ['⏰', 'Longer rushes', () => 'Rush hours last 6 seconds longer. Golfers earn double XP in them'],
+  26: ['🌙', 'Night shift', () => 'Helpers work up to 8 hours while you are away, and a second night shift works at full pace'],
+  27: ['🏌️', 'Club regulars', () => 'Golfers begin each run with one more lesson and a better club'],
+  28: ['📋', 'Loyal staff', () => 'Your coach stays after a restart, and with a second one your manager too'],
+  29: ['🌟', 'Star power', () => 'One more star, to keep another golfer through restarts'],
+  40: ['✨', 'Gold streak', () => 'After a golden ball, the same golfer often hits another'],
+};
+// Keystones: a name, what it gives and what it takes.
+const STONES = [
+  ['No Days Off', 'Balls you pick up pay 6 times as much.', 'Helpers and funnels stop working.', '💪'],
+  ['Heavy Bag', 'Every tool holds 3 times as many balls.', 'You move 15% slower.', '🎒'],
+  ['All or Nothing', 'Golden balls pay 4 times as much.', 'All other balls pay half.', '🎲'],
+  ['Ace Hunter', 'Holes in one pay 5 times as much.', 'There are no rush hours.', '🦅'],
+  ['Giant Slayer', 'Sales count 4 times against rivals.', 'Other stops ask for 50% more.', '⚔️'],
+  ['Long Game', 'The road wins 25% more trophies.', 'Rivals ask for twice as much.', '🗺️'],
+  ['The Prodigy', 'Your first starred golfer swings 8 times as fast.', 'Everyone else swings 30% slower.', '👑'],
+  ['Open Mat', 'Common and rare golfers swing 4 times as fast.', 'Legendary golfers swing half as fast.', '🤝'],
+  ['Absentee Owner', 'After a minute without you, golfers and helpers work 50% faster. Also while the game is closed.', 'Balls you pick up pay half.', '🏖️'],
+  ['Gravity', 'Balls in funnels pay double.', 'Balls picked up from the grass pay half.', '🪐'],
 ];
 const CUPS = ['Town Cup', 'Lakeside Cup', 'County Open', 'Night Cup', 'State Open', 'Coast Classic', 'National Open', 'World Championship'];
 const TOUR = [
   ['Sponsors', () => 'Every sale pays twice as much, for good'],
-  ['Agent', l => ['Leases the next venue for you', 'Also restarts for you when enough trophies are waiting', 'Also spends your trophies on perks'][l]],
+  ['Agent', l => ['Leases the next venue for you', 'Also restarts for you when enough trophies are waiting', 'Also places your skill points: towards your goal first, then your layout'][l]],
   ['Cup coaching', () => 'Adds 20% to every golfer’s chance in cups'],
   ['Veteran', () => 'Golfers earn 20% more XP'],
   ['Star signing', () => 'One more star, to keep another golfer through restarts'],
@@ -335,10 +376,15 @@ const boot = async () => {
     const n = e.g_goals(h, ptr, 236), v = f64(236);
     return { rush: v[0], percent: v[1], list: GOALS.slice(0, n).map((name, i) => ({ name, done: v[2 + i * 3] === 1, have: v[3 + i * 3], need: v[4 + i * 3] })) };
   };
-  const perks = () => {
-    e.g_perks(h, ptr, 71); const v = f64(71);
-    return { left: v[0], list: PERKS.map((_, i) => ({ level: v[1 + i * 5], max: v[2 + i * 5], cost: v[3 + i * 5], more: v[4 + i * 5], open: v[5 + i * 5] === 1 })) };
+  // The skills that are open change seldom, so they are only read again a few times a second.
+  let grove = null, groveAt = 0;
+  const tree = now => {
+    if (grove && !now && performance.now() < groveAt) return grove;
+    groveAt = performance.now() + 250; e.g_tree(h, ptr, 164); const v = [...f64(164)];
+    return grove = { all: v[0], left: v[1], won: v[2], next: v[3], free: v[4] === 1, goal: v[5] - 1, plan: v[6] - 1, stones: v[7], plans: [0, 1, 2].map(i => ({ n: v[8 + i * 2], stones: v[9 + i * 2] })), is: v.slice(14, 159), more: v.slice(159) };
   };
+  const count = (n, what) => n.toLocaleString('en-US') + ' ' + what + (n === 1 ? '' : 's');
+  const nextPoint = T => T.all < 400 ? ' The next point comes at ' + (T.next < 1e9 ? T.next.toLocaleString('en-US') : big(T.next)) + (T.next === 1 ? ' trophy.' : ' trophies.') : '';
   const info = () => {
     e.g_info(h, ptr, 175); const v = f64(175);
     return { run: { rule: v[164], left: v[165], score: v[166], aims: [v[167], v[168], v[169]], medal: v[170], wind: v[171] }, weekly: v[172] === 1, income: v[173], buyable: v[174] === 1, hall: { count: v[155], goal: v[156], ready: v[139] >= v[156], ever: v[157], rules: RULES.map((_, i) => Math.floor(v[158] / 2 ** i) % 2 === 1), honor: v[159], left: v[161], who: v[162] }, last: PEOPLE[v[163]], road: { done: v[138], best: v[139], sold: v[140], need: v[141], race: v[142], long: v[143], losses: v[144], more: v[146], won: v[148], home: v[149], rival: v[150] === 1, wait: v[151], most: v[154], name: RANGES[Math.floor(v[138] / 10) % RANGES.length] }, load: v[39], odds: [...v.slice(40, 44)], better: v[44], money: v[0], held: v[1], room: v[2], collected: v[3], price: v[4] / 100, washed: v[5] / 100, next: v[6], helper: v[7], trained: v[8],
@@ -476,7 +522,6 @@ const boot = async () => {
   const card = id => `<button type="button" id="${id}"><b></b><small></small><span class="cost"></span></button>`;
   $('shop').innerHTML = card('buyAll') + SHELF.map(i => card('up' + i)).join('') + STAFF.map((_, i) => card('job' + i)).join('');
   $('areas').innerHTML = card('toWeek') + AREAS.map((_, i) => card('area' + i)).join('');
-  $('perks').innerHTML = PERKS.map((_, i) => card('perk' + i)).join('');
   $('goalList').innerHTML = GOALS.map(() => '<div class="goal"><span></span><b></b><div class="bar"><i></i></div></div>').join('');
   $('album').innerHTML = BY_NAME.map(w => `<button type="button" data-who="${w}">${PEOPLE[w]}<span>${TIERS.map(t => `<i title="${t[0]}"></i>`).join('')}<i class="gem" title="Shiny"></i></span></button>`).join('');
   $('cupShelf').innerHTML = CUPS.map(() => '<div></div>').join('');
@@ -858,13 +903,9 @@ const boot = async () => {
       b.className = here ? 'done' : can ? 'can' : ''; b.setAttribute('aria-disabled', !can);
     });
     $('toWeek').hidden = !s.weekly; if (s.weekly) { const w = weekNow(), r = WEEKLY[w % 8]; put($('toWeek').children[0], 'Weekly course'); put($('toWeek').children[1], 'This week: ' + r[0] + '. Ten minutes from nothing, for a medal'); put($('toWeek').children[2], 'Play'); $('toWeek').className = 'can'; }
-    $('t1').className = s.weekly && !home && seenWeek !== weekNow() || s.open < 5 && s.fame >= s.needs[s.open + 1] && s.money >= s.lease[s.open + 1] ? 'new' : ''; const pk = perks(); $('t2').className = s.ready || s.hall.ready || s.tour.ups.some(p => p.cost > 0 && p.cost <= s.tour.left) || pk.list.some(p => p.cost > 0 && p.cost <= pk.left) ? 'new' : '';
-    put($('left'), s.cups ? (pk.left < 1e9 ? pk.left.toLocaleString('en-US') : big(pk.left)) + ' left to spend on perks. Your sales bonus stays.' : 'Trophies also buy these perks, which you keep for good.');
-    pk.list.forEach((p, i) => {
-      const b = $('perk' + i), done = p.cost < 0, can = !done && p.cost <= pk.left;
-      b.hidden = !p.open; put(b.children[0], PERKS[i][0] + (p.level && !done ? ' ' + (p.level + p.more).toLocaleString('en-US') : '') + (p.more > 1 && !done ? ', ' + p.more.toLocaleString('en-US') + ' levels' : '')); put(b.children[1], PERKS[i][1](done ? p.max - 1 : p.level)); put(b.children[2], done ? 'Done' : cupsOf(p.cost));
-      b.className = done ? 'done' : can ? 'can' : ''; b.setAttribute('aria-disabled', !can);
-    });
+    $('t1').className = s.weekly && !home && seenWeek !== weekNow() || s.open < 5 && s.fame >= s.needs[s.open + 1] && s.money >= s.lease[s.open + 1] ? 'new' : ''; const wood = tree(), grow = !s.weekly ? 0 : wood.left && wood.is.includes(2); $('t2').className = s.ready || s.hall.ready || s.tour.ups.some(p => p.cost > 0 && p.cost <= s.tour.left) || grow ? 'new' : '';
+    $('toTree').className = grow ? '' : 'quiet'; put($('toTree'), 'Trophy tree' + (wood.left ? ': ' + count(wood.left, 'point') + ' to spend' : ''));
+    put($('left'), wood.all ? 'Trophies bring skill points by themselves. You keep every trophy and its sales bonus.' + nextPoint(wood) : 'Your first trophy brings your first skill point, for a tree of skills that last through restarts.');
     put($('cups'), cupsOf(s.cups));
     put($('bonus'), s.cups ? 'Your trophies make all sales pay ' + (s.cups * s.percent < 1e9 ? (s.cups * s.percent).toLocaleString('en-US') : big(s.cups * s.percent)) + '% more.' : 'Each trophy makes all sales pay ' + s.percent + '% more, for good.');
     $('near').style.width = Math.min(100, s.earned / s.goal * 100) + '%';
@@ -872,7 +913,7 @@ const boot = async () => {
     if (performance.now() > goSure) put($('go'), s.ready ? 'Restart and win ' + cupsOf(s.ready) : 'No trophies to win yet');
     $('go').setAttribute('aria-disabled', !s.ready);
     put($('scouts'), !s.better ? 'You have the best scouting odds.' : (s.better === 1 ? '1 trophy unlocks the auto cart, funnel holes, a coach and epic golfers.' : s.better === 5 ? '5 trophies unlock the manager and legendary golfers.' : s.better + ' trophies bring better scouting odds.') + ' Spent trophies count too.');
-    put($('rule'), 'A restart clears your money, upgrades, golfers, helpers, staff and areas, but keeps your goals, perks, collection and ' + ['one starred golfer. A second star comes at 15 trophies.', 'two starred golfers.', 'three starred golfers.', 'four starred golfers.', 'five starred golfers.'][s.places - 1] + (s.fame < 1 ? ' You begin again with a basket.' : s.fame < 5 ? ' With 5 trophies you begin with a tube picker.' : s.fame < 10 ? ' With 10 trophies you begin with a rolling picker.' : s.fame < 15 ? ' With 15 trophies you begin with a cart.' : s.fame < 40 ? ' With 40 trophies you begin with an auto cart.' : ''));
+    put($('rule'), 'A restart clears your money, upgrades, golfers, helpers, staff and areas, but keeps your goals, trophy tree, collection and ' + ['one starred golfer. A second star comes at 15 trophies.', 'two starred golfers.', 'three starred golfers.', 'four starred golfers.', 'five starred golfers.'][s.places - 1] + (s.fame < 1 ? ' You begin again with a basket.' : s.fame < 5 ? ' With 5 trophies you begin with a tube picker.' : s.fame < 10 ? ' With 10 trophies you begin with a rolling picker.' : s.fame < 15 ? ' With 15 trophies you begin with a cart.' : s.fame < 40 ? ' With 40 trophies you begin with an auto cart.' : ''));
     const T = s.tour, spend = T.ups.some(p => p.cost > 0 && p.cost <= T.left); $('tour').hidden = s.cups < 25 && !T.all; $('toTour').hidden = !spend; put($('toTour'), 'You have ' + pointsOf(T.left) + ' to spend on the pro tour. See them');
     put($('tourText'), 'Every ' + T.each + ' trophies win you a tour point. You give up nothing for it.' + (s.cups < 1e9 ? ' The next one comes at ' + ((Math.floor(s.cups / T.each) + 1) * T.each).toLocaleString('en-US') + ' trophies.' : ''));
     $('tourLeft').hidden = $('tourUps').hidden = !T.all; put($('tourLeft'), 'Tour points left to spend: ' + (T.left < 1e9 ? T.left.toLocaleString('en-US') : big(T.left)) + '.');
@@ -952,10 +993,9 @@ const boot = async () => {
     play(fx[2]); save(); hud(); say(!had ? x[0] + ' hired. ' + 'They leave you most of your money.' : x[0] + (had === 1 ? ' is on a break.' : ' is back at work.'));
   });
   AREAS.forEach((_, i) => $('area' + i).onclick = () => { wake(); if (e.g_go(h, i)) { play(fx[4]); sing(); save(); hud(); } });
-  PERKS.forEach((_, i) => $('perk' + i).onclick = () => { wake(); if (e.g_buy_perk(h, i)) { play(fx[2]); save(); hud(); } });
   $('go').onclick = () => {
     wake(); if (!info().ready) return;
-    if (performance.now() < goSure) { goSure = 0; const s0 = info(); if (e.g_restart(h)) { play(fx[4]); sing(); save(); hud(); $('prize').scrollTop = 0; $('prize').parentElement.scrollTop = 0; const was = s0.fame, now = info().fame; const m = 'A new run begins. ' + (was < 5 && now >= 5 ? 'You unlocked the manager and legendary golfers!' : was < 1 ? 'You unlocked the auto cart, funnel holes, a coach and epic golfers!' : 'Spend your trophies on perks.');
+    if (performance.now() < goSure) { goSure = 0; const s0 = info(); if (e.g_restart(h)) { play(fx[4]); sing(); save(); hud(); $('prize').scrollTop = 0; $('prize').parentElement.scrollTop = 0; const was = s0.fame, now = info().fame; const m = 'A new run begins. ' + (was < 5 && now >= 5 ? 'You unlocked the manager and legendary golfers!' : was < 1 ? 'You unlocked the auto cart, funnel holes, a coach and epic golfers!' : tree(true).left ? 'You have ' + count(grove.left, 'skill point') + ' to spend in the trophy tree.' : 'Your skills in the trophy tree stay open.');
       tell(m); } return; }
     goSure = performance.now() + 4000; $('go').textContent = 'Sure? Click again to restart';
   };
@@ -977,7 +1017,7 @@ const boot = async () => {
   const honorOf = x => 25 * (x.tier + 1) + x.prestige + (x.shiny ? 100 : 0);
   const fillCeremony = () => {
     const F = info().hall, all = F.rules.every(Boolean), list = golfers().list.sort((a, b) => honorOf(b) - honorOf(a));
-    put($('ceremonyP'), 'You give up your trophies, perks, tour points, tour upgrades and road trip. You keep your collection, goals, cups, promotions, starred golfers and everyone’s career.');
+    put($('ceremonyP'), 'You give up your trophies, trophy tree, tour points, tour upgrades and road trip. You keep your collection, goals, cups, promotions, starred golfers and everyone’s career.');
     if ($('heroes').children.length !== list.length) $('heroes').innerHTML = '<button type="button"><i></i><b></b><small></small></button>'.repeat(list.length);
     [...$('heroes').children].forEach((b, i) => { const x = list[i]; b.dataset.i = x.i; b.children[0].style.background = hex(x.shirt); put(b.children[1], x.name); put(b.children[2], (x.shiny ? 'Shiny' : TIERS[x.tier][0]) + (x.prestige ? ', prestige ' + x.prestige : '') + '. Sales +' + honorOf(x) + '%'); b.className = hero === x.i ? 'on' : ''; b.setAttribute('aria-pressed', hero === x.i); });
     $('rules').previousElementSibling.hidden = $('rules').hidden = all;
@@ -1071,6 +1111,7 @@ const boot = async () => {
     $('deeds').hidden = $('deeds').previousElementSibling.hidden = !deeds.length;
     const s = info(), up = golfers().list.filter(x => x.ready || x.rise).map(x => x.name), waits = [
       s.hall.ready && ['The Hall of Fame is open for one of your golfers', () => { show(2); reach($('hall')); }],
+      tree(true).left > 0 && grove.is.includes(2) && [count(grove.left, 'skill point') + ' to spend in the trophy tree', () => { show(2); $('toTree').click(); }],
       s.tour.ups.some(p => p.cost > 0 && p.cost <= s.tour.left) && [pointsOf(s.tour.left) + ' to spend on the pro tour', () => { show(2); $('toTour').click(); }],
       s.ready && [count(s.ready, 'trophy', 'trophies') + ' to collect with a new run', () => { show(2); reach($('go')); }],
       up.length && [up.join(', ').replace(/, ([^,]*)$/, ' and $1') + (up.length > 1 ? ' are' : ' is') + ' ready to move up', () => { show(4); reach($('pro' + golfers().list.findIndex(x => x.ready || x.rise))); }],
@@ -1091,6 +1132,122 @@ const boot = async () => {
     if (gone >= 300) { homecoming(gone, r); return; }
     if (pay > 0 && !$('away').open) { dialog('Welcome back', 'Your crew kept working and earned', cash(pay), 'Nice'); }
   };
+  // ── The trophy tree ──
+  const map = (() => {
+    const pairs = e.g_tree_map(ptr, 1200), v = [...f64(1200)], near = Array.from({ length: 145 }, () => []), ways = [];
+    for (let i = 0; i < pairs; i++) { const a = v[725 + i * 2], b = v[726 + i * 2]; near[a].push(b); near[b].push(a); ways.push([a, b]); }
+    return { near, ways, at: Array.from({ length: 145 }, (_, i) => ({ x: v[i * 5], y: v[i * 5 + 1], cost: v[i * 5 + 2], kind: v[i * 5 + 3], by: v[i * 5 + 4], arm: Math.floor(i / 29), stone: v[i * 5 + 3] >= 50, endless: i % 29 === 28, r: v[i * 5 + 3] >= 50 ? 17 : i % 29 === 28 ? 14 : v[i * 5 + 2] > 1 ? 12.5 : 9 })) };
+  })();
+  const look = { x: 0, y: 0, z: 1 }, hold = new Map(), pen = $('treeCv').getContext('2d');
+  let pickd = -1, planning = false, treeKey = '', boxKey = '', treeSure = '', treeSureEnd = 0, treeNote = '', wide = 330;
+  const signOf = i => { const q = map.at[i]; return q.stone ? STONES[q.kind - 50][3] : SKILLS[q.kind][0]; };
+  // Only what is near the start shows at first, so that the whole map doesn't scare anyone off.
+  const shows = (T, i) => T.all >= 10 || Math.hypot(map.at[i].x, map.at[i].y) < 150;
+  // The cheapest way to a skill: what still has to be opened, in order.
+  const wayTo = (T, goal) => {
+    if (goal < 0 || T.is[goal] === 3) return [];
+    const far = Array(145).fill(1e9), to = Array(145).fill(-1); far[goal] = map.at[goal].cost;
+    for (let go = true; go;) { go = false; for (let i = 0; i < 145; i++) if (far[i] < 1e9 && T.is[i] !== 3) for (const j of map.near[i]) { const q = map.at[j]; if (q.endless || q.stone || T.is[j] === 3) continue; if (far[i] + q.cost < far[j]) { far[j] = far[i] + q.cost; to[j] = i; go = true; } } }
+    let best = -1; for (let i = 0; i < 145; i++) if (far[i] < 1e9 && T.is[i] !== 3 && (i % 29 === 0 || map.near[i].some(j => T.is[j] === 3)) && (best < 0 || far[i] < far[best])) best = i;
+    const way = []; for (let i = best; i >= 0; i = to[i]) way.push(i); return way;
+  };
+  const priceOf = way => way.reduce((n, i) => n + map.at[i].cost, 0);
+  const bits = n => { let c = 0; for (; n; n = Math.floor(n / 2)) c += n % 2; return c; };
+  const aim = T => pickd >= 0 && T.is[pickd] < 2 ? pickd : T.goal;
+  const drawTree = () => {
+    const T = tree(), c = $('treeCv'), w = c.clientWidth, H = c.clientHeight, d = Math.min(3, devicePixelRatio || 1); if (!w) return;
+    fillTree(T);
+    const key = [w, H, d, look.x, look.y, look.z, pickd, T.all, T.left, T.goal, T.is.join(''), T.more.join(), document.activeElement === c].join('|'); if (key === treeKey) return; treeKey = key;
+    c.width = w * d; c.height = H * d; const g = pen, z = look.z * Math.min(w, H) / wide;
+    g.setTransform(d * z, 0, 0, d * z, d * (w / 2 - look.x * z), d * (H / 2 - look.y * z));
+    const way = new Set(wayTo(T, aim(T))), open = i => T.is[i] === 3 || T.more[map.at[i].arm] > 0 && map.at[i].endless; g.lineCap = 'round';
+    const line = (x, y, a, b, on, hot, hue) => { g.beginPath(); g.moveTo(x, y); g.lineTo(a, b); g.strokeStyle = hot ? '#fff8e7' : on ? hue : '#3d5f49'; g.lineWidth = on ? 5 : hot ? 3.5 : 2.5; g.setLineDash(hot && !on ? [6, 6] : []); g.stroke(); };
+    for (let a = 0; a < 5; a++) { const q = map.at[a * 29]; line(0, 0, q.x, q.y, open(a * 29), way.has(a * 29), ARMS[a][1]); }
+    for (const [a, b] of map.ways) { if (!shows(T, a) || !shows(T, b)) continue; const A = map.at[a], B = map.at[b]; line(A.x, A.y, B.x, B.y, open(a) && open(b), (way.has(a) || way.has(b)) && (way.has(a) || open(a)) && (way.has(b) || open(b)), ARMS[A.arm][1]); }
+    g.setLineDash([]); g.textAlign = 'center'; g.textBaseline = 'middle';
+    map.at.forEach((q, i) => {
+      if (!shows(T, i)) return; const on = open(i), can = T.is[i] === 2, hue = ARMS[q.arm][1];
+      g.beginPath(); if (q.stone) { for (let k = 0; k < 6; k++) g.lineTo(q.x + q.r * Math.sin(k * Math.PI / 3), q.y - q.r * Math.cos(k * Math.PI / 3)); g.closePath(); } else g.arc(q.x, q.y, q.r, 0, 7);
+      g.fillStyle = on ? hue : '#234532'; g.fill(); g.lineWidth = can ? 3 : 2; g.strokeStyle = on ? '#fff8e7' : hue; g.globalAlpha = on || can ? 1 : .5; g.stroke(); g.globalAlpha = 1;
+      if (z * q.r > 6.5) { g.globalAlpha = on || can ? 1 : .55; g.font = q.r * 1.05 + 'px Nunito,"Apple Color Emoji","Noto Color Emoji",sans-serif'; g.fillStyle = '#fff8e7'; g.fillText(signOf(i), q.x, q.y + q.r * .08); g.globalAlpha = 1; }
+      if (q.endless && T.more[q.arm]) { g.font = '11px "Lilita One",Nunito,sans-serif'; g.fillStyle = '#fff8e7'; g.fillText(T.more[q.arm].toLocaleString('en-US'), q.x, q.y + q.r + 9); }
+      if (i === T.goal || i === pickd) { g.beginPath(); g.arc(q.x, q.y, q.r + 5, 0, 7); g.lineWidth = 3; g.strokeStyle = i === pickd ? '#fff' : '#ffc928'; g.stroke(); }
+    });
+    g.beginPath(); g.arc(0, 0, 22, 0, 7); g.fillStyle = '#fff8e7'; g.fill(); g.fillStyle = '#1d3a2a'; g.font = '20px "Lilita One",Nunito,sans-serif'; g.fillText(T.left < 1000 ? T.left : '999+', 0, -3); g.font = '8px Nunito,sans-serif'; g.fillText(T.left === 1 ? 'point' : 'points', 0, 11);
+    // The names lie at the far end of each direction.
+    ARMS.forEach(([name, hue], a) => { const t = (-90 + 72 * a) * Math.PI / 180, R = T.all < 10 ? 170 : 334, x = R * Math.cos(t), y = R * Math.sin(t) - (T.all < 10 && a % 3 === 1 ? 22 : 0); g.font = (T.all < 10 ? 15 : 22) + 'px "Lilita One",Nunito,sans-serif'; g.lineWidth = 4; g.strokeStyle = '#16301f'; g.lineJoin = 'round'; g.strokeText(name, x, y); g.fillStyle = hue; g.fillText(name, x, y); });
+  };
+  const planName = p => p.n ? STONES.filter((_, i) => Math.floor(p.stones / 2 ** i) % 2).map(x => x[0]).concat(count(p.n, 'point')).join(', ') : 'Empty';
+  const sureNow = what => treeSure === what && performance.now() < treeSureEnd;
+  const fillTree = T => {
+    put($('treeP'), (T.left ? count(T.left, 'skill point') + ' to spend. ' : 'No skill points left. ') + nextPoint(T).trim());
+    const spent = T.all > T.left; put($('treeBack'), sureNow('back') ? 'Sure? Tap again' : 'Take all back'); $('treeBack').classList.toggle('sure', sureNow('back')); $('treeBack').setAttribute('aria-disabled', !T.free || !spent);
+    $('treePlans').setAttribute('aria-pressed', planning); put($('treePlans'), planning ? 'Skills' : 'Layouts');
+    const key = [pickd, planning, treeNote, treeSure, sureNow(treeSure), T.left, T.goal, T.plan, T.free, T.is.join(''), T.more.join(), JSON.stringify(T.plans)].join('|'); if (key === boxKey) return; boxKey = key;
+    const btn = (act, text, cls, off) => `<button type="button" data-do="${act}" class="${cls || ''}"${off ? ' aria-disabled="true"' : ''}>${text}</button>`, note = treeNote ? `<p class="catch">${treeNote}</p>` : '';
+    let html = '', had = document.activeElement && $('treeBox').contains(document.activeElement) ? document.activeElement.dataset.do : '';
+    if (planning) html = '<h2>Layouts</h2><p>Save the skills you have open, and change between layouts after a restart.</p>' + T.plans.map((p, i) => `<div class="row plan3"><span><b>${i + 1}${T.plan === i ? ', in use' : ''}</b><br>${planName(p)}</span>${btn('use' + i, 'Use', '', !p.n)}${btn('keep' + i, sureNow('keep' + i) ? 'Replace?' : 'Save here', sureNow('keep' + i) ? 'sure' : 'plain', !spent)}</div>`).join('') + note;
+    else if (pickd < 0) html = `<h2>${T.left ? 'Pick a skill' : 'Your skills'}</h2><p>${T.all < 10 ? 'Open a skill next to the middle, then work your way out. The map grows at 10 points.' : 'Drag to look around. Six-sided skills are keystones: they change how you play, and you can have three.'}</p>` + note + (T.left && T.is.includes(2) ? `<div class="row">${btn('rest', 'Place ' + (T.left === 1 ? 'it' : 'them') + ' for me', 'plain')}</div>` : '');
+    else {
+      const q = map.at[pickd], K = q.stone && STONES[q.kind - 50], S = SKILLS[q.kind], is = T.is[pickd], lvl = q.endless ? T.more[q.arm] : 0, way = wayTo(T, pickd), far = priceOf(way), held = bits(T.stones), full = q.stone && is !== 3 && held >= 3;
+      html = `<h2>${K ? K[0] : S[1]}<small>${is === 3 ? 'Open' : q.endless ? 'Level ' + lvl.toLocaleString('en-US') + ', never runs out' : K ? 'Keystone, ' + held + ' of 3 used' : count(q.cost, 'point')}</small></h2><p>${K ? K[1] : S[2](q.by) + (q.endless ? ', on top of every level before' : '') + '.'}</p>${K ? `<p class="catch">${K[2]}</p>` : ''}` + note;
+      if (full) html += '<p class="catch">You have three keystones already.</p>';
+      else if (is === 2) { const ten = Math.min(T.left, 400 - lvl); html += `<div class="row">${btn('open', (q.endless && lvl ? 'Level up' : 'Open') + ', ' + count(q.cost, 'point'))}${q.endless && ten > 1 ? btn('many', '+' + Math.min(10, ten) + ' levels', 'plain') : ''}${q.endless ? btn('goal', T.goal === pickd ? 'Forget goal' : 'Set as goal', 'plain') : ''}</div>`; }
+      else if (is !== 3) html += `<div class="row">${far <= T.left ? btn('way', 'Open the way, ' + count(far, 'point')) : ''}${btn('goal', T.goal === pickd ? 'Forget goal' : 'Set as goal', 'plain')}</div>` + (far > T.left ? `<p>${count(far, 'point')} away. You have ${T.left}.</p>` : '');
+    }
+    $('treeBox').innerHTML = html; if (had) { const b = $('treeBox').querySelector(`[data-do="${had}"]`) || $('treeCv'); b.focus({ preventScroll: true }); }
+  };
+  const did = (ok, sound = 2) => { treeNote = ''; treeSure = ''; if (ok) { play(fx[sound]); save(); } tree(true); hud(); };
+  $('treeBox').onclick = v => {
+    const b = v.target.closest('[data-do]'); if (!b || b.getAttribute('aria-disabled') === 'true') return; wake(); const a = b.dataset.do, T = tree(true);
+    if (a === 'open') did(e.g_tree_do(h, 0, pickd));
+    else if (a === 'many') { let n = 0; while (n < 10 && e.g_tree_do(h, 0, pickd)) n++; did(n); }
+    else if (a === 'way') { let ok = 0; for (const i of wayTo(T, pickd)) ok += e.g_tree_do(h, 0, i); did(ok); }
+    else if (a === 'goal') did(e.g_tree_do(h, 2, pickd), 1);
+    else if (a === 'rest') { let n = 0; while (n < 400 && e.g_tree_do(h, 6, 0)) n++; did(n); }
+    else if (a.startsWith('use')) { const ok = e.g_tree_do(h, 4, +a.slice(3)); did(ok, 4); if (!ok) treeNote = 'You already took your points back in this run. Change layouts after your next restart.'; }
+    else if (a.startsWith('keep')) { const i = +a.slice(4); if (T.plans[i].n && !sureNow(a)) { treeSure = a; treeSureEnd = performance.now() + 4000; } else did(e.g_tree_do(h, 3, i), 1); }
+  };
+  $('treeBack').onclick = () => {
+    const T = tree(true); wake(); if (T.all === T.left) return;
+    if (!T.free) { planning = false; treeNote = 'You can take your points back once in a run. Restart to do it again.'; return; }
+    if (!sureNow('back')) { treeSure = 'back'; treeSureEnd = performance.now() + 4000; return; }
+    did(e.g_tree_do(h, 1, 0), 1);
+  };
+  $('treePlans').onclick = () => { planning = !planning; treeNote = ''; play(fx[0], .6); };
+  const roam = () => { const far = tree().all < 10 ? 150 : 400; look.x = Math.max(-far, Math.min(far, look.x)); look.y = Math.max(-far, Math.min(far, look.y)); look.z = Math.max(.38, Math.min(3, look.z)); };
+  // Zoom so that what is under the finger stays there.
+  const zoomAt = (k, x, y) => { const c = $('treeCv'), one = Math.min(c.clientWidth, c.clientHeight) / wide, z = look.z, dx = x - c.clientWidth / 2, dy = y - c.clientHeight / 2; look.z = Math.max(.38, Math.min(3, z * k)); look.x += dx / one * (1 / z - 1 / look.z); look.y += dy / one * (1 / z - 1 / look.z); roam(); };
+  const middle = k => zoomAt(k, $('treeCv').clientWidth / 2, $('treeCv').clientHeight / 2);
+  $('treeZoom').children[0].onclick = () => middle(1.4); $('treeZoom').children[1].onclick = () => middle(1 / 1.4);
+  $('treeCv').addEventListener('wheel', v => { v.preventDefault(); zoomAt(Math.exp(-v.deltaY * (v.ctrlKey ? .01 : .002)), v.offsetX, v.offsetY); }, { passive: false });
+  let strayed = 0;
+  $('treeCv').onpointerdown = v => { try { $('treeCv').setPointerCapture(v.pointerId); } catch { } if (!hold.size) strayed = 0; else strayed = 99; hold.set(v.pointerId, [v.offsetX, v.offsetY]); };
+  $('treeCv').onpointermove = v => {
+    const was = hold.get(v.pointerId); if (!was) return; const c = $('treeCv'), z = look.z * Math.min(c.clientWidth, c.clientHeight) / wide, dx = v.offsetX - was[0], dy = v.offsetY - was[1]; strayed += Math.hypot(dx, dy);
+    if (strayed > 8) {
+      const other = [...hold].find(([id]) => id !== v.pointerId);
+      if (other) { const [x, y] = other[1]; zoomAt(Math.hypot(v.offsetX - x, v.offsetY - y) / Math.max(20, Math.hypot(was[0] - x, was[1] - y)), (v.offsetX + x) / 2, (v.offsetY + y) / 2); look.x -= dx / 2 / z; look.y -= dy / 2 / z; }
+      else { look.x -= dx / z; look.y -= dy / z; } roam();
+    }
+    hold.set(v.pointerId, [v.offsetX, v.offsetY]);
+  };
+  const choose = i => { if (i !== pickd) { pickd = i; treeNote = ''; treeSure = ''; } planning = false; if (i >= 0) play(fx[0], .6); };
+  $('treeCv').onpointerup = v => {
+    const had = hold.delete(v.pointerId); if (!had || hold.size || strayed > 8) return; const c = $('treeCv'), z = look.z * Math.min(c.clientWidth, c.clientHeight) / wide, x = (v.offsetX - c.clientWidth / 2) / z + look.x, y = (v.offsetY - c.clientHeight / 2) / z + look.y;
+    let best = -1, least = 1e9; map.at.forEach((q, i) => { if (!shows(tree(), i)) return; const d = Math.hypot(q.x - x, q.y - y) - q.r; if (d * z < 18 && d < least) { least = d; best = i; } }); wake(); choose(best);
+  };
+  $('treeCv').onpointercancel = v => hold.delete(v.pointerId);
+  $('treeCv').onkeydown = v => {
+    const way = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[v.key];
+    if (way) {
+      v.preventDefault(); const at = pickd >= 0 ? map.at[pickd] : { x: 0, y: 0 }; let best = -1, least = 1e9;
+      map.at.forEach((q, i) => { if (i === pickd || !shows(tree(), i)) return; const dx = q.x - at.x, dy = q.y - at.y, on = dx * way[0] + dy * way[1], off = Math.abs(dx * way[1]) + Math.abs(dy * way[0]); if (on > 1 && on + off * 2 < least) { least = on + off * 2; best = i; } });
+      if (best >= 0) { choose(best); look.x = map.at[best].x; look.y = map.at[best].y; roam(); }
+    } else if (v.key === 'Enter' || v.key === ' ') { v.preventDefault(); const b = $('treeBox').querySelector('[data-do]'); if (b && pickd >= 0) b.click(); }
+    else if (v.key === '+' || v.key === '=') middle(1.4); else if (v.key === '-') middle(1 / 1.4);
+  };
+  $('toTree').onclick = () => { wake(); play(fx[1]); keys.clear(); hold.clear(); treeKey = boxKey = treeNote = treeSure = ''; planning = false; pickd = -1; look.x = look.y = 0; $('tree').showModal(); look.z = tree(true).all < 10 ? .8 : 1; drawTree(); };
   $('newsList').innerHTML = VERSIONS.map(([n, name, list]) => `<h3>${n}: ${name}</h3><ul>${list.map(x => `<li>${x}</li>`).join('')}</ul>`).join('');
   // A gear with eight teeth.
   const teeth = Array.from({ length: 32 }, (_, i) => { const a = (i - .5) * Math.PI / 16, d = i % 4 < 2 ? 11 : 8; return (12 + d * Math.cos(a)).toFixed(1) + ' ' + (12 + d * Math.sin(a)).toFixed(1); }).join('L');
@@ -1103,8 +1260,8 @@ const boot = async () => {
     b.textContent = VERSIONS[0][0]; b.title = "What's new"; b.setAttribute('aria-label', 'Version ' + VERSIONS[0][0] + ", see what's new");
     b.onclick = () => { wake(); play(fx[1]); keys.clear(); $('news').showModal(); $('newsList').scrollTop = 0; };
   }
-  for (const x of [$('settings'), $('news'), $('card'), $('styles'), $('week'), $('away'), $('gear')]) {
-    x.lastElementChild.onclick = () => x.close();
+  for (const x of [$('settings'), $('news'), $('card'), $('styles'), $('week'), $('away'), $('gear'), $('tree')]) {
+    (x.id === 'tree' ? $('treeOk') : x.lastElementChild).onclick = () => x.close();
     // A click beside the page closes it too.
     x.onclick = v => { if (v.target === x) { const q = x.getBoundingClientRect(); if (v.clientX < q.left || v.clientX > q.right || v.clientY < q.top || v.clientY > q.bottom) x.close(); } };
   }
@@ -1264,14 +1421,14 @@ const boot = async () => {
   };
   $('undo').onclick = () => { const v = kept(); if (v) { play(fx[4]); swap(v, 'The game from before is back.'); } };
   $('backOk').onclick = () => { wake(); play(fx[1]); $('back').hidden = true; };
-  welcome(); turnWeek(); setInterval(() => { if (!document.hidden) { seen(); turnWeek(); } }, 5000);
+  welcome(); { const T = tree(true); let told = 1; try { told = localStorage.getItem(SAVE + '-tree'); localStorage.setItem(SAVE + '-tree', 1); } catch { } if (!told && !home && T.all > 0 && T.left === T.all) say('Your trophies are now ' + count(T.all, 'skill point') + '. Spend them in the trophy tree.', 9000); } turnWeek(); setInterval(() => { if (!document.hidden) { seen(); turnWeek(); } }, 5000);
   addEventListener('pagehide', seen);
   document.addEventListener('visibilitychange', () => { if (document.hidden) { down = 0; seen(); } else { touched = performance.now(); welcome(); } });
 
   const DIR = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
   addEventListener('keydown', v => { if (v.code === 'Escape' && watching && !document.querySelector('dialog[open]')) { if (!$('bag').hidden) openBag(false); else watch(false); } });
   addEventListener('keydown', v => { if (ph && !document.querySelector('dialog[open]')) holeKey(v); });
-  addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !$('settings').open && !$('news').open && !$('card').open && !$('gear').open && !$('styles').open && !$('ceremony').open && !$('week').open && !$('finish').open && (!watching || ph) && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
+  addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !$('settings').open && !$('news').open && !$('card').open && !$('gear').open && !$('tree').open && !$('styles').open && !$('ceremony').open && !$('week').open && !$('finish').open && (!watching || ph) && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
   addEventListener('keyup', v => keys.delete(DIR[v.code]));
   addEventListener('blur', () => keys.clear());
 const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], ['music', 'music', 'Music']]) { $(id).textContent = name + (muted[k] ? ' off' : ' on'); $(id).className = muted[k] ? 'off' : ''; } };
@@ -1309,10 +1466,10 @@ const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], [
     if (ev & 65536 && t - sunk > 350) { sunk = t; play(pops[2], .15); }
     if (ev & 8) play(fx[1], .25);
     if (ev & 4) { play(fx[1], ev & 256 ? .4 : 1); save(); }
-    if (watching) takeClub(); if (ph) holeStep(dt); if (ph) holeView(t, dt); else if (watching) courseView(); else { camera(); draw(); } hud(); if (home && info().run.left <= 0) endRun(); if ($('styles').open) mirror(); if ($('gear').open) fillGear(); if (shown >= 0) fillCard(); requestAnimationFrame(loop);
+    if (watching) takeClub(); if (ph) holeStep(dt); if (ph) holeView(t, dt); else if (watching) courseView(); else { camera(); draw(); } hud(); if (home && info().run.left <= 0) endRun(); if ($('styles').open) mirror(); if ($('gear').open) fillGear(); if ($('tree').open) drawTree(); if (shown >= 0) fillCard(); requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
-  window.rangeDebug = { e, ptr, paint, show, song: () => song && { on: songArea, long: song.buffer.duration }, draw, info, golfers, save, hole: () => ph && holeInfo(), round, practice: (n, odds) => { watch(true); wait = false; trying = true; setHole(e.g_p_new(h, n, seed(), odds)); touched = performance.now(); hud(); }, handle: () => h, sky: (kind, right = 1) => e.g_sky_set(h, kind, right), view: () => ({ k, ox, oy, z: ph && cam ? cam.z : 0 }) };
+  window.rangeDebug = { e, ptr, look, paint, show, song: () => song && { on: songArea, long: song.buffer.duration }, draw, info, golfers, save, hole: () => ph && holeInfo(), round, practice: (n, odds) => { watch(true); wait = false; trying = true; setHole(e.g_p_new(h, n, seed(), odds)); touched = performance.now(); hud(); }, handle: () => h, sky: (kind, right = 1) => e.g_sky_set(h, kind, right), view: () => ({ k, ox, oy, z: ph && cam ? cam.z : 0 }) };
 };
 boot().catch(err => { tip.textContent = 'The game could not start in this browser.'; console.error(err); });
 }
