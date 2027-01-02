@@ -160,6 +160,7 @@ const WASM = "%%WASM%%";
 const SAVE = 'range-picker-save';
 // What changed, newest first. Every new version adds its own entry at the top.
 const VERSIONS = [
+  ['0.23', 'By the sea', ['A second course of nine holes, for the State Open and every cup after it', 'Sea along the fairways, streams to carry, small bunkers right where you want to land, and an island green', 'It blows harder by the sea', 'The caddie now prestiges your best golfer too, instead of sending them from cup to cup without a break']],
   ['0.22', 'Every golfer plays their own way', ['Aim, power, pace and luck make a much bigger difference when you play a cup, and the card on the first tee shows what your golfer is good at', 'A golfer\u2019s card shows what their stats do in cups, in numbers', 'Shinies and golfers with many prestiges play better all round', 'Three new goals, and your longest drive']],
   ['0.21', 'Wind and clubs', ['Choose from five clubs in cups: a driver flies far and rolls on, a wedge drops and stops', 'The game picks a club that gets there, and the club button changes it', 'Every hole has its own wind, stronger in harder cups: aim into it, or keep the ball low', 'A ball that rolls into sand stays there']],
   ['0.20', 'Play the course', ['Play cups yourself: pull back to aim, let go, then tap as the rings meet', 'Leave a cup alone and it plays itself, or press Auto to finish one you started', 'Balls hop and roll more the harder you hit them, less in the rough, and sand stops them dead', 'Every hole you play counts, and a tie for the lead goes to a playoff', 'Win after playing at least 5 holes yourself for double XP', 'Five new goals, your best round, your longest putt, and holes under par on golfer cards']],
@@ -623,7 +624,7 @@ const boot = async () => {
   };
   const holeCard = o => {
     const c = $('hole').children, left = o.lie === 4 && o.phase !== 2 ? Math.max(1, Math.round(o.left * 3)) + ' ft to go' : Math.round(o.left) + ' yd to go';
-    put(c[0], playoff ? 'Playoff' : 'Hole ' + (o.hole + 1) + ', par ' + o.par); put(c[1], o.phase === 4 ? o.yards + ' yd' : 'Shot ' + (o.shots + (o.phase < 2 ? 1 : 0)) + ', ' + left); put(c[2], o.phase === 4 ? 'Done in ' + o.shots : o.lie ? LIES[o.lie] : shape(o)); put(c[3], playoff ? 'Tied for the lead' : place());
+    put(c[0], playoff ? 'Playoff' : 'Hole ' + (o.hole % 9 + 1) + ', par ' + o.par); put(c[1], o.phase === 4 ? o.yards + ' yd' : 'Shot ' + (o.shots + (o.phase < 2 ? 1 : 0)) + ', ' + left); put(c[2], o.phase === 4 ? 'Done in ' + o.shots : o.lie ? LIES[o.lie] : shape(o)); put(c[3], playoff ? 'Tied for the lead' : place());
     const calm = o.mph < 1; $('wind').hidden = o.lie === 4; put($('wind').children[1], calm ? 'No wind' : 'Wind ' + Math.round(o.mph) + ' mph'); $('wind').children[0].hidden = calm; $('wind').children[0].style.transform = 'rotate(' + Math.round(Math.atan2(o.wy, o.wx) * 180 / Math.PI) + 'deg)'; clubSign(o);
   };
   const holeView = (t, dt) => {
@@ -910,7 +911,7 @@ const boot = async () => {
     }
     if (b.classList.contains('play')) {
       const c = info().cup; if (c.left > 0 && c.who === golfers().list.find(x => x.i === i).who) { watch(true); return; }
-      if (e.g_enter(h, i)) { play(fx[2]); hud(); say(name + ' is off to the ' + CUPS[info().cup.won] + '.'); } return;
+      if (e.g_enter(h, i)) { play(fx[2]); hud(); say(name + ' is off to the ' + CUPS[info().cup.won] + (info().cup.won > 3 ? ', by the sea.' : '.')); } return;
     }
     if (b.dataset.club ? e.g_club(h, i, +b.dataset.club) : e.g_teach(h, i)) { play(fx[2]); save(); hud(); }
   };
@@ -1227,7 +1228,7 @@ const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], [
     if (watching) takeClub(); if (ph) holeStep(dt); if (ph) holeView(t, dt); else if (watching) courseView(); else { camera(); draw(); } hud(); if (home && info().run.left <= 0) endRun(); if ($('styles').open) mirror(); if (shown >= 0) fillCard(); requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
-  window.rangeDebug = { e, ptr, show, song: () => song && { on: songArea, long: song.buffer.duration }, draw, info, golfers, save, hole: () => ph && holeInfo(), round, practice: (n, odds) => { watch(true); wait = false; trying = true; setHole(e.g_p_new(h, n, seed(), odds)); touched = performance.now(); hud(); }, handle: () => h, view: () => ({ k, ox, oy, z: ph && cam ? cam.z : 0 }) };
+  window.rangeDebug = { e, ptr, paint, show, song: () => song && { on: songArea, long: song.buffer.duration }, draw, info, golfers, save, hole: () => ph && holeInfo(), round, practice: (n, odds) => { watch(true); wait = false; trying = true; setHole(e.g_p_new(h, n, seed(), odds)); touched = performance.now(); hud(); }, handle: () => h, view: () => ({ k, ox, oy, z: ph && cam ? cam.z : 0 }) };
 };
 boot().catch(err => { tip.textContent = 'The game could not start in this browser.'; console.error(err); });
 }

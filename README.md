@@ -2,7 +2,7 @@
 
 A golf ball picking game written in Blood 0.0.30 (pinned: Blood breaks compatibility between versions).
 
-- `main.blood`: the rules. `course.blood`: the nine holes and how a cup is dealt and played. `swing.blood`: playing a hole by hand. `road.blood`: what each stop of the road trip asks for and pays. `draw.blood`: the frame as a list of shapes. `web.blood`: functions the page calls. `game_tests.blood`: tests.
+- `main.blood`: the rules. `course.blood`: the two courses of nine holes, and how a cup is dealt and played. `swing.blood`: playing a hole by hand. `road.blood`: what each stop of the road trip asks for and pays. `draw.blood`: the frame as a list of shapes. `web.blood`: functions the page calls. `game_tests.blood`: tests.
 - `web/page.html`: canvas, input, sound. `build.sh`: makes `dist/index.html`, one self-contained page.
 
 `draw.blood` shape kinds and the numbers in `g_info` must match `web/page.html`. Saves are a versioned list of numbers in the browser's localStorage: only add new ones at the end.
@@ -10,7 +10,7 @@ A golf ball picking game written in Blood 0.0.30 (pinned: Blood breaks compatibi
 Needs clang 18+ with wasm support, wasm-ld, node (on a Mac: `brew install llvm lld node`), and Blood from https://github.com/anomalyco/blood/releases/tag/v0.0.30 on PATH.
 Run `blood test`, then `./build.sh`.
 
-Balance: `node tools/balance-bot.js 1` plays over two simulated hours of the built game (give 20000 seconds to see it through to the last cup) and prints when each big upgrade is bought. `node tools/balance-bot.js 1 7000 idle` stops picking by hand once the auto cart is bought. `node tools/weekly-bot.js` plays eight weeks of the weekly course and shows each score beside the medal goals. `node tools/cup-bot.js 40` plays cups by hand with good and bad timing, for a golfer who wins 40% of the time on auto.
+Balance: `node tools/balance-bot.js 1` plays over two simulated hours of the built game (give 20000 seconds to see it through to the last cup) and prints when each big upgrade is bought. `node tools/balance-bot.js 1 7000 idle` stops picking by hand once the auto cart is bought. `node tools/weekly-bot.js` plays eight weeks of the weekly course and shows each score beside the medal goals. `node tools/cup-bot.js 40` plays cups by hand with good and bad timing, for a golfer who wins 40% of the time on auto. `node tools/cup-bot.js 40 60 .7 sea` does the same on the seaside course.
 
 `node tools/compare-tools.js` shows what each tool earns in ten minutes.
 

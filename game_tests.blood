@@ -961,6 +961,20 @@ test "the caddie prestiges golfers into the skill that the player chose" {
     assert g.skills[1].prestige == 4 && g.skills[1].raised[0] == 1 && g.skills[1].raised[3] == 1
 }
 
+test "the caddie also prestiges the best golfer, between two cups" {
+    let g = Game.new(2)
+    g.trophies = 1
+    g.money = 1_000_000_000.0
+    g.tour = Tour { count: 1, caddie: 2, levels: [0, 0, 9, 0, 0] }
+    g.skills[1] = master(5)
+    // The best one is out, and comes home with nothing left to learn.
+    assert g.enter_cup(1)
+    run(mut g, 47.5)
+    assert g.skills[1].prestige == 1
+    // And then off to the next cup.
+    assert g.is_playing(1)
+}
+
 test "the caddie scouts better golfers, but keeps stars and the player's own find" {
     let g = Game.new(2)
     g.tour = Tour { count: 1, caddie: 3, resting: true }
@@ -1436,11 +1450,15 @@ test "a round tells the same story as its result" (seed: u64) {
 
 test "every hole is played from its tee into its cup" (seed: u64) {
     let pars: u64 = 0
-    for n in 0..range.course.HOLES { pars += range.course.hole(n).par }
+    // The seaside course has its pars in the same order, so a round that was saved on the other one still adds up.
+    for n in 0..range.course.HOLES { pars += range.course.hole(n).par; assert range.course.hole(n).par == range.course.hole(n + 9).par }
     assert pars == 36
-    let r = range.course.deal(seed, seed % 2 == 0, 0)
-    for n in 0..range.course.HOLES {
-        let need = range.course.hole(n).par + r.scores[0][n].to_u64() - 2
+    let cup = seed % 8
+    let r = range.course.deal(seed, seed % 2 == 0, cup)
+    assert r.first() == (if cup >= range.course.SEASIDE { 9 } else { 0 })
+    for i in 0..range.course.HOLES {
+        let n = r.first() + i
+        let need = range.course.hole(n).par + r.scores[0][i].to_u64() - 2
         assert need >= 1
         let (tx, ty) = range.course.lie(r, n, 0)
         let (cx, cy) = range.course.lie(r, n, need)
@@ -1452,6 +1470,7 @@ test "every hole is played from its tee into its cup" (seed: u64) {
             let left = range.dist(x, y, cx, cy)
             assert left < before && left > 3.0
             assert x > 40.0 && x < 720.0
+            assert !range.course.in_water(n, x, y)
             before = left
         }
     }
@@ -2510,6 +2529,28 @@ test "a cup won without the driver is a goal" {
     let without = win_a_cup(false)
     assert with.cups == 1 && without.cups == 1
     assert with.hand.light == 0 && without.hand.light == 1
+}
+test "a ball in the sea comes back to the fairway, and the island green is dry" {
+    for n in [9u64, 12, 13, 14, 16, 17] {
+        let p = range.swing.Play.start(range.swing.Player { luck: 0.0 }, n, 7)
+        let sea = range.course.hole(n).sea
+        // Straight at the sea.
+        p.aim(if sea > 0.0 { -0.75 } else { 0.75 }, 0.4)
+        let _ = p.swing()
+        while p.t < p.closing() { let _ = p.step(0.005) }
+        let _ = p.tap()
+        until(mut p, .Rest)
+        assert p.wet && p.strokes == 2
+        assert !range.course.in_water(n, p.x, p.y) && p.y < 0.0
+        assert p.lie() == range.swing.Lie.Fairway || p.lie() == range.swing.Lie.Rough
+    }
+    let (cx, cy) = range.course.place(10, 1.0, 0.0)
+    assert !range.course.in_water(10, cx, cy) && !range.course.in_water(10, cx + 120.0, cy) && range.course.in_water(10, cx + 165.0, cy)
+    // Nobody tees off in the water, and every cup is dry.
+    for n in 0..range.course.ALL_HOLES {
+        let (x, y) = range.course.place(n, 1.0, 0.0)
+        assert !range.course.in_water(n, range.course.MIDDLE, 0.0) && !range.course.in_water(n, x, y) && !range.course.in_sand(n, x, y)
+    }
 }
 test "the game picks a club that gets there, and the driver stays on the tee" {
     let p = range.swing.Play.start(range.swing.Player {}, 0, 7)

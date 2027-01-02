@@ -1,8 +1,12 @@
-/// The nine holes where cups are played. The game deals a whole round when a golfer enters, and time
+/// The two courses of nine holes where cups are played. Holes 0 to 8 are the home course, and 9 to 17 are the
+/// seaside course of the later cups. The game deals a whole round when a golfer enters, and time
 /// uncovers it shot by shot. Each hole starts at its tee, (MIDDLE, 0), and runs up to its cup.
 namespace range.course
 
 pub const HOLES: u64 = 9
+pub const ALL_HOLES: u64 = 18
+/// The first cup that is played by the sea.
+pub const SEASIDE: u64 = 4
 /// Seconds for each hole: a look at it, the shots, and a moment for the score.
 pub const HOLE_TIME: f32 = 5.0
 pub const ROUND_TIME: f32 = 45.0
@@ -24,6 +28,10 @@ pub struct Hole {
     pub twist: bool
     /// Percent more bogeys.
     pub hard: u64
+    /// How far right of the fairway's middle the sea begins, or left below 0. None at 0.
+    pub sea: f32 = 0.0
+    /// Whether the green is an island.
+    pub isle: bool = false
 }
 
 pub fn hole(n: u64) -> Hole {
@@ -36,7 +44,17 @@ pub fn hole(n: u64) -> Hole {
         5 => Hole { par: 3, yards: 185.0, bend: 20.0, twist: false, hard: 14 },
         6 => Hole { par: 4, yards: 310.0, bend: -80.0, twist: false, hard: 2 },
         7 => Hole { par: 5, yards: 540.0, bend: 105.0, twist: true, hard: 8 },
-        _ => Hole { par: 4, yards: 430.0, bend: 90.0, twist: false, hard: 16 },
+        8 => Hole { par: 4, yards: 430.0, bend: 90.0, twist: false, hard: 16 },
+        // By the sea. The pars come in the same order, and so does how hard they are.
+        9 => Hole { par: 4, yards: 350.0, bend: -70.0, twist: false, hard: 0, sea: 150.0 },
+        10 => Hole { par: 3, yards: 145.0, bend: 0.0, twist: false, hard: 3, isle: true },
+        11 => Hole { par: 5, yards: 480.0, bend: 115.0, twist: false, hard: 4 },
+        12 => Hole { par: 4, yards: 330.0, bend: 40.0, twist: false, hard: 8, sea: -155.0 },
+        13 => Hole { par: 4, yards: 430.0, bend: -125.0, twist: false, hard: 10, sea: -140.0 },
+        14 => Hole { par: 3, yards: 190.0, bend: -15.0, twist: false, hard: 14, sea: 145.0 },
+        15 => Hole { par: 4, yards: 350.0, bend: 85.0, twist: true, hard: 2 },
+        16 => Hole { par: 5, yards: 545.0, bend: -95.0, twist: false, hard: 8, sea: 145.0 },
+        _ => Hole { par: 4, yards: 400.0, bend: 70.0, twist: false, hard: 16, sea: -165.0 },
     }
 }
 
@@ -54,8 +72,55 @@ pub fn hazards(n: u64) -> Vec<Hazard> {
         5 => [Hazard { sand: false, t: 0.62, side: 0.0, r: 150.0 }, Hazard { sand: true, t: 1.0, side: -112.0, r: 34.0 }],
         6 => [Hazard { sand: true, t: 0.45, side: 104.0, r: 40.0 }, Hazard { sand: true, t: 0.66, side: -104.0, r: 40.0 }, Hazard { sand: true, t: 0.9, side: 106.0, r: 36.0 }, Hazard { sand: true, t: 0.97, side: -110.0, r: 32.0 }],
         7 => [Hazard { sand: false, t: 0.5, side: 175.0, r: 95.0 }, Hazard { sand: true, t: 0.3, side: -108.0, r: 42.0 }, Hazard { sand: true, t: 0.94, side: 108.0, r: 36.0 }],
-        _ => [Hazard { sand: false, t: 0.8, side: 170.0, r: 95.0 }, Hazard { sand: true, t: 0.5, side: -108.0, r: 42.0 }, Hazard { sand: true, t: 0.95, side: -108.0, r: 38.0 }],
+        8 => [Hazard { sand: false, t: 0.8, side: 170.0, r: 95.0 }, Hazard { sand: true, t: 0.5, side: -108.0, r: 42.0 }, Hazard { sand: true, t: 0.95, side: -108.0, r: 38.0 }],
+        // Small, deep bunkers in the middle of the fairway, and streams across it.
+        9 => [Hazard { sand: true, t: 0.58, side: -45.0, r: 27.0 }, Hazard { sand: true, t: 0.94, side: -106.0, r: 32.0 }],
+        10 => [Hazard { sand: false, t: 1.0, side: 0.0, r: 250.0 }],
+        11 => [Hazard { sand: true, t: 0.38, side: 20.0, r: 27.0 }, Hazard { sand: false, t: 0.66, side: 0.0, r: 120.0 }, Hazard { sand: true, t: 0.95, side: -106.0, r: 32.0 }],
+        12 => [Hazard { sand: true, t: 0.52, side: -38.0, r: 27.0 }, Hazard { sand: true, t: 0.63, side: 42.0, r: 27.0 }, Hazard { sand: true, t: 0.92, side: 104.0, r: 32.0 }],
+        13 => [Hazard { sand: true, t: 0.5, side: 60.0, r: 30.0 }, Hazard { sand: true, t: 0.95, side: 106.0, r: 34.0 }],
+        14 => [Hazard { sand: true, t: 0.84, side: -30.0, r: 27.0 }, Hazard { sand: true, t: 0.98, side: -110.0, r: 32.0 }],
+        15 => [Hazard { sand: false, t: 0.5, side: -180.0, r: 95.0 }, Hazard { sand: true, t: 0.6, side: 48.0, r: 27.0 }, Hazard { sand: true, t: 0.93, side: 106.0, r: 32.0 }],
+        16 => [Hazard { sand: true, t: 0.36, side: 32.0, r: 27.0 }, Hazard { sand: true, t: 0.64, side: -42.0, r: 27.0 }, Hazard { sand: true, t: 0.95, side: -106.0, r: 32.0 }],
+        _ => [Hazard { sand: true, t: 0.5, side: 40.0, r: 27.0 }, Hazard { sand: false, t: 0.8, side: 10.0, r: 110.0 }, Hazard { sand: true, t: 1.0, side: 112.0, r: 30.0 }],
     }
+}
+
+/// The green, from its middle to its edge, and how much bigger the island is that some greens are on.
+pub const GREEN_X: f32 = 78.0
+pub const GREEN_Y: f32 = 47.0
+pub const ISLE: f32 = 1.9
+
+/// Where the middle of the fairway is at this height.
+pub fn middle(n: u64, y: f32) -> f32 {
+    let (x, _) = place(n, std.f32.clamp(0.0 - y / (hole(n).yards * YARD), 0.0, 1.0), 0.0)
+    x
+}
+/// Where the sea begins at this height. Its shore is not quite straight.
+pub fn shore(n: u64, y: f32) -> f32 { middle(n, y) + hole(n).sea + 13.0 * std.f32.sin(y * 0.011) + 7.0 * std.f32.sin(y * 0.027) }
+/// Whether a spot is in this hazard.
+pub fn inside(n: u64, h: Hazard, x: f32, y: f32) -> bool {
+    let (hx, hy) = place(n, h.t, h.side)
+    let a = (x - hx) / h.r
+    let b = (y - hy) / (h.r * (if h.sand { 0.5 } else { 0.55 }))
+    a * a + b * b < 1.0
+}
+pub fn in_sand(n: u64, x: f32, y: f32) -> bool {
+    for h in hazards(n) { if h.sand && inside(n, h, x, y) { return true } }
+    false
+}
+pub fn in_water(n: u64, x: f32, y: f32) -> bool {
+    let one = hole(n)
+    if one.sea > 0.0 && x > shore(n, y) { return true }
+    if one.sea < 0.0 && x < shore(n, y) { return true }
+    if one.isle {
+        let (cx, cy) = place(n, 1.0, 0.0)
+        let a = (x - cx) / (GREEN_X * ISLE)
+        let b = (y - cy) / (GREEN_Y * ISLE)
+        if a * a + b * b < 1.0 { return false }
+    }
+    for h in hazards(n) { if !h.sand && inside(n, h, x, y) { return true } }
+    false
 }
 
 /// How far from the tee the fairway begins, as a share of the way to the cup.
@@ -87,6 +152,9 @@ pub struct Round {
     pub open: bool = false
     pub by_hand: u16 = 0
 }
+/// The first hole of the course that a cup is played on.
+pub fn first(cup: u64) -> u64 { if cup >= SEASIDE { HOLES } else { 0 } }
+pub fn Round.first(r: Round) -> u64 { first(r.cup.to_u64()) }
 
 /// A repeatable number from 0 up to 1 for each `i`.
 @overflow(wrap)
@@ -114,7 +182,7 @@ pub fn deal(seed: u64, won: bool, cup: u64) -> Round {
         // Percent of eagles, birdies and pars. The rest are bogeys, some of them double.
         let (eagle, birdie, par): (f32, f32, f32) = if who > 0 { (1.0, 24.0, 50.0) } else if won { (5.0, 37.0, 45.0) } else { (0.0, 18.0, 50.0) }
         for n in 0..HOLES {
-            r.scores[who][n] = one_score(chance(seed, who * 9 + n), n, eagle, birdie, par)
+            r.scores[who][n] = one_score(chance(seed, who * 9 + n), r.first() + n, eagle, birdie, par)
         }
     }
     let first = (chance(seed, 50) * 8.0).to_u64()
@@ -156,7 +224,7 @@ pub fn Round.reopen(mut r: Round, from: u64, seed: u64) {
     let ours = birdies(r.odds.to_u64())
     for who in 0..FIELD {
         let (eagle, birdie, par): (f32, f32, f32) = if who > 0 { (1.0, 24.0, 50.0) } else { (ours / 12.0, ours, 50.0 - std.f32.max(0.0, ours - 46.0)) }
-        for n in from..HOLES { r.scores[who][n] = one_score(chance(seed, who * 9 + n), n, eagle, birdie, par) }
+        for n in from..HOLES { r.scores[who][n] = one_score(chance(seed, who * 9 + n), r.first() + n, eagle, birdie, par) }
     }
 }
 /// Whether our golfer won, or nothing when they share the lead.
@@ -176,6 +244,7 @@ pub fn Round.hands(r: Round) -> u64 {
 /// Where a round is after `spent` seconds.
 @derive(Copy)
 pub struct Moment {
+    /// From 0 to 8, on whichever course it is.
     pub hole: u64
     /// Shots finished on this hole, how many it takes, and how far the next one is, from 0 to 1.
     pub shots: u64
@@ -187,7 +256,7 @@ pub struct Moment {
 
 pub fn moment(r: Round, spent: f32) -> Moment {
     let n = std.num.min((std.f32.max(0.0, spent) / HOLE_TIME).to_u64(), HOLES - 1)
-    let need = hole(n).par + r.scores[0][n].to_u64() - 2
+    let need = hole(r.first() + n).par + r.scores[0][n].to_u64() - 2
     let each = SHOTS / need.to_f32()
     let t = std.f32.max(0.0, spent - n.to_f32() * HOLE_TIME - LOOK)
     let shots = std.num.min((t / each).to_u64(), need)
@@ -195,10 +264,10 @@ pub fn moment(r: Round, spent: f32) -> Moment {
     Moment { hole: n, shots: shots, need: need, u: if over { 0.0 } else { t / each - shots.to_f32() }, done: if over { n + 1 } else { n } }
 }
 
-/// Where the ball lies on hole `n` after `i` of our golfer's shots.
+/// Where the ball lies on hole `n` of all after `i` of our golfer's shots.
 pub fn lie(r: Round, n: u64, i: u64) -> (f32, f32) {
     let one = hole(n)
-    let need = one.par + r.scores[0][n].to_u64() - 2
+    let need = one.par + r.scores[0][n % HOLES].to_u64() - 2
     if i == 0 { return (MIDDLE, 0.0) }
     if i >= need { return place(n, 1.0, 0.0) }
     // On in two less than par, then up to two putts. Every shot more was a bad one before the green.
@@ -206,24 +275,36 @@ pub fn lie(r: Round, n: u64, i: u64) -> (f32, f32) {
     let putts = if need > clean { std.num.min(need - clean, 2) } else { 0 }
     let full = need - putts
     let luck = chance(r.seed, 100 + n * 9 + i)
-    let turn: f32 = if luck < 0.5 { -1.0 } else { 1.0 }
+    // Misses go to the land, not into the sea.
+    let turn: f32 = if one.sea > 0.0 { -1.0 } else if one.sea < 0.0 { 1.0 } else if luck < 0.5 { -1.0 } else { 1.0 }
     if i > full { return place(n, 1.0, turn * 11.0) }
     if i == full { return place(n, 0.985, turn * (24.0 + 26.0 * luck)) }
     let t = 0.94 * i.to_f32() / full.to_f32()
     if i + (full - clean) >= full {
         // In the sand if there is some around, or else in the rough.
         for h in hazards(n) { if h.sand && std.f32.abs(h.t - t) < 0.2 { return place(n, h.t, h.side) } }
-        return place(n, t, turn * 112.0)
+        return dry(n, t, turn * 112.0)
     }
-    place(n, t, turn * 34.0 * luck)
+    dry(n, t, turn * 34.0 * luck)
+}
+/// That place, or the last dry one in front of it.
+priv fn dry(n: u64, t: f32, side: f32) -> (f32, f32) {
+    let at = t
+    for i in 0..20u64 {
+        let (x, y) = place(n, at, side)
+        if !in_water(n, x, y) { return (x, y) }
+        at -= 0.02
+    }
+    place(n, t, side)
 }
 
 /// The ball now: its place on the ground, and how high it is above that.
 pub fn ball(r: Round, m: Moment) -> (f32, f32, f32) {
-    let (x, y) = lie(r, m.hole, m.shots)
+    let n = r.first() + m.hole
+    let (x, y) = lie(r, n, m.shots)
     let v = std.f32.clamp((m.u - HIT) / (0.92 - HIT), 0.0, 1.0)
     if m.shots >= m.need || v <= 0.0 { return (x, y, 0.0) }
-    let (x1, y1) = lie(r, m.hole, m.shots + 1)
+    let (x1, y1) = lie(r, n, m.shots + 1)
     let far = range.dist(x, y, x1, y1)
     (x + (x1 - x) * v, y + (y1 - y) * v, if far < 90.0 { 0.0 } else { std.f32.max(0.0, std.f32.sin(3.1415927 * v)) * std.f32.min(120.0, far * 0.22) })
 }

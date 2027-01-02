@@ -146,8 +146,8 @@ priv const OUT: f32 = 2.5
 /// A golfer picks up the ball at this many over par.
 pub const MOST_OVER: i64 = 4
 /// The green, from its middle to its edge.
-pub const GREEN_X: f32 = 78.0
-pub const GREEN_Y: f32 = 47.0
+pub const GREEN_X: f32 = range.course.GREEN_X
+pub const GREEN_Y: f32 = range.course.GREEN_Y
 
 @overflow(wrap)
 priv fn Play.random(mut p: Play) -> f32 {
@@ -156,7 +156,7 @@ priv fn Play.random(mut p: Play) -> f32 {
 }
 
 pub fn Play.start(player: Player, hole: u64, seed: u64) -> Play {
-    let p = Play { player: player, hole: std.num.min(hole, range.course.HOLES - 1), seed: seed }
+    let p = Play { player: player, hole: std.num.min(hole, range.course.ALL_HOLES - 1), seed: seed }
     let _ = p.random()
     // Every green leans its own way, the same each time.
     let lean = 0.7 + p.hole.to_f32() * 2.4
@@ -174,7 +174,8 @@ pub fn Play.blow(mut p: Play, key: u64, odds: u64) {
     let way = ((bits >> 33) % 1000).to_f32() * 0.0062831853
     let some = 0.25 + ((bits >> 45) % 1000).to_f32() * 0.0015
     let most = 0.02 + 0.12 * (1.0 - std.num.min(odds, 95).to_f32() / 100.0)
-    let force = std.f32.min(0.2, some * most)
+    // It blows more by the sea.
+    let force = std.f32.min(0.2, some * most * (if p.hole >= range.course.HOLES { 1.15 } else { 1.0 }))
     p.wx = std.f32.cos(way) * force
     p.wy = std.f32.sin(way) * force
     p.club = p.pick()
@@ -193,24 +194,13 @@ pub fn ground(n: u64, x: f32, y: f32) -> Lie {
     let gx = (x - cx) / GREEN_X
     let gy = (y - cy) / GREEN_Y
     if gx * gx + gy * gy < 1.0 { return .Green }
-    for h in range.course.hazards(n) { if h.sand && inside(n, h, x, y) { return .Sand } }
+    if range.course.in_sand(n, x, y) { return .Sand }
     // In front of the tee and behind the green is rough too.
     let from = 0.0 - range.course.hole(n).yards * range.course.YARD * range.course.fairway_from(n)
     if std.f32.abs(side_of(n, x, y)) < 92.0 && y > cy - 50.0 && y < from + 40.0 { .Fairway } else { .Rough }
 }
 /// How far a spot is to the right of the fairway's middle.
-priv fn side_of(n: u64, x: f32, y: f32) -> f32 {
-    let t = std.f32.clamp(0.0 - y / (range.course.hole(n).yards * range.course.YARD), 0.0, 1.0)
-    let (middle, _) = range.course.place(n, t, 0.0)
-    x - middle
-}
-
-priv fn inside(n: u64, h: range.course.Hazard, x: f32, y: f32) -> bool {
-    let (hx, hy) = range.course.place(n, h.t, h.side)
-    let a = (x - hx) / h.r
-    let b = (y - hy) / (h.r * (if h.sand { 0.5 } else { 0.55 }))
-    a * a + b * b < 1.0
-}
+priv fn side_of(n: u64, x: f32, y: f32) -> f32 { x - range.course.middle(n, y) }
 
 /// The golfer's longest shot in yards, from a good lie.
 pub fn Play.longest(p: Play) -> f32 {
@@ -366,10 +356,9 @@ priv fn Play.strike(mut p: Play, off: f32) {
     if range.dist(p.ex, p.ey, cx, cy) < 5.0 { p.ex = cx; p.ey = cy; p.sunk = true }
     p.hop()
     if p.sunk { return }
-    for h in range.course.hazards(p.hole) {
-        if h.sand || !inside(p.hole, h, p.ex, p.ey) { continue }
+    if range.course.in_water(p.hole, p.ex, p.ey) {
         // Luck skips a ball off the edge of the water now and then.
-        if p.random() * 100.0 < p.player.luck { p.dx = 0.0; p.dy = 0.0; p.ex = p.x + ux * long * 0.6; p.ey = p.y + uy * long * 0.6; if !inside(p.hole, h, p.ex, p.ey) { p.hop(); return } }
+        if p.random() * 100.0 < p.player.luck { p.dx = 0.0; p.dy = 0.0; p.ex = p.x + ux * long * 0.6; p.ey = p.y + uy * long * 0.6; if !range.course.in_water(p.hole, p.ex, p.ey) { p.hop(); return } }
         p.wet = true
         return
     }
@@ -386,13 +375,9 @@ priv fn Play.hop(mut p: Play) {
     p.carry = 1.0
     p.hops = 0
     p.run = 0.0
-    let held = false
     for i in 0..6u64 {
         let (ax, ay) = p.at(1.0 - out * (1.0 - i.to_f32() * 0.2))
-        for h in range.course.hazards(p.hole) {
-            if !held && inside(p.hole, h, ax, ay) { held = true; p.ex = ax; p.ey = ay; p.sunk = false }
-        }
-        if held { return }
+        if range.course.in_sand(p.hole, ax, ay) || range.course.in_water(p.hole, ax, ay) { p.ex = ax; p.ey = ay; p.sunk = false; return }
     }
     if ground(p.hole, x, y) == .Rough || ground(p.hole, p.ex, p.ey) == .Rough {
         p.carry = 1.0 - out * 0.3
@@ -541,12 +526,18 @@ pub fn Play.step(mut p: Play, dt: f32) -> u32 {
 priv fn Play.drop(mut p: Play, was: f32, from: f32) {
     p.x = was
     p.y = from
+    let end = range.course.hole(p.hole).yards * range.course.YARD
     for h in range.course.hazards(p.hole) {
-        if h.sand || !inside(p.hole, h, p.ex, p.ey) { continue }
-        let end = range.course.hole(p.hole).yards * range.course.YARD
+        if h.sand || !range.course.inside(p.hole, h, p.ex, p.ey) { continue }
         let (x, y) = range.course.place(p.hole, h.t - (h.r * 0.55 + 30.0) / end, 0.0)
         if y < from { p.x = x; p.y = y }
+        return
     }
+    // Out of the sea, on the near side of the fairway, as far as the ball got.
+    let sea = range.course.hole(p.hole).sea
+    if sea == 0.0 { return }
+    p.y = std.f32.clamp(p.ey, 0.0 - end, std.f32.max(0.0 - end, from))
+    p.x = range.course.middle(p.hole, p.y) + (if sea > 0.0 { 75.0 } else { -75.0 })
 }
 
 /// The golfer finishes the hole alone, from where the ball is. Returns the shots for the whole hole.

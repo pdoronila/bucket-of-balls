@@ -44,6 +44,8 @@ const SHADE: u32 = 0x0b2a24
 @derive(Copy)
 priv struct Paint { grass: u32, stripe: u32, fringe: u32, green: u32, shine: u32, pole: u32, tee: u32, tee_edge: u32, tuft: u32 }
 
+/// The seaside course, which is no area of the range.
+priv const LINKS: u64 = 20
 priv fn paint_of(area: u64) -> Paint {
     match area {
         0 => Paint { grass: 0x57a845, stripe: 0x61b34c, fringe: 0x3f8a3c, green: 0x9bd65f, shine: 0xb2e374, pole: 0xfff8e7, tee: 0xd8c9a6, tee_edge: 0xb9a67c, tuft: 0x4a9a3e },
@@ -56,6 +58,7 @@ priv fn paint_of(area: u64) -> Paint {
         7 => Paint { grass: 0xcfe0ea, stripe: 0xdbe9f1, fringe: 0xa3bccb, green: 0x7fc4a0, shine: 0x9cd8b6, pole: 0x24324a, tee: 0x9db0bf, tee_edge: 0x7c909f, tuft: 0xb3c8d6 },
         8 => Paint { grass: 0xeed9a0, stripe: 0xf4e2b0, fringe: 0x4fb7c4, green: 0x7ccf6a, shine: 0x9be085, pole: 0xfff8e7, tee: 0xd9b98a, tee_edge: 0xb39464, tuft: 0xd6be82 },
         9 => Paint { grass: 0xb5583a, stripe: 0xbf6343, fringe: 0x7e3527, green: 0x86b552, shine: 0xa0c96a, pole: 0xfff8e7, tee: 0x8f5a44, tee_edge: 0x6b4132, tuft: 0x984630 },
+        LINKS => Paint { grass: 0x7fb04e, stripe: 0x8cba5a, fringe: 0xa9a552, green: 0xa4dc6a, shine: 0xbce884, pole: 0xfff8e7, tee: 0xd8c9a6, tee_edge: 0xb9a67c, tuft: 0xb6b15e },
         _ => Paint { grass: 0x1b4a52, stripe: 0x1f535a, fringe: 0x12363f, green: 0x2f8f78, shine: 0x46b08f, pole: 0xe8f4ff, tee: 0x4a4668, tee_edge: 0x37334f, tuft: 0x286069 },
     }
 }
@@ -797,6 +800,7 @@ priv fn grounds(mut p: Pen, n: u64, k: Paint, time: f32) {
         y -= 60.0
         i += 1
     }
+    if one.sea != 0.0 { ocean(mut p, n, end, time) }
     let steps = (end / 12.0).to_u64()
     let from = (steps.to_f32() * range.course.fairway_from(n)).to_u64()
     for wide in 0..2u64 {
@@ -814,6 +818,12 @@ priv fn grounds(mut p: Pen, n: u64, k: Paint, time: f32) {
     p.oval(range.course.MIDDLE - 40.0, 0.0, 4.5, 4.0, 0xff5a3c, 1.0)
     p.oval(range.course.MIDDLE + 40.0, 0.0, 4.5, 4.0, 0xff5a3c, 1.0)
     let (cx, cy) = range.course.place(n, 1.0, 0.0)
+    if one.isle {
+        // The island that the green is on, held up by wood.
+        let (rx, ry) = (range.course.GREEN_X * range.course.ISLE, range.course.GREEN_Y * range.course.ISLE)
+        p.oval(cx, cy + 11.0, rx, ry, 0x8a5a33, 1.0)
+        p.oval(cx, cy, rx, ry, k.grass, 1.0)
+    }
     p.oval(cx, cy + 4.0, 86.0, 53.0, k.fringe, 1.0)
     p.oval(cx, cy, 78.0, 47.0, k.green, 1.0)
     p.oval(cx - 10.0, cy - 5.0, 54.0, 30.0, k.shine, 1.0)
@@ -824,12 +834,52 @@ priv fn grounds(mut p: Pen, n: u64, k: Paint, time: f32) {
             let c = (t * 7 + side * 5 + n * 3) % 11
             let (x, y) = range.course.place(n, (t.to_f32() * 120.0 - 60.0) / end, 0.0)
             let away = 245.0 + c.to_f32() * 13.0
+            if (side == 1 && one.sea > 0.0) || (side == 0 && one.sea < 0.0) { continue }
+            if n >= range.course.HOLES {
+                let at = if side == 0 { x - away + 60.0 } else { x + away - 60.0 }
+                if !range.course.in_water(n, at, y - c.to_f32() * 6.0) { gorse(mut p, at, y - c.to_f32() * 6.0, 0.7 + (c % 4).to_f32() * 0.14) }
+                continue
+            }
             tree(mut p, if side == 0 { x - away } else { x + away }, y - c.to_f32() * 6.0, 0.9 + (c % 4).to_f32() * 0.16)
         }
     }
 }
+/// The sea along a hole, with its beach, its waves and a boat.
+priv fn ocean(mut p: Pen, n: u64, end: f32, time: f32) {
+    let way: f32 = if range.course.hole(n).sea > 0.0 { 1.0 } else { -1.0 }
+    for layer in 0..3u64 {
+        let y = 420.0
+        while y > 0.0 - end - 600.0 {
+            let wash = 4.0 * std.f32.sin(time * 1.1 + y * 0.02)
+            let x = range.course.shore(n, y) + way * (match layer { 0 => -15.0, 1 => wash + 2.0, _ => 46.0 + 9.0 * std.f32.sin(y * 0.019) })
+            p.rect(if way > 0.0 { x } else { x - 2400.0 }, y - 6.0, 2400.0, 7.0, 0.0, match layer { 0 => 0xf0d9a0, 1 => 0x4fc3dc, _ => 0x2596be })
+            y -= 6.0
+        }
+    }
+    for i in 0..(end / 90.0).to_u64() + 6 {
+        let c = i.to_f32()
+        let y = 260.0 - c * 90.0
+        let x = range.course.shore(n, y) + way * (80.0 + (c * 67.0) % 190.0) + std.f32.sin(time * 0.7 + c) * 9.0
+        p.line(x, y, x + 24.0, y, 2.5, 0x8fdcf0)
+    }
+    let y = 0.0 - end * 0.55
+    let x = range.course.shore(n, y) + way * (105.0 + 18.0 * std.f32.sin(time * 0.12))
+    let rock = std.f32.sin(time * 1.3) * 1.5
+    p.oval(x, y + 3.0, 25.0, 6.0, 0x8fdcf0, 0.7)
+    p.tri(x + 2.0, y - 44.0 + rock, x + 2.0, y - 8.0, x + 24.0, y - 8.0, 0xfff8e7)
+    p.tri(x - 2.0, y - 38.0 + rock, x - 2.0, y - 8.0, x - 17.0, y - 8.0, 0xff5a3c)
+    p.line(x, y - 46.0 + rock, x, y - 4.0, 2.0, 0x6b4a2f)
+    p.rect(x - 21.0, y - 6.0, 42.0, 9.0, 4.0, 0x8a4f2d)
+}
+/// A low bush with yellow flowers.
+priv fn gorse(mut p: Pen, x: f32, y: f32, s: f32) {
+    p.oval(x + 8.0 * s, y + 6.0 * s, 26.0 * s, 11.0 * s, SHADE, 0.3)
+    p.oval(x, y - 3.0 * s, 24.0 * s, 14.0 * s, 0x4d6b2c, 1.0)
+    p.oval(x - 5.0 * s, y - 7.0 * s, 16.0 * s, 9.0 * s, 0x64853a, 1.0)
+    for i in 0..5u64 { let c = i.to_f32(); p.oval(x - 15.0 * s + c * 7.0 * s, y - 9.0 * s + (c * 5.0) % 8.0 * s, 2.6 * s, 2.2 * s, 0xffd23e, 1.0) }
+}
 /// Which grass a cup is played on.
-priv fn cup_paint(cup: u64) -> Paint { paint_of(match cup { 1 => 1, 3 => 2, _ => 0 }) }
+priv fn cup_paint(cup: u64) -> Paint { if cup >= range.course.SEASIDE { return paint_of(LINKS) }; paint_of(match cup { 1 => 1, 3 => 2, _ => 0 }) }
 /// `blow` from -1 to 1 is which way it flies and how far.
 priv fn flag(mut p: Pen, k: Paint, x: f32, y: f32, time: f32, blow: f32) {
     p.line(x, y, x, y - 62.0, 3.0, k.pole)
@@ -841,7 +891,7 @@ priv fn flag(mut p: Pen, k: Paint, x: f32, y: f32, time: f32, blow: f32) {
 pub fn course(g: range.Game, top: f32, bottom: f32) -> Vec<f32> {
     let p = Pen { out: Vec.with_capacity<f32>(8192), top: top, bottom: bottom }
     let m = range.course.moment(g.round, range.CUP_TIME - g.cup_left)
-    let n = m.hole
+    let n = g.round.first() + m.hole
     let k = cup_paint(g.round.cup.to_u64())
     grounds(mut p, n, k, g.time)
     let (cx, cy) = range.course.place(n, 1.0, 0.0)
@@ -873,7 +923,7 @@ pub fn course(g: range.Game, top: f32, bottom: f32) -> Vec<f32> {
 /// closes on it.
 pub fn play(one: range.swing.Play, time: f32, top: f32, bottom: f32) -> Vec<f32> {
     let p = Pen { out: Vec.with_capacity<f32>(8192), top: top, bottom: bottom }
-    let k = cup_paint(0)
+    let k = cup_paint(if one.hole >= range.course.HOLES { range.course.SEASIDE } else { 0 })
     grounds(mut p, one.hole, k, time)
     let (cx, cy) = one.cup()
     let green = one.lie() == .Green

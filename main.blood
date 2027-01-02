@@ -856,7 +856,7 @@ pub fn Game.note_hole(mut g: Game, one: range.swing.Play, auto: bool) {
 pub fn Game.hole_done(mut g: Game, strokes: u64, auto: bool) -> After {
     if !g.hands { return .Done }
     let n = range.course.moment(g.round, CUP_TIME - g.cup_left).hole
-    let par = range.course.hole(n).par
+    let par = range.course.hole(g.round.first() + n).par
     g.round.scores[0][n] = std.num.min(6, strokes + 2 - std.num.min(par, strokes + 2)).to_u8()
     g.hands = !auto
     if !auto {
@@ -1040,11 +1040,23 @@ pub const CADDIE_ODDS: u64 = 60
 /// How long the caddie leaves someone whom the player scouted.
 pub const CADDIE_WAIT: f32 = 60.0
 
-/// The caddie enters the strongest golfer when the odds are good. The ones who stay behind may
-/// prestige, and scouting takes up to a fiftieth of the money.
+/// The caddie prestiges whoever is ready and at home, enters the strongest golfer when the odds are good, and
+/// scouts with up to a fiftieth of the money.
 priv fn Game.run_caddie(mut g: Game) {
     let level = g.tour.caddie
     if level == 0 || g.tour.resting || g.fame() == 0 { return }
+    // First, or the strongest would go from one cup to the next and never get to it.
+    if level >= 2 {
+        for i in 0..g.golfer_count() {
+            let one = g.skills[i]
+            if one.plan != 5 && !g.is_playing(i) && g.promote(i) { g.caddie_did = 3; g.caddie_who = one.who; break }
+            if !one.can_prestige() || one.plan == 5 || g.is_playing(i) { continue }
+            let pick: u64 = 0
+            if one.plan > 0 { pick = one.plan.to_u64() - 1 }
+            else { for k in 1..STATS { if one.raised[k] < one.raised[pick] { pick = k } } }
+            if g.prestige(i, pick) { g.caddie_did = 1; g.caddie_who = one.who; break }
+        }
+    }
     if (g.cup_left <= 0.0 || (g.has_rule(.Cups) && g.second.left <= 0.0)) && g.money / 2.0 >= g.entry_fee().to_f64() {
         let best: Option<u64> = .None
         for i in 0..g.golfer_count() {
@@ -1054,18 +1066,7 @@ priv fn Game.run_caddie(mut g: Game) {
         }
         if best is .Some(b) { if g.cup_chance(g.skills[b]) >= CADDIE_ODDS { let _ = g.enter_cup(b) } }
     }
-    if level >= 2 {
-        for i in 0..g.golfer_count() {
-            let one = g.skills[i]
-            if one.plan != 5 && !g.is_playing(i) && g.promote(i) { g.caddie_did = 3; g.caddie_who = one.who; return }
-            if !one.can_prestige() || one.plan == 5 || g.is_playing(i) { continue }
-            let pick: u64 = 0
-            if one.plan > 0 { pick = one.plan.to_u64() - 1 }
-            else { for k in 1..STATS { if one.raised[k] < one.raised[pick] { pick = k } } }
-            if g.prestige(i, pick) { g.caddie_did = 1; g.caddie_who = one.who; return }
-        }
-    }
-    if level >= 3 { g.look_around() }
+    if level >= 3 && g.caddie_did == 0 { g.look_around() }
 }
 
 /// How good a golfer is to have around: the tier first, then what they can do by now.

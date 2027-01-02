@@ -311,9 +311,10 @@ pub fn g_p_cup(h: u64, hole: u32, seed: u32, playoff: u32) -> u64 {
     let g = std.hot.box_take<Game>(h)
     let odds = g.round.odds.to_u64()
     let who = g.player(g.cup_golfer, odds)
+    let first = g.round.first()
     let wind = g.round.breeze(hole.to_u64() + playoff.to_u64() * 9)
     std.hot.box_put<Game>(h, move g)
-    let one = range.swing.Play.start(who, hole.to_u64(), seed.to_u64())
+    let one = range.swing.Play.start(who, first + hole.to_u64(), seed.to_u64())
     one.blow(wind, odds)
     one.playoff = playoff == 1
     std.hot.box_new<range.swing.Play>(move one)
@@ -421,7 +422,7 @@ pub fn g_round(h: u64, mut out: [f64]) {
     let wait = g.cup_left - CUP_TIME
     let ball = g.playoff_ball()
     std.hot.box_put<Game>(h, move g)
-    let one = range.course.hole(m.hole)
+    let one = range.course.hole(r.first() + m.hole)
     let (x, y, _) = range.course.ball(r, m)
     let v: Vec<f64> = [m.hole.to_f64(), one.par.to_f64(), one.yards.to_f64(), m.shots.to_f64(), if m.shots == m.need { 1.0 } else { 0.0 }, x.to_f64(), y.to_f64(), m.done.to_f64(), r.cup.to_f64()]
     for who in r.rivals { v.push(who.to_f64()) }
