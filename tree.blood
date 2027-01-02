@@ -93,9 +93,9 @@ pub fn skill(i: u64) -> Skill {
         },
         3 => match n {
             0 => sk(XP, 0.15), 1 => sk(PACE, 0.1), 2 => sk(XP, 0.15), 3 => perk(7), 4 => sk(PACE, 0.1), 5 => sk(CUP, 3.0), 6 => sk(FUNNEL, 0.12), 7 => sk(CUP, 3.0), 8 => perk(9), 9 => sk(PACE, 0.15),
-            10 => sk(PACE, 0.15), 11 => sk(XP, 0.2), 12 => sk(PACE, 0.15), 13 => perk(7), 14 => sk(PACE, 0.15),
+            10 => sk(PACE, 0.15), 11 => perk(7), 12 => sk(PACE, 0.15), 13 => perk(9), 14 => sk(PACE, 0.15),
             16 => sk(PACE, 0.15), 17 => sk(XP, 0.2), 18 => sk(PACE, 0.15), 19 => perk(7), 20 => sk(PACE, 0.15),
-            22 => sk(PACE, 0.15), 23 => sk(XP, 0.2), 24 => sk(CUP, 3.0), 25 => sk(PACE, 0.35), 26 => sk(CUP, 3.0), 27 => sk(XP, 0.2), _ => sk(PACE, 0.2),
+            22 => sk(PACE, 0.15), 23 => sk(XP, 0.2), 24 => sk(CUP, 3.0), 25 => perk(9), 26 => sk(CUP, 3.0), 27 => sk(XP, 0.2), _ => sk(PACE, 0.2),
         },
         _ => match n {
             0 => perk(1), 1 => sk(FUNNEL, 0.15), 2 => sk(HELP, 0.15), 3 => perk(8), 4 => sk(AWAY, 0.15), 5 => sk(SALES, 0.1), 6 => sk(WALK, 0.06), 7 => perk(1), 8 => perk(8), 9 => sk(FUNNEL, 0.15),

@@ -73,8 +73,9 @@ pub struct Item {
 pub fn bonuses(tier: u64) -> u64 { std.num.min(tier + 1, 3) }
 pub fn Item.count(it: Item) -> u64 { bonuses(it.tier.to_u64()) }
 
+pub const ODDS_LEGEND: f32 = 0.02
 /// The rarity of a drop, for luck from 0 to 1.
-pub fn tier_for(luck: f32) -> u64 { if luck < 0.02 { 3 } else if luck < 0.12 { 2 } else if luck < 0.4 { 1 } else { 0 } }
+pub fn tier_for(luck: f32) -> u64 { if luck < ODDS_LEGEND { 3 } else if luck < 0.12 { 2 } else if luck < 0.4 { 1 } else { 0 } }
 pub fn roll_bonus(piece: u64, a: f32, b: f32) -> Bonus {
     Bonus { kind: (piece * 3 + std.num.min(2, (a * 3.0).to_u64())).to_u8(), luck: std.num.min(15, (b * 16.0).to_u64()).to_u8() }
 }

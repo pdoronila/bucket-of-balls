@@ -397,7 +397,7 @@ priv fn hut(mut p: Pen, g: range.Game) {
     p.rect(x - 56.0, y + 36.0, 112.0, 50.0, 3.0, 0xa7643b)
     for i in 0..3u64 { p.rect(x - 56.0, y + 48.0 + i.to_f32() * 13.0, 112.0, 2.0, 0.0, 0x8a4f2d) }
     for i in 0..8u64 {
-        let c: u32 = if i % 2 == 0 { 0xff5a3c } else { 0xfff8e7 }
+        let c: u32 = if i % 2 == 0 { career_color(g.pro.career) } else { 0xfff8e7 }
         let sx = x - 68.0 + i.to_f32() * 17.0
         p.rect(sx, y - 12.0, 17.0, 30.0, 0.0, c)
         p.oval(sx + 8.5, y + 18.0, 8.5, 6.0, c, 1.0)
@@ -409,6 +409,19 @@ priv fn hut(mut p: Pen, g: range.Game) {
     p.oval(x + 6.0, y + 53.0, 5.0, 5.0, 0xc8d4cd, 1.0)
     p.oval(x, y + 50.0, 5.0, 5.0, 0xdfe7e2, 1.0)
     p.rect(x - 13.0, y + 55.0, 26.0, 16.0, 4.0, 0x2f6fed)
+    // A pro hangs up a star for each trial.
+    if g.pro.career > 0 {
+        for i in 0..g.trials() {
+            let sx = if i % 2 == 0 { x - 41.0 } else { x + 41.0 }
+            let sy = y + 50.0 + (i / 2).to_f32() * 20.0
+            p.oval(sx, sy, 8.0, 8.0, 0x24324a, 1.0)
+            p.oval(sx, sy, 5.5, 5.5, 0xffc928, 1.0)
+        }
+    }
+}
+/// The awning wears the color of your career.
+priv fn career_color(career: u64) -> u32 {
+    match career { range.pro.GRINDER => 0x1a97a1, range.pro.ROLLER => 0xffb300, range.pro.WARRIOR => 0x2f6fed, range.pro.COACH => 0x3fae62, range.pro.OWNER => 0x7b46c9, _ => 0xff5a3c }
 }
 
 /// Over a golfer with their feet at (x, y).
@@ -532,6 +545,7 @@ priv fn ball(mut p: Pen, area: u64, b: range.Ball, near: bool, hover: bool, time
         p.ring(b.x, b.y, 11.0, 11.0, 2.0, 0xfff8e7, 0.7)
     }
     if b.gold {
+        if b.jack { p.oval(b.x, b.y, 19.0, 19.0, 0xffffff, 0.45 + 0.25 * std.f32.sin(time * 8.0)) }
         p.oval(b.x, b.y, 13.0, 13.0, 0xffe14f, 0.28 + 0.12 * std.f32.sin(time * 5.0 + b.x))
         p.oval(b.x, b.y, 6.8, 6.8, 0xd99a00, 1.0)
         p.oval(b.x - 1.0, b.y - 1.2, 4.9, 4.7, 0xffd23c, 1.0)

@@ -1,0 +1,74 @@
+/// Turning pro: one of five careers, and the trials that bring its skills. Winning cups is what counts.
+namespace range.pro
+
+pub const CAREERS: u64 = 5
+/// Careers, as `Pro.career` holds them. 0 is nobody yet.
+pub const GRINDER: u64 = 1
+pub const ROLLER: u64 = 2
+pub const WARRIOR: u64 = 3
+pub const COACH: u64 = 4
+pub const OWNER: u64 = 5
+/// Skills that each career has to pick from.
+pub const SKILLS: u64 = 6
+
+// Skills by career: the tens are the career, and the ones its place there.
+pub const HOT_STREAK: u64 = 10
+pub const MAGNET: u64 = 11
+pub const KEEPERS: u64 = 12
+pub const SECOND_WIND: u64 = 13
+pub const PHOTO_FINISH: u64 = 14
+pub const LEAD: u64 = 15
+pub const JACKPOT: u64 = 20
+pub const HOT_HAND: u64 = 21
+pub const GOLDEN_HOUR: u64 = 22
+pub const GOLD_DRAIN: u64 = 23
+pub const CHASER: u64 = 24
+pub const SIDE_BET: u64 = 25
+pub const HOME_CROWD: u64 = 30
+pub const REMATCH: u64 = 31
+pub const TRASH_TALK: u64 = 32
+pub const FAST_LANE: u64 = 33
+pub const COLLECTOR: u64 = 34
+pub const SOUVENIRS: u64 = 35
+pub const TEAM_SPIRIT: u64 = 40
+pub const CAPTAIN: u64 = 41
+pub const MEMORY: u64 = 42
+pub const FEVER: u64 = 43
+pub const IMPRESSION: u64 = 44
+pub const STUDENT: u64 = 45
+pub const COMPOUND: u64 = 50
+pub const WIDE: u64 = 51
+pub const BULK: u64 = 52
+pub const FLEET: u64 = 53
+pub const FRANCHISE: u64 = 54
+pub const EXPRESS: u64 = 55
+
+/// Cups to win for each trial.
+pub const TRIALS: u64 = 4
+pub const CUPS: [u64; 4] = [4, 8, 32, 100]
+pub fn passed(cups: u64) -> u64 {
+    let n: u64 = 0
+    while n < TRIALS && cups >= CUPS[n] { n += 1 }
+    n
+}
+
+@derive(Copy)
+pub struct Pro {
+    pub career: u64 = 0
+    /// Open skills, one bit each, and whether they were given back once in this run.
+    pub picks: u64 = 0
+    pub changed: bool = false
+    /// Cups won with enough holes by hand. They count twice.
+    pub by_hand: u64 = 0
+    /// Full bags sold in a row, and seconds left to sell the next one.
+    pub heat: u32 = 0
+    pub heat_left: f32 = 0.0
+    /// Seconds left of only golden balls.
+    pub spark: f32 = 0.0
+    /// Who won the last cup, plus 1, and how long they stay quick.
+    pub fever: u32 = 0
+    pub fever_left: f32 = 0.0
+    /// What a lost race leaves for the next try.
+    pub kept: f64 = 0.0
+}
+pub fn Pro.has(p: Pro, skill: u64) -> bool { p.career == skill / 10 && (p.picks >> (skill % 10)) & 1 == 1 }
