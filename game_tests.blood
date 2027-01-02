@@ -1605,7 +1605,7 @@ test "goals unlock styles, which last" {
     assert g.restart() && g.style[1] == 7
     // Something that is not unlocked does not come back from a save.
     let s = g.save()
-    s[s.len() - 101] = 5.0
+    s[s.len() - 104] = 5.0
     let .Some(c) = Game.load(3, s) else { assert false; return }
     assert c.style[2] == 0 && c.style[0] == 1
 }
@@ -2328,7 +2328,7 @@ test "the fastest gold of a week stays" {
     let b = Game.load(3, s) ?? Game.new(1)
     assert b.result_of(2_976).fastest[1] == g.result_of(2_976).fastest[1] && b.result_of(2_976).fastest[1] >= 4_311 && b.result_of(2_977).fastest[0] == 1_000
     // A save from before these times still has its medals.
-    for i in 0..24u64 { let _ = s.pop() ?? 0.0 }
+    for i in 0..27u64 { let _ = s.pop() ?? 0.0 }
     let c = Game.load(3, s) ?? Game.new(1)
     assert c.result_of(2_976).medals[1] == 3 && c.result_of(2_976).fastest[1] == 0 && c.golds == 2
 }
@@ -2786,4 +2786,94 @@ test "the harder a shot is hit, the more the ball hops and the farther it runs" 
     let (hard, stop) = hops(0.5, 0.8)
     assert soft == 2 && hard == 3 && hard < most
     assert near > 0.0 && stop > near && stop < 0.4 * longest
+}
+
+// ── Gear ───────────────────────────────────────────────────────────────────────────────────────
+
+fn plain(piece: u64, tier: u8, level: u32) -> range.gear.Item {
+    let it = range.gear.Item { piece: piece.to_u8(), tier: tier, level: level }
+    for i in 0..3u64 { it.bonus[i] = range.gear.Bonus { kind: (piece * 3 + i).to_u8(), luck: 8 } }
+    it
+}
+fn starred() -> Game {
+    let g = Game.new(7)
+    g.fill_mats()
+    assert g.star(0)
+    g
+}
+test "a beaten rival drops gear, and the first time it is rare or better" {
+    let g = Game.new(3)
+    for i in 0..60u64 { g.done = 10; g.hall.ever = 0; g.best_stop = 0; g.drop_gear(true) }
+    for it in g.items { assert it.tier >= 1 && it.level == 1 }
+    assert g.finds == 60 && g.bag_count() == BAG && g.scrap > 0.0
+}
+test "gear counts only on starred golfers, and goes back to the bag without a star" {
+    let g = starred()
+    let who = g.skills[0].who
+    let base = g.value(1)
+    g.items.push(plain(range.gear.SHIRT, 2, 10))
+    assert g.value(1) == base
+    assert !g.put_on(0, g.skills[1].who) && g.put_on(0, who)
+    assert g.gear(who, range.gear.SALES) > 0.05 && g.outfit(who)[1] == 3
+    let _ = g.star(0)
+    assert !g.is_star(who) && g.items[0].worn == 0 && g.gear(who, range.gear.SALES) == 0.0 && g.value(1) == base
+}
+test "only one piece of a kind is worn, and wearing the best picks it" {
+    let g = starred()
+    let who = g.skills[0].who
+    g.items.push(plain(range.gear.CAP, 0, 1))
+    g.items.push(plain(range.gear.CAP, 2, 5))
+    assert g.put_on(0, who) && g.wear_best(1.0) == 1
+    assert g.items[0].worn == 0 && g.items[1].worn.to_u64() == who + 1 && g.wear_best(1.0) == 0
+    g.items.push(plain(range.gear.CAP, 2, 50))
+    g.items[1].locked = true
+    assert g.wear_best(1.0) == 0
+}
+test "scrap upgrades gear, rolls bonuses again and makes new pieces" {
+    let g = starred()
+    g.items.push(plain(range.gear.SHOES, 1, 10))
+    let before = g.items[0].worth(0)
+    assert !g.upgrade(0) && !g.reroll(0, 0) && !g.make_gear(2)
+    g.scrap = 1000.0
+    assert g.upgrade(0) && g.scrap == 996.0 && g.items[0].worth(0) > before
+    assert !g.reroll(0, 2) && g.reroll(0, 1) && g.scrap == 976.0 && g.items[0].rolls == 1
+    assert !g.make_gear(2)
+    g.best_stop = 20
+    assert g.make_gear(2) && g.items[1].piece == 2 && g.items[1].level == 2 && g.scrap == 946.0
+    let more = g.items[0].melts()
+    assert g.melt(0) && g.scrap == 946.0 + more && more >= 9.0
+}
+test "a full bag melts the weakest, never locked or worn gear" {
+    let g = starred()
+    let who = g.skills[0].who
+    g.items.push(plain(range.gear.CAP, 0, 0))
+    g.items[0].locked = true
+    g.items.push(plain(range.gear.SHIRT, 0, 0))
+    assert g.put_on(1, who)
+    for i in 0..60u64 { g.take_item(plain(range.gear.GLOVE, 1, i.to_u32())) }
+    assert g.bag_count() == BAG && g.items[0].locked && g.items[1].worn > 0 && g.scrap > 0.0
+    g.melt_to = 2
+    g.put_on(g.items.len() - 1, who)
+    g.take_item(plain(range.gear.GLOVE, 1, 3))
+    for it in g.items { assert it.tier >= 2 || it.locked || it.worn > 0 || g.is_wanted(it) }
+}
+test "gear survives a restart, a save and a stray golfer" {
+    let g = starred()
+    let who = g.skills[0].who
+    let it = plain(range.gear.PANTS, 3, 37)
+    it.special = range.gear.PARTY.to_u8()
+    it.plus = 150
+    it.rolls = 9
+    it.bonus[2].luck = 15
+    g.items.push(it)
+    g.scrap = 12345.0
+    g.melt_to = 1
+    assert g.put_on(0, who) && g.wearing(range.gear.PARTY) == 1
+    let v = g.save()
+    let back = Game.load(3, v) ?? Game.new(1)
+    assert back.items.len() == 1 && back.items[0] == g.items[0] && back.scrap == 12345.0 && back.melt_to == 1
+    assert back.wearing(range.gear.PARTY) == 1
+    back.earned = 9_000_000.0
+    assert back.restart()
+    assert back.items.len() == 1 && back.scrap == 12345.0 && back.wearing(range.gear.PARTY) == 1 && back.is_star(who)
 }

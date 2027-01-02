@@ -38,7 +38,7 @@ pub struct Shot { pub x0: f32, pub y0: f32, pub x1: f32, pub y1: f32, pub t: f32
 
 /// A golfer hits when `wait` reaches 0; `since` counts up from the last hit. `glow` counts down after a new level.
 @derive(Copy)
-pub struct Golfer { pub wait: f32, pub since: f32, pub glow: f32 = 0.0 }
+pub struct Golfer { pub wait: f32, pub since: f32, pub glow: f32 = 0.0, pub lucky: bool = false }
 
 /// A ball rolling down a funnel. `t` goes from 0 at the rim side to 1 in the cup.
 @derive(Copy)
@@ -188,7 +188,23 @@ pub struct Tally { pub reached: [f32; 3] = [0.0; 3], pub minutes: [f64; 10] = [0
 @derive(Copy)
 pub struct Sky { pub kind: u64 = CLEAR, pub left: f32 = 0.0, pub long: f32 = 0.0, pub way: f32 = 1.0, pub next: f32 = 200.0, pub last: u64 = 0 }
 
+/// Everything a golfer wears, added up by kind of bonus.
+@derive(Copy, Eq)
+pub struct Fit { pub sum: [f32; 15] = [0.0; 15] }
+
 pub struct Game {
+    /// Gear in the bag and on starred golfers, what it does for each star and for all together, and the scrap. Gear of
+    /// a rarity below `melt_to` turns into scrap by itself. `finds` counts drops since the game was opened.
+    pub items: Vec<range.gear.Item>
+    pub fits: [Fit; 6]
+    pub all: Fit
+    /// A bit for each special rule that a star's gear has, and that anyone's has.
+    pub magic: [u64; 6]
+    pub any_magic: u64
+    pub scrap: f64
+    pub melt_to: u64
+    pub finds: u64
+    pub found_last: range.gear.Item
     pub sky: Sky
     pub weekly: Weekly
     pub tally: Tally
@@ -352,7 +368,7 @@ pub fn Game.random(mut g: Game) -> f32 {
 
 pub fn Game.new(seed: u64) -> Game {
     let g = Game {
-        sky: Sky {}, income: 0.0, closed: false, weekly: Weekly {}, tally: Tally {}, results: [], golds: 0, medals: 0, this_week: 0, hall: Hall {}, plaques: [], bench: [0; 69], second: Entry {}, cup_paid: 0, hands: false, hand: Hand {}, cup_last: 0, px: WORLD_W / 2.0, py: TEE_Y - 50.0, facing: 1.0, stride: 0.0, moving: false,
+        items: [], fits: [Fit {}; 6], all: Fit {}, magic: [0; 6], any_magic: 0, scrap: 0.0, melt_to: 0, finds: 0, found_last: range.gear.Item {}, sky: Sky {}, income: 0.0, closed: false, weekly: Weekly {}, tally: Tally {}, results: [], golds: 0, medals: 0, this_week: 0, hall: Hall {}, plaques: [], bench: [0; 69], second: Entry {}, cup_paid: 0, hands: false, hand: Hand {}, cup_last: 0, px: WORLD_W / 2.0, py: TEE_Y - 50.0, facing: 1.0, stride: 0.0, moving: false,
         going: false, gx: 0.0, gy: 0.0, balls: [], shots: [], rolls: [], funnels: 0, golfers: [], notes: [], puffs: [], helpers: [],
         held: 0, held_worth: 0, money: 0.0, collected: 0, tool: 0, shoes: 0, washer: 0, extra_golfers: 0, skills: [Skill {}; 15], guest: .None, scouted: 0, stars: [0; 6], album: [0; 12], rainbow: [0; 3], risen: [0; 69], careers: [Career {}; 69],
         wallet: .None, lost: 45.0, found: false, favor: Favor {}, quiet: 100.0, cups: 0, seasons: 0, cup_left: 0.0, cup_golfer: 0, round: range.course.Round {}, buddies: 0, buddy_news: 0, style: [0; 3], underdog: false, tour: Tour {}, caddie_did: 0, caddie_who: 0, waited: 0.0, new_levels: 0,
@@ -375,14 +391,14 @@ pub fn Game.landing(mut g: Game, golfer: u64) -> (Ball, Hole) {
     let far = std.num.min(skill.club + 1 + floor_of(golfer) + strong, HOLES - 1)
     let hole = g.hole(if g.random() < 0.6 { far } else { far - 1 })
     // A wild shot can end up anywhere short of the hole. Skill pulls it in towards the flag.
-    let wild = skill.wildness()
+    let wild = skill.wildness() / (1.0 + g.gear(skill.who, range.gear.AIM))
     let wx = EDGE + 14.0 + g.random() * (WORLD_W - 2.0 * EDGE - 28.0)
     let wy = 12.0 + g.random() * (hole.yards * 1.08 - 12.0)
     let x = hole.x + (wx - hole.x) * wild
     if g.weekly.rule == WINDY { x = std.f32.clamp(x + g.wind(), EDGE + 14.0, WORLD_W - EDGE - 14.0) }
     let y = TEE_Y - YARD * (hole.yards + (wy - hole.yards) * wild)
     let lucky = g.random()
-    (Ball { x: x, y: y, born: g.time, gold: lucky < g.gold_odds() * (0.7 + 0.1 * skill.stat(LUCK).to_f32()) }, hole)
+    (Ball { x: x, y: y, born: g.time, gold: lucky < g.gold_odds() * (0.7 + 0.1 * skill.stat(LUCK).to_f32()) * (1.0 + g.gear(skill.who, range.gear.GOLD)) }, hole)
 }
 
 /// Drop `n` new balls on the grass, as if any of the golfers had hit them.
@@ -440,7 +456,7 @@ pub fn Game.value(g: Game, worth: u64) -> f64 {
         * std.f64.pow(2.0, g.tour.levels[0].to_f64())
     let sale = std.f64.floor(sale * (100 + g.cup_bonus()).to_f64() / 100.0)
     let sale = std.f64.floor(sale * (100 + FAME_BONUS * g.perk(.Fame)).to_f64() / 100.0)
-    let sale = std.f64.floor(sale * g.flow().to_f64() * (if g.sky.kind == RAIN { RAIN_PAY } else { 1.0 }))
+    let sale = std.f64.floor(sale * g.flow().to_f64() * (if g.sky.kind == RAIN { RAIN_PAY } else { 1.0 }) * g.gear_pay())
     let sale = std.f64.floor(sale * (100 + g.hall.honor + g.golds).to_f64() / 100.0)
     if g.area != ROAD { return sale }
     std.f64.floor(std.f64.min(range.road.MOST, sale * range.road.worth(g.done) * std.f64.pow(BALL_STEP, g.balls_level.to_f64()) * std.f64.pow(NAME_STEP, g.perk(.Road).to_f64())))
@@ -614,7 +630,7 @@ pub fn Game.trophies_home(g: Game) -> u64 {
     if n > 0 && trophy_goal(n).to_f64() > g.earned { n - 1 } else if n < HOME_MOST && trophy_goal(n + 1).to_f64() <= g.earned { n + 1 } else { n }
 }
 /// Trophies that a restart would add now.
-pub fn Game.trophies_ready(g: Game) -> u64 { g.trophies_home() + range.road.trophies(g.done) }
+pub fn Game.trophies_ready(g: Game) -> u64 { g.trophies_home() + std.num.min(MOST_TROPHIES, (range.road.trophies(g.done).to_f64() * (1.0 + g.all.sum[range.gear.TROPHIES]).to_f64()).to_u64()) }
 /// The most trophies that anyone can hold: a save keeps them exactly.
 pub const MOST_TROPHIES: u64 = 1_000_000_000_000_000
 
@@ -638,6 +654,11 @@ pub fn Game.restart(mut g: Game) -> bool {
 /// Start a new run, keeping only what lasts.
 priv fn Game.begin(mut g: Game, trophies: u64, perks: [u64; 14]) {
     let closed = g.closed
+    let items = g.items.clone()
+    let scrap = g.scrap
+    let melt_to = g.melt_to
+    let finds = g.finds
+    let found_last = g.found_last
     let hall = g.hall
     let plaques = g.plaques.clone()
     let results = g.results.clone()
@@ -669,6 +690,11 @@ priv fn Game.begin(mut g: Game, trophies: u64, perks: [u64; 14]) {
     let seed = next_seed(g.seed)
     g = Game.new(seed)
     g.closed = closed
+    g.items = items
+    g.scrap = scrap
+    g.melt_to = melt_to
+    g.finds = finds
+    g.found_last = found_last
     g.hall = hall
     g.plaques = plaques
     g.results = results
@@ -746,11 +772,15 @@ pub fn Game.strength(g: Game, s: Skill) -> u64 {
 /// A golfer as the course sees them.
 pub fn Game.player(g: Game, golfer: u64, odds: u64) -> range.swing.Player {
     let s = g.skills[golfer]
-    range.swing.player(s.who, s.tier, s.best, s.lessons, [s.stat(0), s.stat(1), s.stat(2), s.stat(3)], odds)
+    let p = range.swing.player(s.who, s.tier, s.best, s.lessons, [s.stat(0), s.stat(1), s.stat(2), s.stat(3)], odds)
+    p.ring = p.ring / std.f32.min(1.5, 1.0 + g.gear(s.who, range.gear.RING))
+    p.yards += std.f32.min(60.0, g.gear(s.who, range.gear.YARDS))
+    p.luck = std.f32.min(75.0, p.luck + g.gear(s.who, range.gear.SKIP))
+    p
 }
 /// The chance in percent that a golfer wins the next cup.
 pub fn Game.cup_chance(g: Game, s: Skill) -> u64 {
-    let have = 50 + 10 * g.strength(s)
+    let have = 50 + 10 * g.strength(s) + g.gear(s.who, range.gear.CUP).to_u64()
     let need = 10 * cup_level(g.cups, g.seasons)
     if have <= need { 0 } else { std.num.min(95, have - need) }
 }
@@ -808,7 +838,7 @@ priv fn Game.play_cup(mut g: Game, dt: f32) -> u32 {
     if won && played >= HANDS_ON && odds < 30 { g.hand.upsets += 1 }
     if won && played == range.course.HOLES && !drove { g.hand.light += 1 }
     if won { g.careers[who].cups += 1; if g.cups + 1 == CUPS { g.careers[who].titles += 1 } }
-    g.learn(golfer, (if won { CUP_XP } else { CUP_XP / 4 }) * std.num.min(24, g.cups_won() + 1).to_u32() * (if won && played >= HANDS_ON { 2 } else { 1 }))
+    g.learn(golfer, (if won { CUP_XP } else { CUP_XP / 4 }) * std.num.min(24, g.cups_won() + 1).to_u32() * (if won && played >= HANDS_ON { 2 } else { 1 }) * (if won && g.has_special(who, range.gear.CHAMPION) { 2 } else { 1 }))
     if !won { return 2 }
     g.earn((paid * CUP_PURSE).to_f64())
     g.cups += 1
@@ -927,7 +957,9 @@ pub fn Game.with_buddy(g: Game, golfer: u64) -> bool {
 }
 /// How often a golfer would swing if there were no limit to it.
 priv fn Game.pace(g: Game, golfer: u64) -> f32 {
-    (if g.sky.kind == SUN { SUN_PACE } else { 1.0 }) * g.skills[golfer].swing_time() * (if g.with_buddy(golfer) { BUDDY_PACE } else { 1.0 }) / (1.0 + HANDS_PACE * g.perk(.Hands).to_f32())
+    let who = g.skills[golfer].who
+    let dance: f32 = if (g.sky.kind == SUN && g.has_special(who, range.gear.SUNDANCERS)) || (g.sky.kind == RAIN && g.has_special(who, range.gear.RAIN_DANCERS)) { 2.0 } else { 1.0 }
+    (if g.sky.kind == SUN { SUN_PACE } else { 1.0 }) / (dance * (1.0 + g.gear(who, range.gear.PACE))) * g.skills[golfer].swing_time() * (if g.with_buddy(golfer) { BUDDY_PACE } else { 1.0 }) / (1.0 + HANDS_PACE * g.perk(.Hands).to_f32())
 }
 /// Nobody swings faster than this. Whatever pace is left makes every ball worth more instead.
 pub const QUICKEST: f32 = 0.4
@@ -1569,7 +1601,15 @@ priv fn Game.run_road(mut g: Game, dt: f32) -> u32 {
         return 1
     }
     if g.race > 0.0 {
-        if met { g.race = 0.0; g.sold = 0.0; g.losses = 0; g.next_stop(1.0); return 3 }
+        if met {
+            let first = g.done + 1 > g.furthest()
+            g.race = 0.0
+            g.sold = 0.0
+            g.losses = 0
+            g.next_stop(1.0)
+            g.drop_gear(first)
+            return 3
+        }
         g.race -= dt
         if g.race > 0.0 { return 0 }
         g.race = 0.0
@@ -1583,6 +1623,196 @@ priv fn Game.next_stop(mut g: Game, pause: f32) {
     g.done += 1
     g.best_stop = std.num.max(g.best_stop, g.done)
     g.breather = pause
+}
+
+// ── Gear ───────────────────────────────────────────────────────────────────────────────────────
+
+/// What fits in the bag, and everything that can be kept with five pieces on each star.
+pub const BAG: u64 = 40
+pub const MOST_ITEMS: u64 = 70
+/// The caddie only bothers with a piece that is this much better.
+pub const CLEARLY: f32 = 1.05
+
+priv fn Game.star_slot(g: Game, who: u64) -> Option<u64> {
+    for i in 0..6u64 { if g.stars[i] == who + 1 { return .Some(i) } }
+    .None
+}
+/// What a golfer's gear adds to one kind of bonus. Only starred golfers wear any.
+pub fn Game.gear(g: Game, who: u64, kind: u64) -> f32 {
+    if g.items.len() == 0 { return 0.0 }
+    match g.star_slot(who) { .Some(i) => g.fits[i].sum[kind], .None => 0.0 }
+}
+pub fn Game.has_special(g: Game, who: u64, special: u64) -> bool {
+    if (g.any_magic >> special) & 1 == 0 { return false }
+    match g.star_slot(who) { .Some(i) => (g.magic[i] >> special) & 1 == 1, .None => false }
+}
+/// How many golfers wear this special piece.
+pub fn Game.wearing(g: Game, special: u64) -> u64 {
+    if (g.any_magic >> special) & 1 == 0 { return 0 }
+    let n: u64 = 0
+    for one in g.magic { if (one >> special) & 1 == 1 { n += 1 } }
+    n
+}
+/// How many times more sales pay for the gear that golfers wear.
+priv fn Game.gear_pay(g: Game) -> f64 {
+    if g.items.len() == 0 { return 1.0 }
+    let more = 1.0 + g.all.sum[range.gear.SALES] + 0.05 * (g.wearing(range.gear.COLORS) * g.star_count()).to_f32()
+    if g.sky.kind == RAIN || g.sky.kind == SUN { more = more * (1.0 + g.all.sum[range.gear.SKY_PAY]) }
+    if g.race > 0.0 { more = more * (1.0 + 0.5 * g.wearing(range.gear.SUNDAY).to_f32()) }
+    more.to_f64()
+}
+/// The piece of a kind that someone wears.
+pub fn Game.worn_by(g: Game, who: u64, piece: u64) -> Option<u64> {
+    for i in 0..g.items.len() { if g.items[i].worn.to_u64() == who + 1 && g.items[i].piece.to_u64() == piece { return .Some(i) } }
+    .None
+}
+/// For drawing: 0 for each place without gear, else 1 more than the rarity.
+pub fn Game.outfit(g: Game, who: u64) -> [u8; 5] {
+    let v: [u8; 5] = [0; 5]
+    if g.items.len() == 0 || !g.is_star(who) { return v }
+    for it in g.items { if it.worn.to_u64() == who + 1 { v[it.piece.to_u64()] = it.tier + 1 } }
+    v
+}
+/// Add everything up again. Gear of someone without a star goes back into the bag.
+priv fn Game.refit(mut g: Game) {
+    g.all = Fit {}
+    g.fits = [Fit {}; 6]
+    g.magic = [0; 6]
+    g.any_magic = 0
+    for i in 0..g.items.len() {
+        let it = g.items[i]
+        if it.worn == 0 { continue }
+        let .Some(s) = g.star_slot(it.worn.to_u64() - 1) else { g.items[i].worn = 0; continue }
+        for k in 0..it.count() {
+            let kind = it.bonus[k].kind.to_u64()
+            g.fits[s].sum[kind] += it.worth(k)
+            g.all.sum[kind] += it.worth(k)
+        }
+        if it.special > 0 { g.magic[s] = g.magic[s] | (1 << it.special.to_u64()); g.any_magic = g.any_magic | (1 << it.special.to_u64()) }
+    }
+}
+/// The number of the furthest rival beaten, which is the level of what you make.
+pub fn Game.gear_level(g: Game) -> u32 { (g.furthest() / range.road.LEG).to_u32() }
+
+pub fn Game.roll_item(mut g: Game, piece: u64, tier: u64, level: u32) -> range.gear.Item {
+    let it = range.gear.Item { piece: piece.to_u8(), tier: tier.to_u8(), level: level }
+    for i in 0..3u64 { let (a, b) = (g.random(), g.random()); it.bonus[i] = range.gear.roll_bonus(piece, a, b) }
+    if tier == range.gear.LEGEND { it.special = (1 + 2 * piece + if g.random() < 0.5 { 0 } else { 1 }).to_u8() }
+    it
+}
+/// A rival's gear. The first win against them ever brings something rare or better.
+pub fn Game.drop_gear(mut g: Game, first: bool) {
+    let piece = std.num.min(range.gear.PIECES - 1, (g.random() * 5.0).to_u64())
+    let tier = range.gear.tier_for(g.random())
+    if first && tier == 0 { tier = 1 }
+    let it = g.roll_item(piece, tier, (g.done / range.road.LEG).to_u32())
+    g.take_item(it)
+}
+/// Put a new piece in the bag. The caddie may hand it out, and what is not wanted melts.
+pub fn Game.take_item(mut g: Game, new: range.gear.Item) {
+    g.found_last = new
+    g.finds += 1
+    g.items.push(new)
+    if g.tour.caddie >= 2 && !g.tour.resting { let _ = g.wear_best(CLEARLY) }
+    // By now it may have changed places with an older one.
+    let i: u64 = 0
+    while i < g.items.len() {
+        let it = g.items[i]
+        if it.worn == 0 && !it.locked && it.plus == 0 && it.tier.to_u64() < g.melt_to && !g.is_wanted(it) { let _ = g.melt(i) } else { i += 1 }
+    }
+    while g.bag_count() > BAG {
+        let worst: Option<u64> = .None
+        for i in 0..g.items.len() {
+            if g.items[i].worn > 0 || g.items[i].locked { continue }
+            if worst is .Some(w) { if g.items[i].score() >= g.items[w].score() { continue } }
+            worst = .Some(i)
+        }
+        // With everything locked, the new one goes.
+        let _ = g.melt(worst ?? g.items.len() - 1)
+    }
+}
+pub fn Game.bag_count(g: Game) -> u64 {
+    let n: u64 = 0
+    for it in g.items { if it.worn == 0 { n += 1 } }
+    n
+}
+/// Whether a piece beats what some starred golfer wears in its place.
+pub fn Game.is_wanted(g: Game, it: range.gear.Item) -> bool {
+    for star in g.stars {
+        if star == 0 { continue }
+        match g.worn_by(star - 1, it.piece.to_u64()) { .Some(i) => { if it.score() > g.items[i].score() && !g.items[i].locked { return true } }, .None => return true }
+    }
+    false
+}
+/// Put a piece on a starred golfer. What they wore there goes into the bag.
+pub fn Game.put_on(mut g: Game, i: u64, who: u64) -> bool {
+    if i >= g.items.len() || !g.is_star(who) { return false }
+    if g.worn_by(who, g.items[i].piece.to_u64()) is .Some(old) { g.items[old].worn = 0 }
+    g.items[i].worn = (who + 1).to_u8()
+    g.refit()
+    true
+}
+pub fn Game.take_off(mut g: Game, i: u64) -> bool {
+    if i >= g.items.len() || g.items[i].worn == 0 { return false }
+    g.items[i].worn = 0
+    g.refit()
+    true
+}
+/// Hand out the best of the bag: each piece to whoever gains the most. A locked piece stays on. Returns how many.
+pub fn Game.wear_best(mut g: Game, better: f32) -> u64 {
+    let n: u64 = 0
+    for round in 0..60u64 {
+        let pick: Option<(u64, u64)> = .None
+        let most: f32 = 0.0
+        for i in 0..g.items.len() {
+            let it = g.items[i]
+            if it.worn > 0 { continue }
+            for star in g.stars {
+                if star == 0 { continue }
+                let (now, fixed): (f32, bool) = match g.worn_by(star - 1, it.piece.to_u64()) { .Some(k) => (g.items[k].score(), g.items[k].locked), .None => (0.0, false) }
+                if !fixed && it.score() > now * better && it.score() - now > most { most = it.score() - now; pick = .Some((i, star - 1)) }
+            }
+        }
+        let .Some((i, who)) = pick else { break }
+        let _ = g.put_on(i, who)
+        n += 1
+    }
+    n
+}
+priv fn Game.pay_scrap(mut g: Game, cost: f64) -> bool {
+    if g.scrap < cost { return false }
+    g.scrap -= cost
+    true
+}
+/// Turn a piece from the bag into scrap.
+pub fn Game.melt(mut g: Game, i: u64) -> bool {
+    if i >= g.items.len() || g.items[i].worn > 0 { return false }
+    g.scrap = std.f64.min(range.gear.MOST_SCRAP, g.scrap + g.items[i].melts())
+    let _ = g.items.remove(i) ?? range.gear.Item {}
+    true
+}
+pub fn Game.upgrade(mut g: Game, i: u64) -> bool {
+    if i >= g.items.len() || g.items[i].plus >= range.gear.MOST_PLUS || !g.pay_scrap(g.items[i].up_cost()) { return false }
+    g.items[i].plus += 1
+    g.refit()
+    true
+}
+/// Roll one bonus again.
+pub fn Game.reroll(mut g: Game, i: u64, k: u64) -> bool {
+    if i >= g.items.len() || k >= g.items[i].count() || g.items[i].rolls >= range.gear.MOST_ROLLS || !g.pay_scrap(g.items[i].roll_cost()) { return false }
+    let (a, b) = (g.random(), g.random())
+    g.items[i].bonus[k] = range.gear.roll_bonus(g.items[i].piece.to_u64(), a, b)
+    g.items[i].rolls += 1
+    g.refit()
+    true
+}
+/// Make a piece of your choice, as rare as luck has it.
+pub fn Game.make_gear(mut g: Game, piece: u64) -> bool {
+    if piece >= range.gear.PIECES || g.gear_level() == 0 || !g.pay_scrap(range.gear.make_cost(g.gear_level())) { return false }
+    let tier = range.gear.tier_for(g.random())
+    let it = g.roll_item(piece, tier, g.gear_level())
+    g.take_item(it)
+    true
 }
 
 // ── The weekly course ──────────────────────────────────────────────────────────────────────────
@@ -1865,7 +2095,7 @@ pub const MOST_NEWS: u64 = 40
 pub struct Report {
     pub counted: f32 = 0.0, pub pay: f64 = 0.0, pub balls: u64 = 0, pub gold: u64 = 0, pub trophies: u64 = 0,
     pub cups: u64 = 0, pub levels: u64 = 0, pub prestiges: u64 = 0, pub promotions: u64 = 0, pub swaps: u64 = 0,
-    pub restarts: u64 = 0, pub stops: u64 = 0, pub rivals: u64 = 0, pub goals: u64 = 0, pub news: Vec<News> = [],
+    pub gear: u64 = 0, pub best_gear: u64 = 0, pub restarts: u64 = 0, pub stops: u64 = 0, pub rivals: u64 = 0, pub goals: u64 = 0, pub news: Vec<News> = [],
 }
 /// The time away goes by in slices of this many seconds of work.
 const SLICE: f32 = 10.0
@@ -1902,7 +2132,7 @@ pub fn Game.work_alone(mut g: Game, seconds: f32) -> Report {
         part_gold += balls.to_f32() * g.gold_odds()
         let gold = part_gold.to_u64()
         part_gold -= gold.to_f32()
-        let extra = if caught > 0.0 { std.f32.min(1.0, caught / rate).to_f64() * (FUNNEL_PAY - 1.0) } else { 0.0 }
+        let extra = if caught > 0.0 { std.f32.min(1.0, caught / rate).to_f64() * (g.funnel_pay() - 1.0) } else { 0.0 }
         let pay = g.value(balls + gold * (GOLD_WORTH - 1)) * (1.0 + extra)
         g.earn(pay)
         r.pay = std.f64.min(range.road.MOST, r.pay + pay)
@@ -1933,7 +2163,7 @@ pub fn Game.work_alone(mut g: Game, seconds: f32) -> Report {
 priv fn Game.travel(mut g: Game, dt: f32, mut r: Report) {
     let what = g.run_road(dt)
     while what == 1 { r.stops += 1; g.breather = 0.0; what = g.run_road(0.0) }
-    if what == 3 { r.stops += 1; r.rivals += 1 }
+    if what == 3 { r.stops += 1; r.rivals += 1; r.gear += 1; r.best_gear = std.num.max(r.best_gear, g.found_last.tier.to_u64()) }
 }
 /// The staff, the agent and the caddie each do one thing.
 priv fn Game.work_round(mut g: Game, mut r: Report) {
@@ -2241,7 +2471,8 @@ pub const CUP_XP: u32 = 1_000
 pub fn Game.learn(mut g: Game, golfer: u64, xp: u32) {
     let one = g.skills[golfer]
     let before = one.level()
-    let gain = xp + xp * g.tour.levels[3].to_u32() / 5
+    let more = (1.0 + g.gear(one.who, range.gear.XP)) * (if g.has_special(one.who, range.gear.THINKING) { 2.0 } else { 1.0 })
+    let gain = (((xp + xp * g.tour.levels[3].to_u32() / 5).to_f64() * more.to_f64() + 0.001)).to_u32()
     one.xp = std.num.min(one.xp + if one.perfect() { gain + gain / 4 } else { gain }, one.most_xp())
     g.skills[golfer] = one
     let now = one.level()
@@ -2342,6 +2573,7 @@ pub fn Game.star(mut g: Game, golfer: u64) -> bool {
     }
     if g.star_count() >= g.star_places() { g.drop_star(g.stars[0] - 1) }
     g.stars[g.star_count()] = who + 1
+    g.refit()
     true
 }
 /// Take a star away. The later ones move up, so the oldest always comes first.
@@ -2350,6 +2582,7 @@ priv fn Game.drop_star(mut g: Game, who: u64) {
     let n: u64 = 0
     for one in g.stars { if one > 0 && one != who + 1 { left[n] = one; n += 1 } }
     g.stars = left
+    g.refit()
 }
 
 priv fn Game.favorites(g: Game) -> Vec<Skill> {
@@ -2376,6 +2609,7 @@ priv fn Game.bring_back(mut g: Game, kept: Vec<Skill>) {
     }
     // More than two bring their own places on the mats.
     if kept.len() > 2 { g.extra_golfers = std.num.max(g.extra_golfers, kept.len() - 2) }
+    g.refit()
 }
 
 pub fn Game.has_met(g: Game, who: u64, tier: u64) -> bool { (g.album[tier + who / ALBUM_BITS * 4] >> (who % ALBUM_BITS)) & 1 == 1 }
@@ -2555,7 +2789,7 @@ pub fn Game.begin_sky(mut g: Game, kind: u64, way: f32) {
     g.sky = Sky { kind: kind, left: long, long: long, way: way, last: if kind == RAINBOW { RAIN } else { kind } }
 }
 /// Whether a golfer sits out the rain.
-pub fn Game.shelters(g: Game, golfer: u64) -> bool { g.sky.kind == RAIN && golfer % 3 == 2 }
+pub fn Game.shelters(g: Game, golfer: u64) -> bool { g.sky.kind == RAIN && golfer % 3 == 2 && !g.has_special(g.skills[golfer].who, range.gear.RAIN_DANCERS) }
 /// Roll the balls that have just landed along with the wind. They gather on one side, and funnels catch those that
 /// come past.
 priv fn Game.blow(mut g: Game, dt: f32) {
@@ -2605,9 +2839,9 @@ priv fn Game.tick_rush(mut g: Game, dt: f32) -> bool {
         g.rush = std.f32.max(0.0, g.rush - dt)
         return false
     }
-    g.calm -= dt
+    g.calm -= dt * (1.0 + 0.5 * g.wearing(range.gear.PARTY).to_f32())
     if g.calm > 0.0 { return false }
-    g.rush = RUSH_TIME + 6.0 * g.perk(.Rush).to_f32()
+    g.rush = (RUSH_TIME + 6.0 * g.perk(.Rush).to_f32()) * std.f32.min(3.0, 1.0 + g.all.sum[range.gear.RUSH])
     let r = g.random()
     g.calm = 180.0 + r * 90.0
     true
@@ -2627,13 +2861,16 @@ priv fn Game.golf(mut g: Game, dt: f32) -> u32 {
             let (to, hole) = g.landing(i)
             let skill = g.skills[i]
             // Now and then a shot goes straight in.
-            let ace = g.random() < ace_odds(skill.lessons) * (0.4 + 0.2 * skill.stat(LUCK).to_f32())
+            let ace = g.random() < std.f32.min(0.25, ace_odds(skill.lessons) * (0.4 + 0.2 * skill.stat(LUCK).to_f32()) * (1.0 + g.gear(skill.who, range.gear.ACES)))
+            if g.has_special(skill.who, range.gear.FAITHFUL) && g.careers[skill.who].hits % 50 < (if g.has_rule(.Double) { 2 } else { 1 }) { ace = true }
+            // A magpie remembers its last golden ball.
+            if one.lucky { to.gold = true; one.lucky = false } else if to.gold && g.has_special(skill.who, range.gear.MAGPIE) { one.lucky = true }
             if ace { to = Ball { x: hole.x, y: TEE_Y - YARD * hole.yards } }
             let from = mat_x(mat_of(i))
             let y0 = TEE_Y + 32.0 + floor_of(i).to_f32() * FLOOR_H
             let far = dist(from, y0, to.x, to.y)
             g.shots.push(Shot { x0: from, y0: y0, x1: to.x, y1: to.y, t: 0.0, time: 0.7 + far / 900.0, gold: to.gold, ace: ace })
-            if g.has_rule(.Double) {
+            if g.has_rule(.Double) || (g.has_special(skill.who, range.gear.SECOND) && g.random() < 0.1) {
                 let (more, _) = g.landing(i)
                 let far = dist(from, y0, more.x, more.y)
                 g.shots.push(Shot { x0: from, y0: y0, x1: more.x, y1: more.y, t: 0.0, time: 0.82 + far / 900.0, gold: more.gold, ace: false })
@@ -2657,7 +2894,7 @@ priv fn Game.golf(mut g: Game, dt: f32) -> u32 {
         s.t += dt
         if s.t >= s.time {
             if s.ace {
-                let pay = g.value(ACE_WORTH * zone_worth(s.y1))
+                let pay = g.value(ACE_WORTH * zone_worth(s.y1)) * (1.0 + g.all.sum[range.gear.ACE_PAY]).to_f64()
                 g.earn(pay)
                 g.aces += 1
                 g.notes.push(Note { x: s.x1, y: s.y1 - 66.0, amount: pay, age: 0.0, small: false })
@@ -2738,6 +2975,7 @@ priv fn Game.tip_in(mut g: Game) {
 /// Move the rolling balls. One that drops into the cup is collected and sold. Returns how many did.
 /// A ball that a funnel catches sells for this many times as much, so good aim always pays.
 pub const FUNNEL_PAY: f64 = 1.5
+pub fn Game.funnel_pay(g: Game) -> f64 { FUNNEL_PAY * (1.0 + g.all.sum[range.gear.FUNNELS]).to_f64() }
 priv fn Game.roll(mut g: Game, dt: f32) -> u32 {
     let n: u32 = 0
     let i: u64 = 0
@@ -2746,7 +2984,7 @@ priv fn Game.roll(mut g: Game, dt: f32) -> u32 {
         let one = g.rolls[i]
         if one.t < 1.0 { i += 1; continue }
         let _ = g.rolls.swap_remove(i) ?? one
-        let pay = g.value(g.worth_of(one.ball)) * FUNNEL_PAY
+        let pay = g.value(g.worth_of(one.ball)) * g.funnel_pay()
         g.earn(pay)
         g.collected += 1
         if one.ball.gold { g.gold_found += 1 }
@@ -3219,6 +3457,11 @@ pub fn Game.save(g: Game) -> Vec<f64> {
     v.push(under.to_f64())
     for who in 0..PEOPLE { let one = g.careers[who]; if one.birdies + one.eagles > 0 { v.push(pack_parts([who.to_u32(), one.birdies, one.eagles, 0], [8, 20, 20, 1])) } }
     for n in [g.hand.windy, g.hand.chips, g.hand.light, g.hand.drive] { v.push(n.to_f64()) }
+    // Gear, two numbers each.
+    v.push(std.f64.floor(g.scrap))
+    v.push(g.melt_to.to_f64())
+    v.push(g.items.len().to_f64())
+    for it in g.items { let (a, b) = it.pack(); v.push(a); v.push(b) }
     v
 }
 
@@ -3641,6 +3884,12 @@ pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
             g.hand.chips = whole(xs, last + 1, 1_000_000_000)
             g.hand.light = whole(xs, last + 2, 1_000_000_000)
             g.hand.drive = whole(xs, last + 3, 1_000)
+            g.scrap = std.f64.min(range.gear.MOST_SCRAP, amount(xs, last + 4))
+            g.melt_to = whole(xs, last + 5, range.gear.LEGEND)
+            for i in 0..whole(xs, last + 6, MOST_ITEMS) {
+                if last + 8 + 2 * i >= xs.len() { break }
+                g.items.push(range.gear.unpack(whole(xs, last + 7 + 2 * i, 1 << 52), whole(xs, last + 8 + 2 * i, 1 << 52)))
+            }
         }
     } else {
         // Careers came later: begin with what shows on the golfers who are here.
@@ -3656,6 +3905,7 @@ pub fn Game.load(seed: u64, xs: [f64]) -> Option<Game> {
     }
     // XP past the last level is only for those who are on their way to a promotion.
     for i in 0..MOST_GOLFERS { let one = g.skills[i]; one.xp = std.num.min(one.xp, one.most_xp()); g.skills[i] = one }
+    g.refit()
     g.balls.clear()
     g.scatter(whole(xs, 4, full_at(g.area)))
     g.fill_mats()

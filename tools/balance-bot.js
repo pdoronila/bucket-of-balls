@@ -25,6 +25,8 @@ const fs=require('fs');const seed=+process.argv[2];
    if(v[9]==5){if(!roadAt){roadAt=t;log.push(`ROAD1 (total ${(t/60).toFixed(0)}m)`)}if(v[147]<=v[0]/2)e.g_buy(h,10);
     if(v[150]&&!v[142]&&v[144]>0&&t>nextTry){if(v[144]>=3){log.push(`\n [${(t/60).toFixed(0)}m] stop ${v[138]} in ${m()}m, balls ${v[145]}, ${v[13]}+${v[148]}+${v[149]} trophies`);e.g_restart(h);runs++;run0=t;tries++;perks();continue}
      nextTry=t+25;e.g_race(h)}}
+   // Gear, when played with GEAR=1: wear the best, melt what nobody wants, and upgrade the cheapest worn piece.
+   if(process.env.GEAR&&t>=(globalThis.gearAt||0)){globalThis.gearAt=t+60;e.g_gear_do(h,8,0,0);const list=()=>{const n=e.g_gear(h,p,1300),q=[...new Float64Array(e.memory.buffer,p,3+18*n)];return{scrap:q[0],make:q[2],list:Array.from({length:n},(_,i)=>q.slice(3+18*i,21+18*i))}};let L=list();for(let i=L.list.length;i--;)if(!L.list[i][6]&&!L.list[i][11])e.g_gear_do(h,5,i,0);for(let k=0;k<400;k++){L=list();const o=L.list.map((x,i)=>[x[9],i,x[6]]).filter(x=>x[2]).sort((a,b)=>a[0]-b[0])[0];if(!o||o[0]>L.scrap)break;e.g_gear_do(h,2,o[1],0)}globalThis.worn=list()}
    if(v[88])continue;const ready=v[14],want=[2,4,8,14,25,40,65,100,150,220][runs]||300;
    if(!v[139]&&v[13]<300&&!(v[155]&&v[13]>=900)&&v[13]+ready>=want*(v[91]?3:1)*.98&&ready>=want*.5){log.push(`\n RESTART${++runs} levels ${G.list.map(g=>g[15])} +${ready} @${m()}m (total ${(t/60).toFixed(0)}m)`);e.g_restart(h);perks();run0=t;continue}
    if(c.length&&v[0]>=(c[0][1]=='A'?c[0][2]:c[0][0])){const k=c[0][1];if(k=='C'){e.g_club(h,c[0][2],c[0][3]);if(!log.join().includes('CLUB'+c[0][3]+'r'+runs))log.push('CLUB'+c[0][3]+'r'+runs+'@'+m())}else if(k=='J'){e.g_employ(h,c[0][2]);log.push(['COACH','MANAGER'][c[0][2]]+'@'+m())}else if(k=='L')e.g_teach(h,c[0][2]);
@@ -34,4 +36,4 @@ const fs=require('fs');const seed=+process.argv[2];
    const b=near(x,y);
    if(v[1]>=v[2]||(v[1]>=v[2]*.5&&(!b||b[1]>(v[21]>2?420:180))))e.g_click(h,672,2340);else if(b)e.g_click(h,...b[0]);
   }}
- console.log(process.argv[4]||'active',seed,log.join(' '),'\n end',team().list.map(g=>'t'+g[4]+'c'+g[8]+'l'+g[9]+'L'+g[15]).join(' '),info().slice(0,21).join())})()
+ console.log(process.argv[4]||'active',seed,log.join(' '),'\n end',team().list.map(g=>'t'+g[4]+'c'+g[8]+'l'+g[9]+'L'+g[15]).join(' '),info().slice(0,21).join(),globalThis.worn?'\n scrap '+worn.scrap+' finds '+worn.list.filter(x=>x[6]).map(x=>'p'+x[0]+'t'+x[1]+'L'+x[2]+'+'+x[3]).join(' '):'')})()

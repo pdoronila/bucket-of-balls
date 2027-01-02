@@ -544,15 +544,27 @@ priv fn ball(mut p: Pen, area: u64, b: range.Ball, near: bool, hover: bool, time
 }
 
 @derive(Copy)
-priv struct Look { shirt: u32, sleeve: u32, dark: u32, skin: u32, cap: u32, brim: u32 }
+priv struct Look { shirt: u32, sleeve: u32, dark: u32, skin: u32, cap: u32, brim: u32, pants: u32 = 0x24324a, leg: u32 = 0x31435f, shoes: u32 = 0xfff8e7, glove: u32 = 0 }
+/// The colours of gear by rarity, with a light and a dark side.
+priv fn gear_paint(tier: u8) -> (u32, u32, u32) { match tier { 1 => (0x8fa39a, 0xabbcb4, 0x6c7f76), 2 => (0x2f6fed, 0x5a8ff5, 0x1f52b8), 3 => (0x8a50dc, 0xa878ec, 0x6434ae), _ => (0xffc928, 0xffe07a, 0xd99a00) } }
+/// Someone in their gear: cap, shirt, glove, pants and shoes, 1 more than the rarity of each, or 0 for their own.
+priv fn dressed(k: Look, wear: [u8; 5]) -> Look {
+    let v = k
+    if wear[0] > 0 { let (a, _, c) = gear_paint(wear[0]); v.cap = a; v.brim = c }
+    if wear[1] > 0 { let (a, b, c) = gear_paint(wear[1]); v.shirt = a; v.sleeve = b; v.dark = c }
+    if wear[2] > 0 { let (a, _, _) = gear_paint(wear[2]); v.glove = a }
+    if wear[3] > 0 { let (a, b, _) = gear_paint(wear[3]); v.pants = a; v.leg = b }
+    if wear[4] > 0 { let (a, _, _) = gear_paint(wear[4]); v.shoes = a }
+    v
+}
 
 /// A person with their feet at (x, y). `swing` moves the legs; `up` lifts the body as they walk.
 priv fn person(mut p: Pen, x: f32, y: f32, f: f32, swing: f32, up: f32, k: Look) {
     p.oval(x + 6.0, y + 2.0, 19.0, 7.0, SHADE, 0.35)
-    p.line(x - 5.0, y - 18.0 - up, x - 5.0 + swing, y - 2.0, 7.0, 0x24324a)
-    p.line(x + 5.0, y - 18.0 - up, x + 5.0 - swing, y - 2.0, 7.0, 0x31435f)
-    p.oval(x - 4.0 + swing, y - 1.0, 6.0, 3.4, 0xfff8e7, 1.0)
-    p.oval(x + 6.0 - swing, y - 1.0, 6.0, 3.4, 0xfff8e7, 1.0)
+    p.line(x - 5.0, y - 18.0 - up, x - 5.0 + swing, y - 2.0, 7.0, k.pants)
+    p.line(x + 5.0, y - 18.0 - up, x + 5.0 - swing, y - 2.0, 7.0, k.leg)
+    p.oval(x - 4.0 + swing, y - 1.0, 6.0, 3.4, k.shoes, 1.0)
+    p.oval(x + 6.0 - swing, y - 1.0, 6.0, 3.4, k.shoes, 1.0)
     bust(mut p, x, y - up, f, k)
 }
 
@@ -603,7 +615,6 @@ pub fn wardrobe(g: range.Game) -> Vec<f32> {
 }
 
 /// Who drives a cart, and how it looks.
-@derive(Copy)
 priv struct Ride { x: f32, y: f32, f: f32, moving: bool, stride: f32, share: f32, stripe: u32, driver: Look, sensor: bool, alone: bool }
 
 priv fn cart(mut p: Pen, r: Ride, time: f32) {
@@ -832,11 +843,11 @@ priv fn stance(mut p: Pen, x: f32, y: f32, a: f32, clubs: u64, k: Look) {
     }
     p.line(x - 7.0, y - 35.0, hx, hy, 6.0, k.dark)
     p.line(x + 8.0, y - 35.0, hx, hy, 6.0, k.sleeve)
-    p.oval(hx, hy, 3.8, 3.8, k.skin, 1.0)
+    if k.glove > 0 { p.oval(hx, hy, 4.8, 4.8, k.glove, 1.0) } else { p.oval(hx, hy, 3.8, 3.8, k.skin, 1.0) }
 }
 
 /// One golfer for their card, about 100 wide and 90 high, with the middle of the ground at (0, 0).
-pub fn portrait(who: u64, club: u64, tier: u64, shiny: bool) -> Vec<f32> {
+pub fn portrait(who: u64, club: u64, tier: u64, shiny: bool, wear: [u8; 5]) -> Vec<f32> {
     let p = Pen { out: Vec.with_capacity<f32>(1024), top: -500.0, bottom: 500.0 }
     if shiny {
         for n in 0..12u64 {
@@ -848,7 +859,7 @@ pub fn portrait(who: u64, club: u64, tier: u64, shiny: bool) -> Vec<f32> {
         p.oval(-8.0, 1.0, 27.0, 11.0, shine, 0.45)
         p.ring(-8.0, 1.0, 27.0, 11.0, 3.0, shine, 1.0)
     }
-    stance(mut p, -8.0, 0.0, 0.0, club, look_of(who))
+    stance(mut p, -8.0, 0.0, 0.0, club, dressed(look_of(who), wear))
     p.oval(26.0, 1.0, 4.4, 4.4, 0xffffff, 1.0)
     p.out
 }
@@ -972,7 +983,7 @@ pub fn course(g: range.Game, top: f32, bottom: f32) -> Vec<f32> {
             else if m.u < range.course.HIT { -2.1 * (range.course.HIT - m.u) / (range.course.HIT * 0.25) }
             else { 2.5 * std.f32.min(1.0, (m.u - range.course.HIT) * 6.0) }
         if skill.tier > 0 { p.ring(x - 25.0, y + 18.0, 21.0, 10.0, 3.0, match skill.tier { 1 => 0x4da3ff, 2 => 0xb57bff, _ => 0xffc928 }, 1.0) }
-        stance(mut p, x - 25.0, y + 17.0, if putt { a * 0.25 } else { a }, if putt { 1 } else { skill.club }, look_of(skill.who))
+        stance(mut p, x - 25.0, y + 17.0, if putt { a * 0.25 } else { a }, if putt { 1 } else { skill.club }, dressed(look_of(skill.who), g.outfit(skill.who)))
     }
     // The flag is out while they putt.
     if !putt || m.shots == m.need {
@@ -1033,7 +1044,7 @@ pub fn play(one: range.swing.Play, time: f32, top: f32, bottom: f32) -> Vec<f32>
     if !one.sunk || one.phase == .Fly {
         let from = p.out.len()
         if who.tier > 0 { p.ring(one.x - 25.0, one.y + 18.0, 21.0, 10.0, 3.0, match who.tier { 1 => 0x4da3ff, 2 => 0xb57bff, _ => 0xffc928 }, 1.0) }
-        stance(mut p, one.x - 25.0, one.y + 17.0, a * small, if small < 1.0 { 1 } else if one.club < 1 { 0 } else { std.num.min(one.club, 4) - 1 }, look_of(who.who))
+        stance(mut p, one.x - 25.0, one.y + 17.0, a * small, if small < 1.0 { 1 } else if one.club < 1 { 0 } else { std.num.min(one.club, 4) - 1 }, dressed(look_of(who.who), one.wear))
         // The view of the green is a close one. There the golfer stands on the side away from the cup.
         if green { p.fit(from, one.x, one.y, 0.6, cx < one.x) }
     }
@@ -1112,13 +1123,13 @@ priv fn heart(mut p: Pen, x: f32, y: f32) {
 
 /// A golfer beside their tee marker, with a dot in front of the mat for each lesson
 /// and a ring in the colour of their tier. The club goes back, whips through, then settles.
-priv fn golfer(mut p: Pen, i: u64, one: range.Golfer, skill: range.Skill, time: f32) {
+priv fn golfer(mut p: Pen, i: u64, one: range.Golfer, skill: range.Skill, wear: [u8; 5], time: f32) {
     let clubs = skill.club
     let tee = range.mat_x(range.mat_of(i))
     let x = tee - 25.0
     let base = range.TEE_Y + range.floor_of(i).to_f32() * range.FLOOR_H
     let y = base + 48.0
-    let k = look_of(skill.who)
+    let k = dressed(look_of(skill.who), wear)
     if skill.perfect() {
         // A shiny golfer stands in a ring of turning colours.
         for n in 0..12u64 {
@@ -1202,7 +1213,7 @@ pub fn frame(g: range.Game, hx: f32, hy: f32, top: f32, bottom: f32) -> Vec<f32>
     if g.weekly.rule == range.DARK { p.put(6.0, g.px, g.py, range.LIGHT + 1_500.0, range.LIGHT + 1_500.0, 3_000.0, 0.0, 0x060d18, 0.94) }
     for i in 0..g.golfers.len() {
         if g.is_playing(i) { continue }
-        golfer(mut p, i, g.golfers[i], g.skills[i], g.time)
+        golfer(mut p, i, g.golfers[i], g.skills[i], g.outfit(g.skills[i].who), g.time)
         if g.shelters(i) { umbrella(mut p, range.mat_x(range.mat_of(i)) - 25.0, range.TEE_Y + range.floor_of(i).to_f32() * range.FLOOR_H + 48.0, i) }
     }
     for i in 0..g.golfers.len() { if !g.is_playing(i) && g.with_buddy(i) { heart(mut p, range.mat_x(range.mat_of(i)) - 25.0, range.TEE_Y + range.floor_of(i).to_f32() * range.FLOOR_H - 27.0 + std.f32.sin(g.time * 3.0 + i.to_f32()) * 2.0) } }

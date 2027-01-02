@@ -1,0 +1,136 @@
+/// Gear that rivals on the road drop: caps, shirts, gloves, pants and shoes with random bonuses. Deeper rivals drop
+/// stronger gear, and upgrades never run out.
+namespace range.gear
+
+pub const PIECES: u64 = 5
+pub const CAP: u64 = 0
+pub const SHIRT: u64 = 1
+pub const GLOVE: u64 = 2
+pub const PANTS: u64 = 3
+pub const SHOES: u64 = 4
+pub const LEGEND: u64 = 3
+
+/// What a bonus does, three for each piece: cap, shirt, glove, pants and shoes.
+pub const KINDS: u64 = 15
+pub const GOLD: u64 = 0
+pub const XP: u64 = 1
+pub const TROPHIES: u64 = 2
+pub const SALES: u64 = 3
+pub const FUNNELS: u64 = 4
+pub const ACE_PAY: u64 = 5
+pub const AIM: u64 = 6
+pub const ACES: u64 = 7
+pub const RING: u64 = 8
+pub const SKY_PAY: u64 = 9
+pub const RUSH: u64 = 10
+pub const SKIP: u64 = 11
+pub const PACE: u64 = 12
+pub const CUP: u64 = 13
+pub const YARDS: u64 = 14
+/// A bonus of ordinary luck at level 0: a share for most, but points of chance for `SKIP` and `CUP`, and yards.
+pub fn base(kind: u64) -> f32 {
+    match kind {
+        0 => 0.2, 1 => 0.1, 2 => 0.02, 3 => 0.03, 4 => 0.06, 5 => 0.25, 6 => 0.08, 7 => 0.2, 8 => 0.03,
+        9 => 0.06, 10 => 0.08, 11 => 4.0, 12 => 0.04, 13 => 3.0, _ => 2.0,
+    }
+}
+
+/// The special rules of legendary gear, two for each piece. 0 is none.
+pub const SPECIALS: u64 = 10
+pub const MAGPIE: u64 = 1
+pub const THINKING: u64 = 2
+pub const SUNDAY: u64 = 3
+pub const COLORS: u64 = 4
+pub const FAITHFUL: u64 = 5
+pub const SECOND: u64 = 6
+pub const RAIN_DANCERS: u64 = 7
+pub const PARTY: u64 = 8
+pub const SUNDANCERS: u64 = 9
+pub const CHAMPION: u64 = 10
+
+/// One bonus: what it does, and how lucky it is, from 0 to 15.
+@derive(Copy, Eq)
+pub struct Bonus { pub kind: u8 = 0, pub luck: u8 = 0 }
+
+@derive(Copy, Eq)
+pub struct Item {
+    pub piece: u8 = 0
+    /// 0 common, 1 rare, 2 epic, 3 legendary.
+    pub tier: u8 = 0
+    /// The number of the rival who dropped it.
+    pub level: u32 = 0
+    /// Upgrades, and how often a bonus was rolled again.
+    pub plus: u32 = 0
+    pub rolls: u8 = 0
+    pub special: u8 = 0
+    pub locked: bool = false
+    /// 1 more than who wears it, or 0 when it is in the bag.
+    pub worn: u8 = 0
+    pub bonus: [Bonus; 3] = [Bonus {}; 3]
+}
+
+/// How many bonuses a rarity has. Legendary gear has a special rule as well.
+pub fn bonuses(tier: u64) -> u64 { std.num.min(tier + 1, 3) }
+pub fn Item.count(it: Item) -> u64 { bonuses(it.tier.to_u64()) }
+
+/// The rarity of a drop, for luck from 0 to 1.
+pub fn tier_for(luck: f32) -> u64 { if luck < 0.02 { 3 } else if luck < 0.12 { 2 } else if luck < 0.4 { 1 } else { 0 } }
+pub fn roll_bonus(piece: u64, a: f32, b: f32) -> Bonus {
+    Bonus { kind: (piece * 3 + std.num.min(2, (a * 3.0).to_u64())).to_u8(), luck: std.num.min(15, (b * 16.0).to_u64()).to_u8() }
+}
+
+/// How strong the whole item is, by its level and its upgrades.
+pub fn Item.might(it: Item) -> f32 { (1.0 + 0.1 * it.level.to_f32()) * (1.0 + 0.05 * it.plus.to_f32()) }
+pub fn Item.worth(it: Item, i: u64) -> f32 { base(it.bonus[i].kind.to_u64()) * (0.7 + 0.04 * it.bonus[i].luck.to_f32()) * it.might() }
+/// To compare pieces of one kind. A special rule is worth two good bonuses.
+pub fn Item.score(it: Item) -> f32 {
+    let sum: f32 = if it.special > 0 { 2.5 } else { 0.0 }
+    for i in 0..it.count() { sum += 0.7 + 0.04 * it.bonus[i].luck.to_f32() }
+    sum * it.might()
+}
+
+// ── Scrap ──────────────────────────────────────────────────────────────────────────────────────
+
+priv fn deep(level: u32) -> f64 { 1.0 + 0.1 * level.to_f64() }
+/// The next upgrade costs 15 percent more than the one before.
+pub fn Item.up_cost(it: Item) -> f64 { std.f64.ceil(4.0 * std.f64.pow(1.15, it.plus.to_f64())) }
+/// What all upgrades so far have cost.
+pub fn Item.spent(it: Item) -> f64 {
+    let sum: f64 = 0.0
+    for n in 0..it.plus { sum += std.f64.ceil(4.0 * std.f64.pow(1.15, n.to_f64())) }
+    sum
+}
+/// Scrap for melting it down. Most of what went into it comes back.
+pub fn Item.melts(it: Item) -> f64 {
+    let own: f64 = match it.tier { 0 => 1.0, 1 => 3.0, 2 => 10.0, _ => 40.0 }
+    std.f64.floor(own * deep(it.level) + 0.8 * it.spent())
+}
+pub fn Item.roll_cost(it: Item) -> f64 { std.f64.floor(10.0 * deep(it.level) * std.f64.pow(2.0, it.rolls.to_f64())) }
+/// The price of a piece of your choice, as strong as the furthest rival's.
+pub fn make_cost(level: u32) -> f64 { std.f64.floor(25.0 * deep(level)) }
+/// More than anyone needs, so that a save keeps it exactly.
+pub const MOST_SCRAP: f64 = 1.0e15
+pub const MOST_PLUS: u32 = 200
+pub const MOST_ROLLS: u8 = 30
+
+// ── Saving ─────────────────────────────────────────────────────────────────────────────────────
+
+pub fn Item.pack(it: Item) -> (f64, f64) {
+    let a = it.piece.to_u64() + 8 * it.tier.to_u64() + 32 * it.special.to_u64() + 512 * (if it.locked { 1 } else { 0 }) + 1024 * it.worn.to_u64() + 262_144 * it.level.to_u64()
+    let b = it.plus.to_u64() + 256 * it.rolls.to_u64()
+    let place: u64 = 8192
+    for one in it.bonus { b += place * (one.kind.to_u64() % 3 + 4 * one.luck.to_u64()); place = place * 64 }
+    (a.to_f64(), b.to_f64())
+}
+pub fn unpack(a: u64, b: u64) -> Item {
+    let piece = std.num.min(a % 8, PIECES - 1)
+    let tier = a / 8 % 4
+    let it = Item {
+        piece: piece.to_u8(), tier: tier.to_u8(), level: std.num.min(a / 262_144, 100_000).to_u32(), locked: a / 512 % 2 == 1, worn: (a / 1024 % 256).to_u8(),
+        special: if tier == LEGEND { (1 + 2 * piece + (a / 32 % 16 + 1) % 2).to_u8() } else { 0 },
+        plus: std.num.min((b % 256).to_u32(), MOST_PLUS), rolls: std.num.min((b / 256 % 32).to_u8(), MOST_ROLLS),
+    }
+    let left = b / 8192
+    for i in 0..3u64 { it.bonus[i] = Bonus { kind: (piece * 3 + std.num.min(left % 4, 2)).to_u8(), luck: (left / 4 % 16).to_u8() }; left = left / 64 }
+    it
+}

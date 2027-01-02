@@ -269,8 +269,12 @@ pub fn g_feel(h: u64, golfer: u32, mut out: [f64]) {
 }
 /// The shapes of one golfer, for their card.
 @export("g_portrait")
-pub fn g_portrait(who: u32, club: u32, tier: u32, shiny: u32, mut out: [f32]) -> u32 {
-    let v = range.draw.portrait(who.to_u64(), club.to_u64(), tier.to_u64(), shiny == 1)
+pub fn g_portrait(who: u32, club: u32, tier: u32, shiny: u32, wear: u32, mut out: [f32]) -> u32 {
+    // What they wear, as digits below 8: cap first.
+    let on: [u8; 5] = [0; 5]
+    let left = wear
+    for i in 0..5u64 { on[i] = std.num.min(left % 8, 4).to_u8(); left = left / 8 }
+    let v = range.draw.portrait(who.to_u64(), club.to_u64(), tier.to_u64(), shiny == 1, on)
     let n = std.num.min(v.len(), out.len())
     for i in 0..n { out[i] = v[i] }
     n.to_u32()
@@ -292,8 +296,10 @@ pub fn g_p_new(h: u64, hole: u32, seed: u32, odds: u32) -> u64 {
     let best: u64 = 0
     for i in 0..g.golfer_count() { if g.strength(g.skills[i]) > g.strength(g.skills[best]) { best = i } }
     let who = g.player(best, odds.to_u64())
+    let wear = g.outfit(who.who)
     std.hot.box_put<Game>(h, move g)
     let one = range.swing.Play.start(who, hole.to_u64(), seed.to_u64())
+    one.wear = wear
     one.blow(seed.to_u64(), odds.to_u64())
     std.hot.box_new<range.swing.Play>(move one)
 }
@@ -311,10 +317,12 @@ pub fn g_p_cup(h: u64, hole: u32, seed: u32, playoff: u32) -> u64 {
     let g = std.hot.box_take<Game>(h)
     let odds = g.round.odds.to_u64()
     let who = g.player(g.cup_golfer, odds)
+    let wear = g.outfit(who.who)
     let first = g.round.first()
     let wind = g.round.breeze(hole.to_u64() + playoff.to_u64() * 9)
     std.hot.box_put<Game>(h, move g)
     let one = range.swing.Play.start(who, first + hole.to_u64(), seed.to_u64())
+    one.wear = wear
     one.blow(wind, odds)
     one.playoff = playoff == 1
     std.hot.box_new<range.swing.Play>(move one)
@@ -561,6 +569,69 @@ pub fn g_records(h: u64, mut out: [f64]) {
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i].to_f64() }
 }
 
+/// Numbers for one piece: piece, rarity, level, upgrades, special rule, locked, 1 more than who wears it, how good it
+/// is, scrap for melting, for an upgrade and for rolling again, whether someone could use it, then a kind and a worth
+/// for each of up to three bonuses (kind -1 for none).
+priv fn push_item(mut v: Vec<f64>, g: Game, it: range.gear.Item) {
+    for n in [it.piece.to_u64(), it.tier.to_u64(), it.level.to_u64(), it.plus.to_u64(), it.special.to_u64(), if it.locked { 1 } else { 0 }, it.worn.to_u64()] { v.push(n.to_f64()) }
+    v.push(it.score().to_f64())
+    v.push(it.melts())
+    v.push(it.up_cost())
+    v.push(it.roll_cost())
+    v.push(if it.worn == 0 && g.is_wanted(it) { 1.0 } else { 0.0 })
+    for i in 0..3u64 { if i < it.count() { v.push(it.bonus[i].kind.to_f64()); v.push(it.worth(i).to_f64()) } else { v.push(-1.0); v.push(0.0) } }
+}
+/// Scrap, which rarities melt by themselves, the price of making a piece (0 before the first rival), then 18 numbers
+/// for each piece. Returns how many there are.
+@export("g_gear")
+pub fn g_gear(h: u64, mut out: [f64]) -> u32 {
+    let g = std.hot.box_take<Game>(h)
+    let v: Vec<f64> = [g.scrap, g.melt_to.to_f64(), if g.gear_level() == 0 { 0.0 } else { range.gear.make_cost(g.gear_level()) }]
+    for it in g.items { push_item(mut v, g, it) }
+    let n = g.items.len()
+    std.hot.box_put<Game>(h, move g)
+    for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
+    n.to_u32()
+}
+/// How many pieces turned up since the game was opened, pieces kept, how many someone could use, then the last one.
+@export("g_finds")
+pub fn g_finds(h: u64, mut out: [f64]) {
+    let g = std.hot.box_take<Game>(h)
+    let wanted: u64 = 0
+    for it in g.items { if it.worn == 0 && g.is_wanted(it) { wanted += 1 } }
+    let v: Vec<f64> = [g.finds.to_f64(), g.items.len().to_f64(), wanted.to_f64()]
+    push_item(mut v, g, g.found_last)
+    std.hot.box_put<Game>(h, move g)
+    for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
+}
+/// Do something with gear: 0 put piece `a` on person `b`, 1 take it off, 2 upgrade it, 3 roll its bonus `b` again,
+/// 4 lock it or not, 5 melt it, 6 make a piece of kind `a`, 7 melt rarities below `a` by themselves, 8 wear the best.
+@export("g_gear_do")
+pub fn g_gear_do(h: u64, what: u32, a: u32, b: u32) -> u32 {
+    let g = std.hot.box_take<Game>(h)
+    let i = a.to_u64()
+    let done = match what {
+        0 => g.put_on(i, b.to_u64()),
+        1 => g.take_off(i),
+        2 => g.upgrade(i),
+        3 => g.reroll(i, b.to_u64()),
+        4 => if i < g.items.len() { g.items[i].locked = !g.items[i].locked; true } else { false },
+        5 => g.melt(i),
+        6 => g.make_gear(i),
+        7 => { g.melt_to = std.num.min(i, range.gear.LEGEND); true }
+        _ => g.wear_best(1.0) > 0,
+    }
+    std.hot.box_put<Game>(h, move g)
+    if done { 1 } else { 0 }
+}
+/// Drop a piece now, for trying it out.
+@export("g_gear_drop")
+pub fn g_gear_drop(h: u64, piece: u32, tier: u32, level: u32) {
+    let g = std.hot.box_take<Game>(h)
+    let it = g.roll_item(std.num.min(piece.to_u64(), range.gear.PIECES - 1), std.num.min(tier.to_u64(), range.gear.LEGEND), level)
+    g.take_item(it)
+    std.hot.box_put<Game>(h, move g)
+}
 /// The weather: its kind, seconds left, which way the wind blows, and 1 where it is night or 2 where it snows.
 @export("g_sky")
 pub fn g_sky(h: u64, mut out: [f64]) {
@@ -835,6 +906,9 @@ pub fn g_report(h: u64, seconds: f32, mut out: [f64]) -> f64 {
     let v: Vec<f64> = [r.counted.to_f64(), r.pay]
     for n in [r.balls, r.gold, r.trophies, r.cups, r.levels, r.prestiges, r.promotions, r.swaps, r.restarts, r.stops, r.rivals, r.goals, r.news.len()] { v.push(n.to_f64()) }
     for one in r.news { v.push(one.kind.to_f64()); v.push(one.who.to_f64()); v.push(one.n.to_f64()) }
+    // After the news: gear that dropped, and its best rarity.
+    v.push(r.gear.to_f64())
+    v.push(r.best_gear.to_f64())
     for i in 0..std.num.min(v.len(), out.len()) { out[i] = v[i] }
     r.pay
 }
@@ -1048,7 +1122,10 @@ pub fn root(flag: u32) -> u32 {
         g_feel(h, 0, mut save)
         g_sky(h, mut save)
         g_sky_set(h, 0, 0)
-        let _ = g_portrait(0, 0, 0, 0, mut buf)
+        let _ = g_portrait(0, 0, 0, 0, 0, mut buf)
+        let _ = g_gear(h, mut save)
+        let _ = g_gear_do(h, 0, 0, 0)
+        let _ = g_finds(h, mut save)
         let _ = g_buy_perk(h, 0)
         let _ = g_away(h, 0.0)
         if g_px(h) + g_py(h) < 0.0 { return 0 }

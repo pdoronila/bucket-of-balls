@@ -81,6 +81,8 @@ pub fn Player.feel(p: Player) -> [f32; 4] { [100.0 * MORE_TIME * p.edge[0], 100.
 
 pub struct Play {
     pub player: Player
+    /// What they wear, for drawing.
+    pub wear: [u8; 5] = [0; 5]
     pub hole: u64
     pub seed: u64
     pub phase: Phase = .Aim

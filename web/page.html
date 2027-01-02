@@ -42,6 +42,13 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 .pro .name{background:none;font:inherit;color:inherit;padding:4px 0;margin:-4px 0;min-height:32px;text-align:left;text-decoration:underline dotted 2px;text-underline-offset:4px}
 #card #cardB{background:#ffe0e9;border-radius:10px;padding:8px 12px}
 .swatches{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.sheet .swatches button{display:grid;grid-template-columns:26px minmax(0,1fr);gap:0 9px;align-items:center;text-align:left;background:#efe4c8;padding:7px 10px;border:3px solid transparent}.swatches i{grid-row:1/3;width:26px;height:26px;border-radius:50%;border:2px solid #1d3a2a}.swatches small{font-size:13px;line-height:1.2}.sheet .swatches .on{background:#ffc928;border-color:#1d3a2a}.sheet .swatches [aria-disabled=true]{cursor:default;background:#f4ecd8;color:#6b6350}.swatches [aria-disabled=true] i{opacity:.45}
+#kit{width:100%;border:0;border-radius:12px;background:#ffc928;color:#1d3a2a}#kit.quiet{background:#fff8e7}
+#gear p{margin:0 0 8px}#gear .body{padding-bottom:4px}#doll{position:static;display:block;width:100%;height:104px;cursor:default;border-radius:12px;background:linear-gradient(#5fbf4b,#4caa3d)}
+#gearWho{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}#gear #gearWho button{background:#efe4c8;padding:4px 12px;min-height:40px}#gear #gearWho .on{background:#1d3a2a;color:#fff8e7}
+#slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:8px 0}#gear #slots button{position:relative;padding:5px 2px;min-height:54px;background:#f4ecd8;border:3px solid var(--c,#cdbf9c);font-size:14px;line-height:1.15}#gear #slots .on{background:#1d3a2a;color:#fff8e7}@media(max-width:360px){#gear #slots button{font-size:12px}#gear #slots small{font-size:11px}}#slots small{display:block;font-size:12px;white-space:nowrap;letter-spacing:-.2px}#slots .more::after{content:"";position:absolute;top:-6px;right:-4px;width:13px;height:13px;border-radius:50%;background:#ff5a3c;border:2px solid #fff8e7}
+#gear #gearAll button,#gear #gearAuto,#gear #gearMake{background:#efe4c8}#gear #gearMake,#gear #gearAuto{width:100%;margin-top:8px}#gear .sure,#gear #gearAll .sure{background:#ff5a3c}#gear [aria-disabled=true]{opacity:.5;cursor:default}
+.item{border:3px solid var(--c);border-radius:12px;padding:8px 10px;margin-top:8px;background:#fff}.item h3{margin:0;font-size:18px;line-height:1.2}.item small{display:block;font-size:13px;color:#4f4a3c}.item ul{list-style:none;margin:4px 0 6px;padding:0;font-size:15px;line-height:1.3}.item li{display:flex;justify-content:space-between;gap:8px;align-items:center;min-height:30px}.item .rule{background:#fff1c2;border-radius:8px;padding:4px 8px;min-height:0}.item .acts{display:flex;flex-wrap:wrap;gap:6px}#gear .item button{padding:4px 10px;min-height:40px;font-size:15px;background:#efe4c8}#gear .item .go{background:#ffc928}#gear .item li button{min-height:32px;font-size:13px;flex:none}
+#cardTabs{margin-bottom:10px}#card #cardTabs button{background:#efe4c8;min-height:44px}#card #cardTabs [aria-selected=true]{background:#1d3a2a;color:#fff8e7}#cardGear .item:first-child{margin-top:0}#cardGear .none{border-style:dashed;background:none;color:#6b6350}#cardGear .item ul{margin-bottom:0}#cardGear .item li{min-height:0}#card #cardBag{width:100%;margin:10px 0 4px}
 #dress{width:100%;border:0;border-radius:12px;background:#fff8e7;color:#1d3a2a;margin-bottom:8px}
 #watch{position:absolute;top:12px;right:12px;border:4px solid #1d3a2a;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:0 14px}
 #board{position:absolute;top:12px;left:12px;width:212px;background:#fff8e7;border:4px solid #1d3a2a;border-radius:12px;padding:6px 10px 8px;pointer-events:none;font-size:14px;line-height:1.25}#board>b{display:block;font-size:16px}#board small{font-size:13px}#board ol{list-style:none;margin:4px 0 6px;padding:0}#board li{display:flex;justify-content:space-between;gap:8px;padding:1px 5px;border-radius:6px}#board .us{background:#ffc928}#board>div{display:grid;grid-template-columns:repeat(9,1fr);gap:2px}#board>div span{height:19px;border-radius:4px;background:#efe4c8;text-align:center;font-size:12px;line-height:19px}#board>div .low{background:#3fae62;color:#fff}#board>div .high{background:#ff9a7a}#board>div .now{box-shadow:inset 0 0 0 2px #1d3a2a}
@@ -81,7 +88,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 #ceremony #rules{display:grid;gap:8px;grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:minmax(0,1fr);overflow:visible;padding:0}#ceremony #rules button{background:#efe4c8;border:3px solid transparent;grid-template-columns:minmax(0,1fr);padding:8px 11px}#ceremony #rules .on{background:#ffc928;border-color:#1d3a2a}#ceremony #rules [aria-disabled=true]{opacity:.65;cursor:default}#ceremony>#farewell{margin-bottom:0}#ceremony #farewell[aria-disabled=true]{background:#d8c9a6;cursor:default}#ceremony #notYet{background:#d8c9a6}
 #trial{border-top:2px solid #d8c9a6;margin-top:6px;padding-top:5px;max-width:172px;font-size:15px}#trial small{display:block;font-size:14px;line-height:1.25}#trial .bar{width:100%;background:#d8c9a6}#trial .bar i{background:#3fae62}
 #quit{position:absolute;top:12px;right:12px;border:4px solid #1d3a2a;border-radius:12px;background:#ffc928;color:#1d3a2a;padding:0 14px}.weekly #tip{right:124px}
-.weekly :is(#t1,#t2,#t3,#scout,#scoutTip,#cupTip,#guest,.star,.play,.plan,#watch,#race){display:none!important}.weekly #tabs{grid-template-columns:1fr 1fr}.weekly .last{grid-template-columns:1fr!important}
+.weekly :is(#kit,#t1,#t2,#t3,#scout,#scoutTip,#cupTip,#guest,.star,.play,.plan,#watch,#race){display:none!important}.weekly #tabs{grid-template-columns:1fr 1fr}.weekly .last{grid-template-columns:1fr!important}
 #away .body{display:grid;gap:10px}#away p,#deeds{margin:0}#away h2{font-size:21px;margin:4px 0 0;padding:0}#away .big{font-size:38px;text-align:center}#deeds{padding-left:22px;display:grid;gap:4px}#waits{display:grid;gap:7px}#waits button{text-align:left;padding:10px 14px}#toWeek{border:3px solid #ffc928}#week .body{display:grid;gap:10px}#week p{margin:0}#weekP b{font-size:18px}#finish .body{display:grid;gap:10px;text-align:center}#finish .big{font-size:38px}#finish p{margin:0}#tally{text-align:left}#tally .new{background:#ffc928}#finish>button:first-of-type{margin-bottom:0}#finishAgain{background:#d8c9a6!important}.league{background:#efe4c8;border-radius:12px;padding:10px 12px;display:grid;gap:7px}.league h2{font-size:21px;margin:0;padding:0}.league small{font-size:14px;line-height:1.3}.aims{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.aims span{border-radius:9px;background:#fff8e7;padding:5px 4px;text-align:center;font-size:14px;line-height:1.25;border:2px solid transparent}.aims .won{border-color:#1d3a2a}
 .medal{display:inline-block;width:18px;height:18px;border-radius:50%;border:2px solid #1d3a2a;vertical-align:-4px;margin-right:3px;background:#fff8e7}.medal.m0{border:2px dashed #b7a67c}.medal.m1{background:#cd8142}.medal.m2{background:#cfd6da}.medal.m3{background:#ffc928}
 .who{display:flex;flex-wrap:wrap;gap:5px}.who span{border-radius:8px;padding:2px 8px;font-size:14px;background:var(--c);color:var(--i)}#week .league button.plain{background:#fff8e7}#squad{max-height:230px;overflow-y:auto;grid-auto-rows:max-content}#squad button{padding:5px 9px!important}#shelf{display:grid;gap:5px}#shelf div{display:flex;justify-content:space-between;gap:8px;background:#efe4c8;border-radius:10px;padding:6px 10px;font-size:14px}#shelf span:last-child{white-space:nowrap}
@@ -126,7 +133,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 <div class="title"><h1>Bucket of Balls</h1><button type="button" class="version"></button><button type="button" class="gear"></button></div>
 <div id="tabs" role="tablist"><button type="button" role="tab" id="t0" aria-controls="shop">Shop</button><button type="button" role="tab" id="t4" aria-controls="golfers">Golfers</button><button type="button" role="tab" id="t1" aria-controls="areas">Areas</button><button type="button" role="tab" id="t3" aria-controls="goals">Goals</button><button type="button" role="tab" id="t2" aria-controls="prize">Trophies</button></div>
 <div id="shop" class="cards" role="tabpanel" aria-labelledby="t0"></div>
-<div id="golfers" role="tabpanel" aria-labelledby="t4" hidden><button id="scout" type="button"></button><p id="scoutTip"></p><p id="cupTip"></p><div id="floors" role="group" aria-label="Floor"></div><div id="team"></div></div>
+<div id="golfers" role="tabpanel" aria-labelledby="t4" hidden><button id="kit" type="button" hidden></button><button id="scout" type="button"></button><p id="scoutTip"></p><p id="cupTip"></p><div id="floors" role="group" aria-label="Floor"></div><div id="team"></div></div>
 <div id="areas" class="cards" role="tabpanel" aria-labelledby="t1" hidden></div>
 <div id="goals" role="tabpanel" aria-labelledby="t3" hidden><button type="button" id="dress"></button><p id="goalSum"></p><div id="goalList"></div><p id="secretSum"></p><div id="secrets"></div><p id="cupSum"></p><div id="cupShelf"></div><p id="albumSum"></p><div id="album"></div></div>
 <div id="prize" role="tabpanel" aria-labelledby="t2" hidden>
@@ -144,7 +151,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 <textarea id="paste" placeholder="Paste a save code here" aria-label="Paste a save code here" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
 <p id="moveText" role="status" hidden></p><button type="button" id="take" hidden>Replace the game on this device</button><button type="button" id="undo" hidden>Bring back the game from before</button></div>
 <h2>Start over</h2><button id="reset" type="button">Erase this game</button></div><button type="button" id="settingsOk">Close</button></dialog>
-<dialog id="card" class="sheet" aria-labelledby="cardT"><div class="body" id="cardBody" tabindex="0"><canvas id="face" aria-hidden="true"></canvas><h1 id="cardT"></h1><p id="cardP"></p><p id="cardS"></p><p id="cardB"></p><div id="cardMet"></div><div id="cardStats" class="stats"></div><p id="cardPlay"></p><h2>With you</h2><dl id="facts"></dl></div><button type="button" id="cardOk">Close</button></dialog>
+<dialog id="card" class="sheet" aria-labelledby="cardT"><div class="body" id="cardBody" tabindex="0"><canvas id="face" aria-hidden="true"></canvas><h1 id="cardT"></h1><p id="cardP"></p><div id="cardTabs" class="two" role="tablist"><button type="button" role="tab" id="cardT0" aria-controls="cardMain">Golfer</button><button type="button" role="tab" id="cardT1" aria-controls="cardGear">Gear</button></div><div id="cardGear" role="tabpanel" aria-labelledby="cardT1"></div><div id="cardMain" role="tabpanel" aria-labelledby="cardT0"><p id="cardS"></p><p id="cardB"></p><div id="cardMet"></div><div id="cardStats" class="stats"></div><p id="cardPlay"></p><h2>With you</h2><dl id="facts"></dl></div></div><button type="button" id="cardOk">Close</button></dialog>
 <dialog id="styles" class="sheet" aria-labelledby="stylesT"><h1 id="stylesT">Your style</h1><div class="body" id="styleBody" tabindex="0"><canvas id="mirror" aria-hidden="true"></canvas></div><button type="button" id="stylesOk">Close</button></dialog>
 <dialog id="ceremony" class="sheet" aria-labelledby="ceremonyT"><h1 id="ceremonyT">Retire this career</h1><div id="ceremonyBody" class="body" tabindex="0"><p id="ceremonyP"></p><h2>Who gets the plaque?</h2><div id="heroes" class="swatches"></div><h2>What changes for good?</h2><div id="rules" class="cards"></div></div><button type="button" id="farewell"></button><button type="button" id="notYet">Not yet</button></dialog>
 <dialog id="week" class="sheet" aria-labelledby="weekT"><h1 id="weekT">Weekly course</h1><div class="body" id="weekBody" tabindex="0"><p id="weekP"></p>
@@ -153,6 +160,7 @@ aside{background:#1d3a2a;color:#fff8e7;padding:16px;display:flex;flex-direction:
 <h2>Your medals</h2><p id="shelfP"></p><div id="shelf"></div></div><button type="button" id="weekOk">Close</button></dialog>
 <dialog id="finish" class="sheet" aria-labelledby="finishT"><h1 id="finishT"></h1><div class="body" id="finishBody" tabindex="0"><div class="big" id="finishN"></div><p id="finishP"></p><dl id="tally"></dl></div><button type="button" id="finishAgain">Play again</button><button type="button" id="finishOk">Back to my range</button></dialog>
 <dialog id="away" class="sheet" aria-labelledby="awayT"><h1 id="awayT">Welcome back</h1><div class="body" id="awayBody" tabindex="0"><p id="awayP"></p><div class="big" id="awayN"></div><dl id="haul"></dl><h2>What happened</h2><ul id="deeds"></ul><h2>Waiting for you</h2><div id="waits"></div></div><button type="button" id="awayOk">Nice</button></dialog>
+<dialog id="gear" class="sheet" aria-labelledby="gearT"><h1 id="gearT">Gear bag</h1><div class="body" id="gearBody" tabindex="0"><p id="gearP"></p><div id="gearWho"></div><canvas id="doll" aria-hidden="true"></canvas><div id="slots"></div><div id="gearAll" class="two"><button type="button" id="gearBest">Wear the best</button><button type="button" id="gearMelt">Melt the rest</button></div><div id="gearList"></div><button type="button" id="gearMake"></button><button type="button" id="gearAuto"></button></div><button type="button" id="gearOk">Close</button></dialog>
 <dialog id="news" class="sheet" aria-labelledby="newsT"><h1 id="newsT">What's new</h1><div id="newsList" class="body" tabindex="0"></div><button type="button" id="newsOk">Close</button></dialog>
 <script>
 {
@@ -160,6 +168,7 @@ const WASM = "%%WASM%%";
 const SAVE = 'range-picker-save';
 // What changed, newest first. Every new version adds its own entry at the top.
 const VERSIONS = [
+  ['0.25', 'Gear from rivals', ['Every rival range you beat on the road leaves gear: a cap, a shirt, a glove, pants or shoes, with random bonuses', 'Starred golfers wear it, and you can see it on them and on their card. Find it all in the Gear bag in the Golfers tab', 'Deeper rivals leave stronger gear, and legendary gear has a rule of its own', 'Melt what you don\u2019t need into scrap, for upgrades without end, a new roll of a bonus, or a piece of your choice', 'A caddie who trains golfers also hands out better gear']],
   ['0.24', 'Weather', ['Wind rolls balls to one side of the range', 'In the rain some golfers wait under umbrellas, but sales pay 60% more', 'Golfers swing 50% faster in the sun, or under a full moon', 'Sometimes a rainbow follows the rain, and brings golden balls', 'The manager buys better balls much sooner']],
   ['0.23', 'By the sea', ['A second course of nine holes, for the State Open and every cup after it', 'Sea along the fairways, streams to carry, small bunkers right where you want to land, and an island green', 'It blows harder by the sea', 'The caddie now prestiges your best golfer too, instead of sending them from cup to cup without a break']],
   ['0.22', 'Every golfer plays their own way', ['Aim, power, pace and luck make a much bigger difference when you play a cup, and the card on the first tee shows what your golfer is good at', 'A golfer\u2019s card shows what their stats do in cups, in numbers', 'Shinies and golfers with many prestiges play better all round', 'Three new goals, and your longest drive']],
@@ -495,11 +504,23 @@ const boot = async () => {
   };
   // What the next step in trophies brings to scouting.
   const unlock = s => !s.better ? '' : (s.better === 1 ? '1 trophy unlocks epics.' : s.better + (s.better === 5 ? ' trophies unlock legendaries.' : ' trophies bring better odds.'));
+  // Gear: what rivals leave, for starred golfers.
+  const PIECE = ['Cap', 'Shirt', 'Glove', 'Pants', 'Shoes'];
+  const LEGENDS = [['Magpie', 'Every golden ball they hit is followed by another one'], ['Thinking Cap', 'They learn twice as fast'], ['Sunday Best', 'Sales pay 50% more against rival ranges'], ['Club Colors', 'Sales pay 5% more for each starred golfer'], ['Old Faithful', 'Every 50th shot is a hole in one'], ['Second Chance', 'One shot in ten hits two balls'], ['Rain Dancers', 'They never shelter, and swing twice as fast in the rain'], ['Party Pants', 'Rush hours come more often'], ['Sundancers', 'They swing twice as fast in the sun'], ['Champion Spikes', 'Cup wins teach them twice as much']];
+  const pct = n => { n *= 100; return (n < 10 ? Math.round(n * 10) / 10 : Math.round(n)).toLocaleString('en-US') + '%'; }, ten = n => Math.round(n * 10) / 10, less = n => pct(1 - 1 / (1 + n));
+  const BONUS = [n => `+${pct(n)} golden balls`, n => `+${pct(n)} XP`, n => `+${pct(n)} trophies from rivals`, n => `+${pct(n)} sales`, n => `+${pct(n)} pay from funnels`, n => `+${pct(n)} pay for holes in one`, n => `Shots land ${less(n)} closer`, n => `+${pct(n)} holes in one`, n => `Landing ring ${less(Math.min(.5, n))} smaller in cups`, n => `+${pct(n)} pay in rain and sun`, n => `Rush hours ${pct(Math.min(2, n))} longer`, n => `+${ten(n)} points to skip off water in cups`, n => `+${pct(n)} swing speed`, n => `+${Math.floor(n)} points to win cups`, n => `+${ten(Math.min(60, n))} yards in cups`];
+  const ITEM = v => ({ piece: v[0], tier: v[1], level: v[2], plus: v[3], special: v[4], locked: v[5] === 1, worn: v[6], score: v[7], melts: v[8], up: v[9], roll: v[10], wanted: v[11] === 1, bonus: [0, 1, 2].map(k => [v[12 + k * 2], v[13 + k * 2]]).filter(b => b[0] >= 0) });
+  const gear = () => { const n = e.g_gear(h, ptr, 1300), v = [...f64(3 + 18 * n)]; return { scrap: v[0], auto: v[1], make: v[2], list: Array.from({ length: n }, (_, i) => ({ i, ...ITEM(v.slice(3 + 18 * i, 21 + 18 * i)) })) }; };
+  const finds = () => { e.g_finds(h, ptr, 21); const v = [...f64(21)]; return { found: v[0], kept: v[1], wanted: v[2], last: ITEM(v.slice(3)) }; };
+  const title = x => x.special ? LEGENDS[x.special - 1][0] : TIERS[x.tier][0] + ' ' + PIECE[x.piece].toLowerCase();
+  const outfit = who => gear().list.reduce((n, x) => n + (x.worn === who + 1 ? (x.tier + 1) * 8 ** x.piece : 0), 0);
+  const loot = () => { const x = finds(); return !x.found ? '' : ' They left ' + (x.last.special ? 'legendary gear: ' + title(x.last) + '!' : (x.last.piece === 3 ? '' : x.last.piece === 4 ? '' : x.last.tier === 2 ? 'an ' : 'a ') + title(x.last).toLowerCase() + '.'); };
   const team = s => {
     const q = golfers(), g = q.guest;
     taught = q.list.some(x => x.used); q.list.sort((a, b) => a.x - b.x);
-    $('t4').className = g && $('golfers').hidden || !taught && s.money >= q.price[1] || s.staff[0].is !== 1 && q.list.some(x => x.can.includes(true)) || q.list.some(x => x.ready || x.rise) ? 'new' : '';
+    $('t4').className = g && $('golfers').hidden || !taught && s.money >= q.price[1] || s.staff[0].is !== 1 && q.list.some(x => x.can.includes(true)) || q.list.some(x => x.ready || x.rise) || !home && s.caddie.level < 2 && finds().wanted ? 'new' : '';
     if ($('golfers').hidden) return;
+    const f = finds(); $('kit').hidden = !f.kept && s.hall.ever < 10; $('kit').className = f.wanted ? '' : 'quiet'; put($('kit'), 'Gear bag' + (!f.kept ? '' : f.wanted ? ': ' + f.wanted + ' to wear' : ', ' + f.kept + (f.kept === 1 ? ' piece' : ' pieces')));
     const top = Math.max(...q.list.map(x => x.floor)); floor = Math.min(floor, top); q.list = q.list.filter(x => x.floor === floor);
     $('floors').hidden = !top; [...$('floors').children].forEach((b, i) => { b.hidden = i > top; b.setAttribute('aria-pressed', i === floor); });
     put($('scout'), 'Scout ' + (g ? 'someone else' : 'a new golfer') + ' for ' + cash(q.scout)); $('scout').setAttribute('aria-disabled', s.money < q.scout);
@@ -1038,6 +1059,7 @@ const boot = async () => {
     const deeds = [
       cups && count(cups, 'cup') + ' won' + (news.filter(x => x[0] === 4).length > 1 ? ': ' + best(4, (w, n) => w + ' ' + n, news.filter(x => x[0] === 4).length) : ' by ' + best(4, w => w, 1)),
       rivals && count(rivals, 'rival range') + ' beaten',
+      rest[many * 3] && count(rest[many * 3], 'piece') + ' of gear won, the best ' + tier(rest[many * 3 + 1]),
       stops && count(stops, 'stop') + ' passed on the road',
       prestiges && count(prestiges, 'prestige') + ': ' + best(1, (w, n) => w + ' to ' + n, news.filter(x => x[0] === 1).length),
       promotions && count(promotions, 'promotion') + ': ' + best(2, (w, n) => w + ' to ' + tier(n), news.filter(x => x[0] === 2).length),
@@ -1063,7 +1085,7 @@ const boot = async () => {
     let t = 0; try { t = +localStorage.getItem(SAVE + '-seen') || 0; } catch { }
     seen(); if (!t) return;
     if (home) { e.g_away(home, (Date.now() - t) / 1000); return; }
-    const gone = (Date.now() - t) / 1000, pay = e.g_report(h, gone, ptr, 200), r = [...f64(15 + 40 * 3)];
+    const gone = (Date.now() - t) / 1000, pay = e.g_report(h, gone, ptr, 200), r = [...f64(17 + 40 * 3)];
     if (!(r[0] > 0)) return;
     flow = []; save(); hud();
     if (gone >= 300) { homecoming(gone, r); return; }
@@ -1081,7 +1103,7 @@ const boot = async () => {
     b.textContent = VERSIONS[0][0]; b.title = "What's new"; b.setAttribute('aria-label', 'Version ' + VERSIONS[0][0] + ", see what's new");
     b.onclick = () => { wake(); play(fx[1]); keys.clear(); $('news').showModal(); $('newsList').scrollTop = 0; };
   }
-  for (const x of [$('settings'), $('news'), $('card'), $('styles'), $('week'), $('away')]) {
+  for (const x of [$('settings'), $('news'), $('card'), $('styles'), $('week'), $('away'), $('gear')]) {
     x.lastElementChild.onclick = () => x.close();
     // A click beside the page closes it too.
     x.onclick = v => { if (v.target === x) { const q = x.getBoundingClientRect(); if (v.clientX < q.left || v.clientX > q.right || v.clientY < q.top || v.clientY > q.bottom) x.close(); } };
@@ -1108,7 +1130,7 @@ const boot = async () => {
   $('facts').innerHTML = FACTS.map(x => `<div><dt>${x}</dt><dd></dd></div>`).join('');
   $('cardMet').innerHTML = TIERS.map(t => `<span style="--c:${t[1]};--i:${'#1d3a2a,#fff8e7,#fff8e7,#1d3a2a'.split(',')[TIERS.indexOf(t)]}">${t[0]}</span>`).join('') + '<span class="gem">Shiny</span>';
   $('cardStats').innerHTML = STATS.map(x => `<div>${x[0]}<b></b></div>`).join('');
-  let shown = -1;
+  let shown = -1, cardSide = 0, cardWorn = '';
   const fillCard = first => {
     const s = info(), q = golfers(), x = q.list.find(x => x.who === shown), guest = !x && q.guest && q.guest.who === shown ? q.guest : null, one = x || guest;
     const bit = v => Math.floor(v / 2 ** (shown % 53)) % 2 === 1, word = Math.floor(shown / 53), met = [0, 1, 2, 3].map(t => bit(s.album[t + word * 4])), gem = bit(s.rainbow[word]);
@@ -1117,6 +1139,14 @@ const boot = async () => {
     put($('cardP'), one ? TIERS[one.tier][0] + ', level ' + one.level + ' of ' + one.cap + (one.prestige ? ', prestige ' + one.prestige + (one.tier < 3 ? ' of ' + one.again : '') : '') + (guest ? '. Waiting for a mat.' : s.stars.includes(shown + 1) ? '. Starred, so they stay through restarts.' : '. At your range now.') : met.includes(true) ? 'Not at your range right now.' + (rose ? ' They will come back as ' + A[rose] + ' golfer.' : '') + (saved ? ' ' + saved.toLocaleString('en-US') + ' XP is waiting for them.' : '') : 'You have not met them yet. Scout to find them.');
     [...$('cardMet').children].forEach((d, i) => d.classList.toggle('met', i < 4 ? met[i] : gem));
     $('cardB').hidden = pal < 0; if (pal >= 0) put($('cardB'), '♥ Buddies with ' + PEOPLE[pal] + '. When both are at the range, they swing 25% faster and learn twice as fast.');
+    // The Gear tab: what they wear in each place.
+    const all = gear().list, geared = !home && (all.length > 0 || s.hall.ever >= 10), side = geared && cardSide === 1, star = s.stars.includes(shown + 1);
+    $('cardTabs').hidden = !geared; $('cardGear').hidden = !side; $('cardMain').hidden = side; $('cardT0').setAttribute('aria-selected', !side); $('cardT1').setAttribute('aria-selected', side);
+    const on = all.filter(x => x.worn === shown + 1), worn = JSON.stringify([shown, star, !!x, on]);
+    if (side && worn !== cardWorn) {
+      cardWorn = worn;
+      $('cardGear').innerHTML = (star ? '' : `<p>Only starred golfers wear gear.${x ? ' Give ' + PEOPLE[shown] + ' a star in the Golfers tab.' : ''}</p>`) + (star ? PIECE.map((p, i) => { const y = on.find(y => y.piece === i); return y ? `<div class="item" style="--c:${TIERS[y.tier][1]}"><h3>${title(y)}${y.plus ? ' +' + y.plus : ''}</h3><small>${y.special ? 'Legendary ' + p.toLowerCase() + ', level ' : 'Level '}${y.level}${y.locked ? ', locked' : ''}</small><ul>${y.special ? `<li class="rule">${LEGENDS[y.special - 1][1]}</li>` : ''}${y.bonus.map(([k, n]) => `<li>${BONUS[k](n)}</li>`).join('')}</ul></div>` : `<div class="item none" style="--c:#cdbf9c"><h3>${p}</h3><small>Nothing yet</small></div>`; }).join('') + '<button type="button" id="cardBag">Change gear</button>' : '');
+    }
     $('cardS').hidden = !sets.includes(shown); put($('cardS'), '★ ' + secret(shown));
     $('cardPlay').hidden = !x || !s.cups; if (x) {
       e.g_feel(h, q.list.indexOf(x), ptr, 4); const f = [...f64(4)].map(Math.round), less = (n, a, b) => Math.abs(n) + a + (n < 0 ? b[0] : b[1]);
@@ -1127,11 +1157,55 @@ const boot = async () => {
     if (!first) return;
     const c = $('face'), r = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, t = c.getContext('2d'), z = 1.75; c.width = w * r; c.height = 150 * r;
     t.setTransform(z * r, 0, 0, z * r, w / 2 * r, 128 * r);
-    paint(t, e.g_portrait(shown, one ? one.club : 0, one ? one.tier : Math.max(0, met.lastIndexOf(true)), +(one ? one.shiny : gem), ptr, CAP));
+    paint(t, e.g_portrait(shown, one ? one.club : 0, one ? one.tier : Math.max(0, met.lastIndexOf(true)), +(one ? one.shiny : gem), outfit(shown), ptr, CAP));
     c.className = one || met.includes(true) ? '' : 'unknown';
   };
-  const openCard = who => { wake(); play(fx[1]); keys.clear(); shown = who; $('card').showModal(); fillCard(true); $('cardBody').scrollTop = 0; };
+  // The gear bag: who wears what, and everything for the chosen piece below.
+  let gearWho = -1, gearPiece = 0, gearKey = '', gearIds = '', gearMoved = 0, meltSure = 0, gearSaid = '', gearSaidEnd = 0;
+  const fillGear = () => {
+    const s = info(), stars = s.stars.filter(Boolean).map(x => x - 1), g = gear(), now = performance.now(), sure = meltSure > now;
+    if (!stars.includes(gearWho)) gearWho = stars[0] ?? -1;
+    const key = JSON.stringify([stars, g, gearWho, gearPiece, sure, gearSaidEnd > now]); if (key === gearKey) return; gearKey = key;
+    // Don't let a tap land on a piece that just slid under the finger.
+    const ids = g.list.map(x => [x.piece, x.tier, x.level, x.special]).join(); if (ids !== gearIds) { gearIds = ids; gearMoved = now; }
+    const mine = p => g.list.find(x => x.worn === gearWho + 1 && x.piece === p), loose = g.list.filter(x => !x.worn), rest = loose.filter(x => !x.locked && !x.wanted);
+    put($('gearP'), gearSaidEnd > now ? gearSaid : !g.list.length ? 'Beat a rival range on the road, and it leaves gear here.' : !stars.length ? 'Only starred golfers wear gear. Give a golfer a star in the Golfers tab.' : 'Scrap: ' + g.scrap.toLocaleString('en-US') + '. Bag: ' + loose.length + ' of 40. When it is full, the weakest piece melts.');
+    $('gearWho').innerHTML = stars.map(w => `<button type="button" data-w="${w}" class="${w === gearWho ? 'on' : ''}" aria-pressed="${w === gearWho}">${PEOPLE[w]}</button>`).join('');
+    $('slots').innerHTML = PIECE.map((p, i) => { const x = mine(i), more = gearWho >= 0 && loose.some(y => y.piece === i && y.score > (x ? x.locked ? 1e99 : x.score : 0)); return `<button type="button" data-p="${i}" class="${i === gearPiece ? 'on' : ''}${more ? ' more' : ''}" aria-pressed="${i === gearPiece}" style="${x ? '--c:' + TIERS[x.tier][1] : ''}">${p}<small>${x ? 'Lv ' + x.level + (x.plus ? ' +' + x.plus : '') : 'None'}</small></button>`; }).join('');
+    const has = mine(gearPiece), act = (k, t, x, ok = true, c = '', b = 0) => `<button type="button" data-do="${k}" data-i="${x.i}" data-b="${b}" class="${c}" aria-disabled="${!ok}">${t}</button>`;
+    const card = x => { const d = has && x !== has ? x.score / has.score - 1 : 0; return `<div class="item" style="--c:${TIERS[x.tier][1]}"><h3>${title(x)}${x.plus ? ' +' + x.plus : ''}</h3><small>${x.special ? TIERS[x.tier][0] + ' ' + PIECE[x.piece].toLowerCase() + ', level ' : 'Level '}${x.level}${x.worn ? '. ' + PEOPLE[x.worn - 1] + ' wears it' : ''}${d ? '. ' + (Math.abs(d) < .005 ? 'About as good' : pct(Math.abs(d)) + (d > 0 ? ' better' : ' weaker') + ' than what ' + PEOPLE[gearWho] + ' wears') : ''}</small><ul>${x.special ? `<li class="rule">${LEGENDS[x.special - 1][1]}</li>` : ''}${x.bonus.map(([k, n], b) => `<li>${BONUS[k](n)}${act(3, 'Reroll, ' + x.roll.toLocaleString('en-US'), x, g.scrap >= x.roll, '', b)}</li>`).join('')}</ul><div class="acts">${x === has ? act(1, 'Take off', x) : gearWho >= 0 ? act(0, 'Wear', x, true, !has || d > 0 ? 'go' : '') : ''}${act(2, 'Upgrade, ' + x.up.toLocaleString('en-US'), x, g.scrap >= x.up && x.plus < 200)}${act(4, x.locked ? 'Unlock' : 'Lock', x)}${x.worn || x.locked ? '' : act(5, 'Melt, +' + x.melts.toLocaleString('en-US'), x)}</div></div>`; };
+    const all = g.list.filter(x => x.piece === gearPiece && x !== has).sort((a, b) => !!a.worn - !!b.worn || b.score - a.score);
+    $('gearList').innerHTML = (has ? card(has) : '') + all.map(card).join('');
+    $('gearBest').setAttribute('aria-disabled', !loose.some(x => x.wanted)); $('gearMelt').setAttribute('aria-disabled', !rest.length);
+    put($('gearMelt'), sure ? 'Sure? Melt ' + rest.length : 'Melt the rest, +' + rest.reduce((n, x) => n + x.melts, 0).toLocaleString('en-US')); $('gearMelt').className = sure ? 'sure' : '';
+    $('gearAll').hidden = $('gearAuto').hidden = !g.list.length; $('gearMake').hidden = !g.make;
+    put($('gearMake'), 'Make ' + (gearPiece < 3 ? 'a ' : '') + PIECE[gearPiece].toLowerCase() + ', ' + g.make.toLocaleString('en-US') + ' scrap'); $('gearMake').setAttribute('aria-disabled', g.scrap < g.make);
+    put($('gearAuto'), 'Melt new pieces by itself: ' + ['off', 'common', 'common and rare', 'all but legendary'][g.auto]);
+    const c = $('doll'); c.hidden = gearWho < 0; const t = c.getContext('2d'), r = Math.min(devicePixelRatio || 1, 2), w = c.clientWidth, x = golfers().list.find(x => x.who === gearWho); if (!w) return;
+    c.width = w * r; c.height = 104 * r; t.setTransform(1.25 * r, 0, 0, 1.25 * r, w / 2 * r, 90 * r); paint(t, e.g_portrait(gearWho, x ? x.club : 0, x ? x.tier : 0, x ? +x.shiny : 0, outfit(gearWho), ptr, CAP));
+  };
+  const handle = (what, a, b = 0) => { const ok = e.g_gear_do(h, what, a, b); if (ok) { play(fx[what === 5 ? 1 : 2]); save(); } fillGear(); gearMoved = 0; return ok; };
+  $('kit').onclick = () => { wake(); play(fx[1]); keys.clear(); gearKey = ''; meltSure = 0; $('gear').showModal(); fillGear(); $('gearBody').scrollTop = 0; };
+  $('gearWho').onclick = v => { const b = v.target.closest('[data-w]'); if (b) { gearWho = +b.dataset.w; play(fx[1]); fillGear(); } };
+  $('slots').onclick = v => { const b = v.target.closest('[data-p]'); if (b) { gearPiece = +b.dataset.p; play(fx[1]); fillGear(); } };
+  $('gearList').onclick = v => { const b = v.target.closest('[data-do]'); if (!b || b.getAttribute('aria-disabled') === 'true' || performance.now() - gearMoved < 400) return; const k = +b.dataset.do; handle(k, +b.dataset.i, k ? +b.dataset.b : gearWho); };
+  $('gearBest').onclick = () => handle(8, 0);
+  $('gearMelt').onclick = () => {
+    const rest = gear().list.filter(x => !x.worn && !x.locked && !x.wanted); if (!rest.length) return;
+    if (meltSure < performance.now()) { meltSure = performance.now() + 3000; fillGear(); return; }
+    meltSure = 0; for (const x of rest.reverse()) e.g_gear_do(h, 5, x.i, 0); play(fx[1]); save(); fillGear(); gearMoved = 0;
+  };
+  $('gearMake').onclick = () => {
+    if (!e.g_gear_do(h, 6, gearPiece, 0)) return;
+    const x = finds().last, l = gear().list.find(y => y.piece === x.piece && y.score === x.score && y.level === x.level); play(fx[2]); save();
+    gearSaid = 'You made: ' + title(x) + '.' + (!l ? ' It melted by itself.' : l.worn ? ' ' + PEOPLE[l.worn - 1] + ' wears it now.' : ''); gearSaidEnd = performance.now() + 5000; fillGear(); gearMoved = 0; $('gearBody').scrollTop = 0;
+  };
+  $('gearAuto').onclick = () => handle(7, (gear().auto + 1) % 4);
+  const openCard = who => { wake(); play(fx[1]); keys.clear(); shown = who; cardSide = 0; cardWorn = ''; $('card').showModal(); fillCard(true); $('cardBody').scrollTop = 0; };
   $('card').addEventListener('close', () => { shown = -1; });
+  [0, 1].forEach(i => $('cardT' + i).onclick = () => { cardSide = i; play(fx[1]); fillCard(); });
+  // From the card straight to their gear, in the bag.
+  $('cardGear').onclick = v => { if (v.target.id !== 'cardBag') return; gearWho = shown; $('card').close(); $('kit').onclick(); };
   $('album').onclick = v => { const b = v.target.closest('[data-who]'); if (b) openCard(+b.dataset.who); };
   const encode = list => {
     const bytes = [];
@@ -1197,7 +1271,7 @@ const boot = async () => {
   const DIR = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
   addEventListener('keydown', v => { if (v.code === 'Escape' && watching && !document.querySelector('dialog[open]')) { if (!$('bag').hidden) openBag(false); else watch(false); } });
   addEventListener('keydown', v => { if (ph && !document.querySelector('dialog[open]')) holeKey(v); });
-  addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !$('settings').open && !$('news').open && !$('card').open && !$('styles').open && !$('ceremony').open && !$('week').open && !$('finish').open && (!watching || ph) && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
+  addEventListener('keydown', v => { const d = DIR[v.code]; if (d && !$('settings').open && !$('news').open && !$('card').open && !$('gear').open && !$('styles').open && !$('ceremony').open && !$('week').open && !$('finish').open && (!watching || ph) && !v.ctrlKey && !v.metaKey && !v.altKey) { wake(); keys.add(d); v.preventDefault(); } });
   addEventListener('keyup', v => keys.delete(DIR[v.code]));
   addEventListener('blur', () => keys.clear());
 const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], ['music', 'music', 'Music']]) { $(id).textContent = name + (muted[k] ? ' off' : ' on'); $(id).className = muted[k] ? 'off' : ''; } };
@@ -1229,13 +1303,13 @@ const label = () => { for (const [id, k, name] of [['mute', 'sound', 'Sound'], [
     if (ev & 262144) { play(fx[2]); save(); say('Your caddie found someone better: ' + info().caddie.who + '.'); }
     if (ev & 1048576) play(fx[1], .3);
     if (ev & 2097152) { const n = info().road; play(fx[2]); say('Race! Outsell ' + n.name + ' in ' + Math.round(n.long) + ' seconds. Balls you bring in yourself count three times.'); }
-    if (ev & 4194304) { const n = info().road; play(fx[4]); save(); tell('You outsold ' + RANGES[(Math.floor(n.done / 10) - 1) % RANGES.length] + '! Next up: ' + LANDS[n.done / 10 % 5].toLowerCase() + '.'); }
+    if (ev & 4194304) { const n = info().road; play(fx[4]); save(); tell('You outsold ' + RANGES[(Math.floor(n.done / 10) - 1) % RANGES.length] + '! Next up: ' + LANDS[n.done / 10 % 5].toLowerCase() + '.' + loot()); }
     if (ev & 8388608) { const n = info().road; play(fx[0]); save(); tell(n.name + ' won. You sold ' + Math.floor(reached * 100) + '% of what they did. Buy better balls and try again, or restart for ' + cupsOf(info().ready) + '.'); }
     if (ev & 64) play(fx[4]);
     if (ev & 65536 && t - sunk > 350) { sunk = t; play(pops[2], .15); }
     if (ev & 8) play(fx[1], .25);
     if (ev & 4) { play(fx[1], ev & 256 ? .4 : 1); save(); }
-    if (watching) takeClub(); if (ph) holeStep(dt); if (ph) holeView(t, dt); else if (watching) courseView(); else { camera(); draw(); } hud(); if (home && info().run.left <= 0) endRun(); if ($('styles').open) mirror(); if (shown >= 0) fillCard(); requestAnimationFrame(loop);
+    if (watching) takeClub(); if (ph) holeStep(dt); if (ph) holeView(t, dt); else if (watching) courseView(); else { camera(); draw(); } hud(); if (home && info().run.left <= 0) endRun(); if ($('styles').open) mirror(); if ($('gear').open) fillGear(); if (shown >= 0) fillCard(); requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
   window.rangeDebug = { e, ptr, paint, show, song: () => song && { on: songArea, long: song.buffer.duration }, draw, info, golfers, save, hole: () => ph && holeInfo(), round, practice: (n, odds) => { watch(true); wait = false; trying = true; setHole(e.g_p_new(h, n, seed(), odds)); touched = performance.now(); hud(); }, handle: () => h, sky: (kind, right = 1) => e.g_sky_set(h, kind, right), view: () => ({ k, ox, oy, z: ph && cam ? cam.z : 0 }) };
